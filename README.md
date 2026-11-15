@@ -64,6 +64,15 @@ without them recordings stay on the server. On the live server add a TURN server
 `CRM_TURN_USER`, `CRM_TURN_PASSWORD`) so calls also work behind strict office firewalls. The site must be on https
 for the camera to work.
 
+## Wallet and paid services
+
+Each Admin has a prepaid wallet in the central database (`tenants.wallet_balance` + `wallet_transactions`).
+Only `app/Services/Billing/Wallet.php` changes it (row lock + one history line per change).
+- Master Admin → Admins → **Wallet**: add money (minus amount corrects a mistake), switch **video calls** on/off and set **₹ per minute**.
+- Video calls (`Services/Billing/VideoCallBilling.php`): blocked when off or the balance is below one minute; every started
+  minute is charged when the call ends (once per call); a call stops by itself when the next minute can't be paid.
+- Admin → **Wallet** shows the balance and history.
+
 ## After testing on the live server
 
 ```bash
