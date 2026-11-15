@@ -547,5 +547,14 @@
     "More lead sources": "আরও লিড উৎস",
     "POST name, phone, email, city, state to:": "name, phone, email, city, state এখানে POST করুন:",
     "Put leads in campaign": "লিড এই ক্যাম্পেইনে দিন",
-    "Switch on AI review": "AI পর্যালোচনা চালু করুন"
+    "Switch on AI review": "AI পর্যালোচনা চালু করুন",
+    "Back": "ফিরে যান",
+    "Chat": "চ্যাট",
+    "Chat with supervisor": "সুপারভাইজারের সাথে চ্যাট",
+    "Choose a person to start chatting.": "চ্যাট শুরু করতে একজনকে বেছে নিন।",
+    "Messages with your agents and team.": "আপনার এজেন্ট ও টিমের সাথে বার্তা।",
+    "No messages yet. Say hello.": "এখনও কোনো বার্তা নেই। নমস্কার বলুন।",
+    "Nobody to chat with yet.": "এখনও চ্যাট করার কেউ নেই।",
+    "Seen": "দেখা হয়েছে",
+    "Type a message": "বার্তা লিখুন"
 }
