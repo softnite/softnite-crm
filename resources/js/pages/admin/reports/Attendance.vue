@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Month grid: P present, A absent, H holiday, S Sunday. Present = agent opened the app that day. */
+/** Month grid: P present, A absent, L paid leave, U unpaid leave, H holiday, S Sunday. Present = agent opened the app that day. */
 import { Head, router } from '@inertiajs/vue3';
 import PageHeader from '@/components/PageHeader.vue';
 import { useT } from '@/lib/i18n';
@@ -14,12 +14,12 @@ function pick(e: Event) {
     router.get('/admin/reports/attendance', { month: (e.target as HTMLInputElement).value }, { preserveState: true });
 }
 
-const colour: Record<string, string> = { P: 'bg-ok-soft text-ok', A: 'bg-brand-soft text-brand', H: 'bg-warn-soft text-warn', S: 'bg-gray-100 text-muted', '': '' };
+const colour: Record<string, string> = { P: 'bg-ok-soft text-ok', A: 'bg-brand-soft text-brand', H: 'bg-warn-soft text-warn', S: 'bg-gray-100 text-muted', L: 'bg-info-soft text-info', U: 'bg-warn-soft text-brand', '': '' };
 </script>
 
 <template>
     <Head :title="t('Attendance')" />
-    <PageHeader :title="t('Attendance')" :subtitle="t('P present · A absent · H holiday · S Sunday')">
+    <PageHeader :title="t('Attendance')" :subtitle="t('P present · A absent · L paid leave · U unpaid leave · H holiday · S Sunday')">
         <input :value="report.month" type="month" class="input py-2" @change="pick" />
     </PageHeader>
 

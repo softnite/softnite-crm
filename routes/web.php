@@ -6,7 +6,9 @@ use App\Http\Controllers\Agent;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\LeaveController;
 use App\Http\Controllers\Master;
+use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\Partner;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\TicketController;
@@ -123,6 +125,11 @@ Route::middleware(['auth', 'role:manager'])->prefix('admin')->name('admin.')->gr
     Route::get('chat/contacts', [ChatController::class, 'contactsJson']);
     Route::get('chat/{user}', [ChatController::class, 'thread']);
     Route::post('chat/{user}', [ChatController::class, 'send'])->middleware('throttle:60,1');
+    Route::get('leaves', [LeaveController::class, 'index'])->name('leaves');
+    Route::put('leaves/{leave}', [LeaveController::class, 'decide']);
+    Route::get('notices', [NoticeController::class, 'index'])->name('notices');
+    Route::post('notices', [NoticeController::class, 'store']);
+    Route::delete('notices/{notice}', [NoticeController::class, 'destroy']);
 });
 
 /* Partner portal: a client company's own campaigns, calls, tickets and bills. */
@@ -164,4 +171,8 @@ Route::middleware(['auth', 'role:agent', 'agent.presence'])->prefix('agent')->na
     Route::get('chat/contacts', [ChatController::class, 'contactsJson']);
     Route::get('chat/{user}', [ChatController::class, 'thread']);
     Route::post('chat/{user}', [ChatController::class, 'send'])->middleware('throttle:60,1');
+    Route::get('leave', [LeaveController::class, 'index'])->name('leave');
+    Route::post('leave', [LeaveController::class, 'store']);
+    Route::post('leave/{leave}/cancel', [LeaveController::class, 'cancel']);
+    Route::get('notices', [NoticeController::class, 'index'])->name('notices');
 });
