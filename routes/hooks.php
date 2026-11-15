@@ -3,6 +3,7 @@
 use App\Http\Controllers\Webhooks\FacebookWebhookController;
 use App\Http\Controllers\Webhooks\LeadWebhookController;
 use App\Http\Controllers\Webhooks\OperatorWebhookController;
+use App\Http\Controllers\Webhooks\RazorpayWebhookController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -23,3 +24,6 @@ Route::post('hooks/facebook/{token}', [FacebookWebhookController::class, 'receiv
 Route::match(['get', 'post'], 'hooks/justdial/{token}', [LeadWebhookController::class, 'justdial'])->middleware('throttle:300,1');
 Route::post('hooks/leads/{token}', [LeadWebhookController::class, 'generic'])->middleware('throttle:300,1');
 Route::post('hooks/google/{token}', [LeadWebhookController::class, 'google'])->middleware('throttle:300,1');
+
+// Razorpay: wallet payments (Softnite's own Razorpay account, checked by signature).
+Route::post('hooks/razorpay', RazorpayWebhookController::class)->middleware('throttle:120,1');

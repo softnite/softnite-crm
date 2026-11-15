@@ -667,5 +667,21 @@
     "Adjustment": "సర్దుబాటు",
     "Video calls are not switched on for your account.": "మీ ఖాతాకు వీడియో కాల్ ఆన్ కాలేదు.",
     "The wallet balance is too low for a video call. Please add money.": "వీడియో కాల్ కోసం వాలెట్ బ్యాలెన్స్ తక్కువ. దయచేసి డబ్బు జోడించండి.",
-    "The call stopped: the wallet balance is used up.": "కాల్ ఆగింది: వాలెట్ బ్యాలెన్స్ అయిపోయింది."
+    "The call stopped: the wallet balance is used up.": "కాల్ ఆగింది: వాలెట్ బ్యాలెన్స్ అయిపోయింది.",
+    "Add money online": "ఆన్‌లైన్‌లో డబ్బు జోడించండి",
+    "Pay": "చెల్లించండి",
+    "Please wait…": "దయచేసి వేచి ఉండండి…",
+    "UPI, card or net banking through Razorpay. From ₹:min to ₹:max.": "Razorpay ద్వారా UPI, కార్డ్ లేదా నెట్ బ్యాంకింగ్. ₹:min నుండి ₹:max వరకు.",
+    "Online payments": "ఆన్‌లైన్ చెల్లింపులు",
+    "Not completed": "పూర్తి కాలేదు",
+    "Failed": "విఫలమైంది",
+    "Paid online": "ఆన్‌లైన్ చెల్లింపు",
+    "Wallet top-up": "వాలెట్ టాప్-అప్",
+    "₹:amount added to your wallet.": "₹:amount మీ వాలెట్‌కు జోడించబడింది.",
+    "Online payment is not set up yet.": "ఆన్‌లైన్ చెల్లింపు ఇంకా సెట్ కాలేదు.",
+    "Razorpay did not create the order. Please try again.": "Razorpay ఆర్డర్ సృష్టించలేదు. మళ్ళీ ప్రయత్నించండి.",
+    "The payment could not be confirmed.": "చెల్లింపు నిర్ధారించలేకపోయాము.",
+    "Could not load Razorpay. Check the internet and try again.": "Razorpay లోడ్ కాలేదు. ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.",
+    "The payment failed. No money was taken from the wallet.": "చెల్లింపు విఫలమైంది. వాలెట్ నుండి డబ్బు తీయలేదు.",
+    "Something went wrong. Please try again.": "ఏదో తప్పు జరిగింది. మళ్ళీ ప్రయత్నించండి."
 }

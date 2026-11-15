@@ -667,5 +667,21 @@
     "Adjustment": "ക്രമീകരണം",
     "Video calls are not switched on for your account.": "നിങ്ങളുടെ അക്കൗണ്ടിൽ വീഡിയോ കോൾ ഓണാക്കിയിട്ടില്ല.",
     "The wallet balance is too low for a video call. Please add money.": "വീഡിയോ കോളിന് വാലറ്റ് ബാലൻസ് കുറവാണ്. പണം ചേർക്കുക.",
-    "The call stopped: the wallet balance is used up.": "കോൾ നിന്നു: വാലറ്റ് ബാലൻസ് തീർന്നു."
+    "The call stopped: the wallet balance is used up.": "കോൾ നിന്നു: വാലറ്റ് ബാലൻസ് തീർന്നു.",
+    "Add money online": "ഓൺലൈനായി പണം ചേർക്കുക",
+    "Pay": "പണമടയ്ക്കുക",
+    "Please wait…": "ദയവായി കാത്തിരിക്കൂ…",
+    "UPI, card or net banking through Razorpay. From ₹:min to ₹:max.": "Razorpay വഴി UPI, കാർഡ് അല്ലെങ്കിൽ നെറ്റ് ബാങ്കിംഗ്. ₹:min മുതൽ ₹:max വരെ.",
+    "Online payments": "ഓൺലൈൻ പേയ്മെന്റുകൾ",
+    "Not completed": "പൂർത്തിയായില്ല",
+    "Failed": "പരാജയം",
+    "Paid online": "ഓൺലൈൻ പേയ്മെന്റ്",
+    "Wallet top-up": "വാലറ്റ് ടോപ്പ്-അപ്പ്",
+    "₹:amount added to your wallet.": "₹:amount നിങ്ങളുടെ വാലറ്റിൽ ചേർത്തു.",
+    "Online payment is not set up yet.": "ഓൺലൈൻ പേയ്മെന്റ് ഇതുവരെ സജ്ജമാക്കിയിട്ടില്ല.",
+    "Razorpay did not create the order. Please try again.": "Razorpay ഓർഡർ ഉണ്ടാക്കിയില്ല. വീണ്ടും ശ്രമിക്കുക.",
+    "The payment could not be confirmed.": "പേയ്മെന്റ് സ്ഥിരീകരിക്കാനായില്ല.",
+    "Could not load Razorpay. Check the internet and try again.": "Razorpay ലോഡ് ആയില്ല. ഇന്റർനെറ്റ് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.",
+    "The payment failed. No money was taken from the wallet.": "പേയ്മെന്റ് പരാജയപ്പെട്ടു. വാലറ്റിൽ നിന്ന് പണം എടുത്തില്ല.",
+    "Something went wrong. Please try again.": "എന്തോ പിഴച്ചു. വീണ്ടും ശ്രമിക്കുക."
 }

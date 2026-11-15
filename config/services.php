@@ -14,6 +14,19 @@ return [
     |
     */
 
+    /*
+     * Razorpay — Softnite's own account, used by Admins to add money to their wallet online.
+     * Dashboard → Account & Settings → API Keys (key id + secret); Webhooks → add
+     * https://crm.softnite.in/hooks/razorpay with events payment.captured and order.paid, and a webhook secret.
+     */
+    'razorpay' => [
+        'key_id' => env('RAZORPAY_KEY_ID'),
+        'key_secret' => env('RAZORPAY_KEY_SECRET'),
+        'webhook_secret' => env('RAZORPAY_WEBHOOK_SECRET'),
+        'min_amount' => (int) env('WALLET_MIN_TOPUP', 100),      // ₹
+        'max_amount' => (int) env('WALLET_MAX_TOPUP', 200000),   // ₹
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

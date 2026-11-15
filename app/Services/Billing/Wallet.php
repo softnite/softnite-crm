@@ -24,6 +24,14 @@ class Wallet
         return $this->change($tenant, 'credit', $amount, $reason, null, $note, $by);
     }
 
+    /** Money added by an online payment: once per payment reference (e.g. the Razorpay order id). */
+    public function creditOnce(Tenant $tenant, float $amount, string $reason, string $ref, string $note): WalletTransaction
+    {
+        $already = WalletTransaction::where(['tenant_id' => $tenant->id, 'reason' => $reason, 'ref' => $ref])->first();
+
+        return $already ?? $this->change($tenant, 'credit', $amount, $reason, $ref, $note, null);
+    }
+
     /**
      * Take money for usage. $ref makes it happen once only (e.g. "video:15"): a second call with the same
      * $ref returns the first transaction instead of charging again. The balance may go a little below 0

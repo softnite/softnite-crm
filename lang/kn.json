@@ -667,5 +667,21 @@
     "Adjustment": "ಹೊಂದಾಣಿಕೆ",
     "Video calls are not switched on for your account.": "ನಿಮ್ಮ ಖಾತೆಗೆ ವೀಡಿಯೊ ಕರೆ ಆನ್ ಆಗಿಲ್ಲ.",
     "The wallet balance is too low for a video call. Please add money.": "ವೀಡಿಯೊ ಕರೆಗೆ ವಾಲೆಟ್ ಬ್ಯಾಲೆನ್ಸ್ ಕಡಿಮೆ ಇದೆ. ದಯವಿಟ್ಟು ಹಣ ಸೇರಿಸಿ.",
-    "The call stopped: the wallet balance is used up.": "ಕರೆ ನಿಂತಿತು: ವಾಲೆಟ್ ಬ್ಯಾಲೆನ್ಸ್ ಮುಗಿದಿದೆ."
+    "The call stopped: the wallet balance is used up.": "ಕರೆ ನಿಂತಿತು: ವಾಲೆಟ್ ಬ್ಯಾಲೆನ್ಸ್ ಮುಗಿದಿದೆ.",
+    "Add money online": "ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಹಣ ಸೇರಿಸಿ",
+    "Pay": "ಪಾವತಿಸಿ",
+    "Please wait…": "ದಯವಿಟ್ಟು ಕಾಯಿರಿ…",
+    "UPI, card or net banking through Razorpay. From ₹:min to ₹:max.": "Razorpay ಮೂಲಕ UPI, ಕಾರ್ಡ್ ಅಥವಾ ನೆಟ್ ಬ್ಯಾಂಕಿಂಗ್. ₹:min ರಿಂದ ₹:max ವರೆಗೆ.",
+    "Online payments": "ಆನ್‌ಲೈನ್ ಪಾವತಿಗಳು",
+    "Not completed": "ಪೂರ್ಣಗೊಂಡಿಲ್ಲ",
+    "Failed": "ವಿಫಲ",
+    "Paid online": "ಆನ್‌ಲೈನ್ ಪಾವತಿ",
+    "Wallet top-up": "ವಾಲೆಟ್ ಟಾಪ್-ಅಪ್",
+    "₹:amount added to your wallet.": "₹:amount ನಿಮ್ಮ ವಾಲೆಟ್‌ಗೆ ಸೇರಿಸಲಾಗಿದೆ.",
+    "Online payment is not set up yet.": "ಆನ್‌ಲೈನ್ ಪಾವತಿ ಇನ್ನೂ ಹೊಂದಿಸಿಲ್ಲ.",
+    "Razorpay did not create the order. Please try again.": "Razorpay ಆರ್ಡರ್ ರಚಿಸಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "The payment could not be confirmed.": "ಪಾವತಿಯನ್ನು ದೃಢೀಕರಿಸಲಾಗಲಿಲ್ಲ.",
+    "Could not load Razorpay. Check the internet and try again.": "Razorpay ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "The payment failed. No money was taken from the wallet.": "ಪಾವತಿ ವಿಫಲವಾಯಿತು. ವಾಲೆಟ್‌ನಿಂದ ಹಣ ಕಡಿತವಾಗಿಲ್ಲ.",
+    "Something went wrong. Please try again.": "ಏನೋ ತಪ್ಪಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
 }

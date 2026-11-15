@@ -10,7 +10,7 @@ class WalletTransaction extends Model
 {
     use CentralConnection;
 
-    public const REASONS = ['top_up' => 'Money added', 'adjustment' => 'Adjustment', 'video_call' => 'Video call'];
+    public const REASONS = ['top_up' => 'Money added', 'online' => 'Paid online', 'adjustment' => 'Adjustment', 'video_call' => 'Video call'];
 
     protected $fillable = ['tenant_id', 'type', 'amount', 'balance_after', 'reason', 'ref', 'note', 'created_by'];
 

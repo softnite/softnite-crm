@@ -93,6 +93,8 @@ Route::middleware(['auth', 'role:manager'])->prefix('admin')->name('admin.')->gr
 
     Route::middleware('role:admin')->group(function () {
         Route::get('wallet', [Admin\WalletController::class, 'index'])->name('wallet');
+        Route::post('wallet/pay', [Admin\WalletController::class, 'pay'])->middleware('throttle:10,1');
+        Route::post('wallet/confirm', [Admin\WalletController::class, 'confirm'])->middleware('throttle:20,1');
         Route::get('settings', [Admin\SettingsController::class, 'index'])->name('settings');
         Route::put('settings', [Admin\SettingsController::class, 'update']);
         Route::post('settings/dnd', [Admin\SettingsController::class, 'addDnd']);

@@ -71,7 +71,10 @@ Only `app/Services/Billing/Wallet.php` changes it (row lock + one history line p
 - Master Admin → Admins → **Wallet**: add money (minus amount corrects a mistake), switch **video calls** on/off and set **₹ per minute**.
 - Video calls (`Services/Billing/VideoCallBilling.php`): blocked when off or the balance is below one minute; every started
   minute is charged when the call ends (once per call); a call stops by itself when the next minute can't be paid.
-- Admin → **Wallet** shows the balance and history.
+- Admin → **Wallet** shows the balance and history, and **Add money online** (Razorpay, `Services/Billing/RazorpayTopUp.php`):
+  our server makes a Razorpay order → Checkout in the browser → signature checked → money added. Razorpay's webhook
+  `/hooks/razorpay` adds it too if the browser was closed; it is added only once. Set `RAZORPAY_KEY_ID`,
+  `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` in .env (Razorpay test keys first).
 
 ## After testing on the live server
 

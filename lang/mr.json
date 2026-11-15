@@ -667,5 +667,21 @@
     "Adjustment": "दुरुस्ती",
     "Video calls are not switched on for your account.": "तुमच्या खात्यात व्हिडिओ कॉल सुरू नाही.",
     "The wallet balance is too low for a video call. Please add money.": "व्हिडिओ कॉलसाठी वॉलेट शिल्लक कमी आहे. कृपया पैसे जोडा.",
-    "The call stopped: the wallet balance is used up.": "कॉल थांबला: वॉलेट शिल्लक संपली."
+    "The call stopped: the wallet balance is used up.": "कॉल थांबला: वॉलेट शिल्लक संपली.",
+    "Add money online": "ऑनलाइन पैसे जोडा",
+    "Pay": "पैसे भरा",
+    "Please wait…": "कृपया थांबा…",
+    "UPI, card or net banking through Razorpay. From ₹:min to ₹:max.": "Razorpay द्वारे UPI, कार्ड किंवा नेट बँकिंग. ₹:min ते ₹:max.",
+    "Online payments": "ऑनलाइन पेमेंट",
+    "Not completed": "पूर्ण झाले नाही",
+    "Failed": "अयशस्वी",
+    "Paid online": "ऑनलाइन पेमेंट",
+    "Wallet top-up": "वॉलेट टॉप-अप",
+    "₹:amount added to your wallet.": "₹:amount तुमच्या वॉलेटमध्ये जोडले.",
+    "Online payment is not set up yet.": "ऑनलाइन पेमेंट अजून सेट केलेले नाही.",
+    "Razorpay did not create the order. Please try again.": "Razorpay ने ऑर्डर तयार केली नाही. पुन्हा प्रयत्न करा.",
+    "The payment could not be confirmed.": "पेमेंटची खात्री होऊ शकली नाही.",
+    "Could not load Razorpay. Check the internet and try again.": "Razorpay लोड झाले नाही. इंटरनेट तपासून पुन्हा प्रयत्न करा.",
+    "The payment failed. No money was taken from the wallet.": "पेमेंट अयशस्वी झाले. वॉलेटमधून पैसे कापले नाहीत.",
+    "Something went wrong. Please try again.": "काहीतरी चुकले. पुन्हा प्रयत्न करा."
 }

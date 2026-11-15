@@ -11,13 +11,14 @@ import PageHeader from '@/components/PageHeader.vue';
 import Pagination from '@/components/Pagination.vue';
 import WalletHistory from '@/components/WalletHistory.vue';
 import type { WalletRow } from '@/components/WalletHistory.vue';
-import { number } from '@/lib/format';
+import { dateTime, number } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import type { Paginated } from '@/types';
 
 const props = defineProps<{
     admin: { id: string; company_name: string; balance: number; video_enabled: boolean; video_rate_per_minute: number };
     transactions: Paginated<WalletRow>;
+    payments: { id: number; amount: number; status: string; at: string; ref: string | null }[];
 }>();
 const { t } = useT();
 
@@ -61,9 +62,19 @@ function addMoney() {
             </form>
         </div>
 
-        <div class="card overflow-hidden">
-            <WalletHistory :rows="transactions.data" />
-            <Pagination :page="transactions" />
+        <div class="space-y-5">
+            <div class="card overflow-hidden">
+                <WalletHistory :rows="transactions.data" />
+                <Pagination :page="transactions" />
+            </div>
+            <div v-if="payments.length" class="card divide-y">
+                <p class="px-4 py-3 text-sm font-medium text-ink">{{ t('Online payments') }}</p>
+                <div v-for="p in payments" :key="p.id" class="flex items-center gap-3 px-4 py-2.5 text-sm">
+                    <span class="flex-1 text-xs text-muted">{{ dateTime(p.at) }} <span v-if="p.ref">· {{ p.ref }}</span></span>
+                    <span class="font-medium tabular-nums">₹{{ number(p.amount) }}</span>
+                    <span :class="p.status === 'paid' ? 'pill-green' : p.status === 'failed' ? 'pill-red' : 'pill-amber'">{{ t(p.status === 'paid' ? 'Paid' : p.status === 'failed' ? 'Failed' : 'Not completed') }}</span>
+                </div>
+            </div>
         </div>
     </div>
 </template>

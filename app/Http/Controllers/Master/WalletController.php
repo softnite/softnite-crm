@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Master;
 
+use App\Http\Controllers\Admin\WalletController as AdminWallet;
 use App\Http\Controllers\Controller;
 use App\Models\Central\MasterAuditLog;
 use App\Models\Central\Tenant;
@@ -30,6 +31,7 @@ class WalletController extends Controller
                 'video_rate_per_minute' => (float) $tenant->video_rate_per_minute,
             ],
             'transactions' => $tenant->walletTransactions()->latest('id')->paginate(30)->through(fn ($t) => $t->toListArray()),
+            'payments' => AdminWallet::recentPayments($tenant->id),
         ]);
     }
 

@@ -667,5 +667,21 @@
     "Adjustment": "সমন্বয়",
     "Video calls are not switched on for your account.": "আপোনাৰ একাউণ্টত ভিডিঅ' কল অন কৰা হোৱা নাই।",
     "The wallet balance is too low for a video call. Please add money.": "ভিডিঅ' কলৰ বাবে ৱালেট বেলেন্স কম। অনুগ্ৰহ কৰি টকা যোগ কৰক।",
-    "The call stopped: the wallet balance is used up.": "কল ৰ'ল: ৱালেট বেলেন্স শেষ।"
+    "The call stopped: the wallet balance is used up.": "কল ৰ'ল: ৱালেট বেলেন্স শেষ।",
+    "Add money online": "অনলাইনত টকা যোগ কৰক",
+    "Pay": "পৰিশোধ কৰক",
+    "Please wait…": "অনুগ্ৰহ কৰি ৰ'ব…",
+    "UPI, card or net banking through Razorpay. From ₹:min to ₹:max.": "Razorpay ৰ জৰিয়তে UPI, কাৰ্ড বা নেট বেংকিং। ₹:min ৰ পৰা ₹:max লৈ।",
+    "Online payments": "অনলাইন পৰিশোধ",
+    "Not completed": "সম্পূৰ্ণ হোৱা নাই",
+    "Failed": "বিফল",
+    "Paid online": "অনলাইনত পৰিশোধ",
+    "Wallet top-up": "ৱালেট টপ-আপ",
+    "₹:amount added to your wallet.": "₹:amount আপোনাৰ ৱালেটত যোগ কৰা হ'ল।",
+    "Online payment is not set up yet.": "অনলাইন পৰিশোধ এতিয়াও ছেট কৰা হোৱা নাই।",
+    "Razorpay did not create the order. Please try again.": "Razorpay এ অৰ্ডাৰ সৃষ্টি নকৰিলে। পুনৰ চেষ্টা কৰক।",
+    "The payment could not be confirmed.": "পৰিশোধ নিশ্চিত কৰিব পৰা নগ'ল।",
+    "Could not load Razorpay. Check the internet and try again.": "Razorpay লোড নহ'ল। ইণ্টাৰনেট চাই পুনৰ চেষ্টা কৰক।",
+    "The payment failed. No money was taken from the wallet.": "পৰিশোধ বিফল হ'ল। ৱালেটৰ পৰা কোনো টকা কটা হোৱা নাই।",
+    "Something went wrong. Please try again.": "কিবা ভুল হ'ল। পুনৰ চেষ্টা কৰক।"
 }
