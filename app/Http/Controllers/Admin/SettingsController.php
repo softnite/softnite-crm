@@ -41,7 +41,17 @@ class SettingsController extends Controller
                 'facebook_secret_saved' => (bool) Setting::get('facebook_app_secret'),
                 'pt_amount' => (float) Setting::get('pt_amount', config('crm.payroll.pt_amount')),
                 'pt_from' => (float) Setting::get('pt_from', config('crm.payroll.pt_from')),
+                // Phase 2: lead sources and AI
+                'indiamart_key_saved' => (bool) Setting::get('indiamart_crm_key'),
+                'indiamart_campaign_id' => Setting::get('indiamart_campaign_id'),
+                'justdial_campaign_id' => Setting::get('justdial_campaign_id'),
+                'webhook_campaign_id' => Setting::get('webhook_campaign_id'),
+                'ai_scoring_enabled' => (bool) Setting::get('ai_scoring_enabled'),
+                'deepgram_key_saved' => (bool) Setting::get('deepgram_api_key'),
+                'anthropic_key_saved' => (bool) Setting::get('anthropic_api_key'),
             ],
+            'justdialWebhook' => "$base/hooks/justdial/$token",
+            'leadsWebhook' => "$base/hooks/leads/$token",
             'operators' => $operators->keys(),
             'canDialOut' => $operators->current()->canDialOut(),
             'webhooks' => collect(['dial', 'attended', 'post', 'missed'])
@@ -66,10 +76,24 @@ class SettingsController extends Controller
             'facebook_app_secret' => ['nullable', 'string', 'max:200'],
             'pt_amount' => ['required', 'numeric', 'min:0', 'max:2500'],
             'pt_from' => ['required', 'numeric', 'min:0'],
+            'indiamart_crm_key' => ['nullable', 'string', 'max:200'],
+            'indiamart_campaign_id' => ['nullable', 'exists:campaigns,id'],
+            'justdial_campaign_id' => ['nullable', 'exists:campaigns,id'],
+            'webhook_campaign_id' => ['nullable', 'exists:campaigns,id'],
+            'ai_scoring_enabled' => ['boolean'],
+            'deepgram_api_key' => ['nullable', 'string', 'max:200'],
+            'anthropic_api_key' => ['nullable', 'string', 'max:300'],
         ]);
 
-        foreach (['operator', 'work_start', 'work_end', 'lunch_minutes', 'facebook_campaign_id', 'pt_amount', 'pt_from'] as $key) {
+        foreach (['operator', 'work_start', 'work_end', 'lunch_minutes', 'facebook_campaign_id', 'pt_amount', 'pt_from',
+            'indiamart_campaign_id', 'justdial_campaign_id', 'webhook_campaign_id', 'ai_scoring_enabled'] as $key) {
             Setting::put($key, $data[$key] ?? null);
+        }
+        // Secrets: saved encrypted, only when a new value is typed (an empty box keeps the saved one).
+        foreach (['indiamart_crm_key', 'deepgram_api_key', 'anthropic_api_key'] as $key) {
+            if (! empty($data[$key])) {
+                Setting::putSecret($key, $data[$key]);
+            }
         }
         Setting::put('facebook_verify_token', $data['facebook_verify_token'] ?: Str::random(24));
         if (! empty($data['facebook_page_token'])) {

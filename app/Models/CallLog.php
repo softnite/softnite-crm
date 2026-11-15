@@ -50,6 +50,12 @@ class CallLog extends Model
         return $this->hasOne(QualityScore::class);
     }
 
+    /** The AI's transcript and score (Phase 2), when AI scoring is on. */
+    public function aiReview(): HasOne
+    {
+        return $this->hasOne(AiCallReview::class);
+    }
+
     /** The recording link, only if it is a normal web address (never a local file or other scheme). */
     public function safeRecordingUrl(): ?string
     {
@@ -75,6 +81,8 @@ class CallLog extends Model
             'total_seconds' => $this->total_seconds,
             'has_recording' => (bool) $this->recording_url,
             'quality' => $this->quality?->total,
+            'ai_total' => $this->relationLoaded('aiReview') ? $this->aiReview?->total : null,
+            'ai_summary' => $this->relationLoaded('aiReview') ? $this->aiReview?->summary : null,
         ];
     }
 }

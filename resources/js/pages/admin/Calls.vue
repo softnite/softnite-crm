@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Call log with recordings and the 5 × 20 quality score. */
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { PhoneIncoming, PhoneMissed, PhoneOutgoing, Star } from '@lucide/vue';
+import { Bot, PhoneIncoming, PhoneMissed, PhoneOutgoing, Star } from '@lucide/vue';
 import { computed, reactive, ref } from 'vue';
 import Modal from '@/components/Modal.vue';
 import PageHeader from '@/components/PageHeader.vue';
@@ -81,6 +81,7 @@ function saveScore() {
                             <button v-if="!c.is_missed" class="btn-ghost btn-sm" @click="openScore(c)">
                                 <Star class="size-4" :class="c.quality !== null && 'fill-warn text-warn'" /> {{ c.quality ?? t('Score') }}
                             </button>
+                            <p v-if="c.ai_total != null" class="mt-1 flex max-w-56 items-start gap-1 text-xs text-muted" :title="c.ai_summary ?? ''"><Bot class="size-3.5 shrink-0 text-brand" /><span><b class="text-ink">{{ t('AI') }} {{ c.ai_total }}</b> · {{ c.ai_summary }}</span></p>
                         </td>
                         <td class="text-xs whitespace-nowrap">{{ dateTime(c.started_at) }}</td>
                     </tr>

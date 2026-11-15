@@ -1,8 +1,14 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+/*
+ * Background jobs. On the server one cron line runs them all:
+ *   * * * * * cd /path/to/softnite-crm && php artisan schedule:run >> /dev/null 2>&1
+ */
+
+// New IndiaMART enquiries for every Admin that saved a CRM key (IndiaMART allows one call per 5 minutes).
+Schedule::command('leads:indiamart')->everyTenMinutes()->withoutOverlapping();
+
+// AI quality score for new recorded calls (only for Admins that switched AI scoring on).
+Schedule::command('calls:ai-score')->everyFifteenMinutes()->withoutOverlapping();

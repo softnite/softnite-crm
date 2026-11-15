@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Operator + webhook URLs, office hours, Facebook lead forms, DND list and holidays. */
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { CalendarDays, Copy, Megaphone, PhoneCall, ShieldBan, Timer, Trash2 } from '@lucide/vue';
+import { Bot, CalendarDays, Copy, Inbox, Megaphone, PhoneCall, ShieldBan, Timer, Trash2 } from '@lucide/vue';
 import { ref } from 'vue';
 import Field from '@/components/Field.vue';
 import PageHeader from '@/components/PageHeader.vue';
@@ -11,7 +11,11 @@ import { useT } from '@/lib/i18n';
 const { t } = useT();
 
 const props = defineProps<{
-    settings: { operator: string; work_start: string; work_end: string; lunch_minutes: number; facebook_verify_token: string | null; facebook_campaign_id: number | null; facebook_token_saved: boolean; facebook_secret_saved: boolean; pt_amount: number; pt_from: number };
+    settings: { operator: string; work_start: string; work_end: string; lunch_minutes: number; facebook_verify_token: string | null; facebook_campaign_id: number | null; facebook_token_saved: boolean; facebook_secret_saved: boolean; pt_amount: number; pt_from: number;
+        indiamart_key_saved: boolean; indiamart_campaign_id: number | null; justdial_campaign_id: number | null; webhook_campaign_id: number | null;
+        ai_scoring_enabled: boolean; deepgram_key_saved: boolean; anthropic_key_saved: boolean };
+    justdialWebhook: string;
+    leadsWebhook: string;
     operators: string[];
     canDialOut: boolean;
     webhooks: Record<string, string>;
@@ -21,7 +25,7 @@ const props = defineProps<{
     holidays: { id: number; date: string; name: string }[];
 }>();
 
-const form = useForm({ ...props.settings, facebook_page_token: '', facebook_app_secret: '' });
+const form = useForm({ ...props.settings, facebook_page_token: '', facebook_app_secret: '', indiamart_crm_key: '', deepgram_api_key: '', anthropic_api_key: '' });
 const dnd = useForm({ numbers: '' });
 const holiday = useForm({ date: '', name: '' });
 const copied = ref('');
@@ -62,6 +66,44 @@ const eventLabels: Record<string, string> = { dial: 'Dial call (agent ringing)',
             </p>
         </div>
 
+        <!-- Phase 2: more lead sources -->
+        <form class="card space-y-4 p-6 lg:col-span-2" @submit.prevent="form.put('/admin/settings', { preserveScroll: true })">
+            <div class="flex items-center gap-3">
+                <span class="grid size-10 place-items-center rounded-xl bg-info-soft text-info"><Inbox class="size-5" /></span>
+                <div><h2 class="text-lg">{{ t('More lead sources') }}</h2><p class="text-sm text-muted">{{ t('IndiaMART, JustDial, Privyr and website forms — leads come in and go to agents automatically.') }}</p></div>
+            </div>
+            <div class="grid gap-4 md:grid-cols-3">
+                <div class="space-y-3 rounded-2xl border p-4">
+                    <p class="font-medium text-ink">IndiaMART</p>
+                    <Field :label="settings.indiamart_key_saved ? t('CRM key (saved — paste only to change)') : t('CRM key')" :hint="t('IndiaMART seller panel → Lead Manager → CRM API. Checked every 10 minutes.')"><input v-model="form.indiamart_crm_key" type="password" class="input" autocomplete="off" /></Field>
+                    <Field :label="t('Put leads in campaign')"><select v-model="form.indiamart_campaign_id" class="input"><option :value="null">{{ t('None') }}</option><option v-for="c in campaigns" :key="c.id" :value="c.id">{{ c.name }}</option></select></Field>
+                </div>
+                <div class="space-y-3 rounded-2xl border p-4">
+                    <p class="font-medium text-ink">JustDial</p>
+                    <p class="text-xs text-muted">{{ t('Give this URL to JustDial for lead push:') }}</p>
+                    <div class="flex items-center gap-2 rounded-xl bg-gray-50 p-2 text-xs"><code class="flex-1 truncate">{{ justdialWebhook }}</code><button type="button" class="btn-ghost btn-sm" @click="copy(justdialWebhook)"><Copy class="size-4" /></button></div>
+                    <Field :label="t('Put leads in campaign')"><select v-model="form.justdial_campaign_id" class="input"><option :value="null">{{ t('None') }}</option><option v-for="c in campaigns" :key="c.id" :value="c.id">{{ c.name }}</option></select></Field>
+                </div>
+                <div class="space-y-3 rounded-2xl border p-4">
+                    <p class="font-medium text-ink">Privyr · {{ t('Website') }} · Zapier</p>
+                    <p class="text-xs text-muted">{{ t('POST name, phone, email, city, state to:') }}</p>
+                    <div class="flex items-center gap-2 rounded-xl bg-gray-50 p-2 text-xs"><code class="flex-1 truncate">{{ leadsWebhook }}</code><button type="button" class="btn-ghost btn-sm" @click="copy(leadsWebhook)"><Copy class="size-4" /></button></div>
+                    <Field :label="t('Put leads in campaign')"><select v-model="form.webhook_campaign_id" class="input"><option :value="null">{{ t('None') }}</option><option v-for="c in campaigns" :key="c.id" :value="c.id">{{ c.name }}</option></select></Field>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3 border-t pt-4">
+                <span class="grid size-10 place-items-center rounded-xl bg-brand-soft text-brand"><Bot class="size-5" /></span>
+                <div><h2 class="text-lg">{{ t('AI call review') }}</h2><p class="text-sm text-muted">{{ t('Every recorded call is turned into text, scored on the same 5 points and summarised in 2 lines.') }}</p></div>
+            </div>
+            <div class="grid gap-4 md:grid-cols-3">
+                <label class="flex items-center gap-2 self-center text-sm"><input v-model="form.ai_scoring_enabled" type="checkbox" class="size-4 accent-brand" /> {{ t('Switch on AI review') }}</label>
+                <Field :label="settings.deepgram_key_saved ? t('Deepgram key (saved — paste only to change)') : t('Deepgram key (speech to text)')"><input v-model="form.deepgram_api_key" type="password" class="input" autocomplete="off" /></Field>
+                <Field :label="settings.anthropic_key_saved ? t('Claude API key (saved — paste only to change)') : t('Claude API key (scoring)')"><input v-model="form.anthropic_api_key" type="password" class="input" autocomplete="off" /></Field>
+            </div>
+            <p class="text-xs text-muted">{{ t('Each provider bills you for what you use. Calls shorter than 20 seconds are skipped.') }}</p>
+            <div class="flex justify-end"><button class="btn-primary" :disabled="form.processing">{{ t('Save settings') }}</button></div>
+        </form>
         <!-- Office hours + Facebook -->
         <form class="card space-y-4 p-6" @submit.prevent="form.put('/admin/settings', { preserveScroll: true })">
             <div class="flex items-center gap-3">

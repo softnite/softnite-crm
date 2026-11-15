@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Webhooks\FacebookWebhookController;
+use App\Http\Controllers\Webhooks\LeadWebhookController;
 use App\Http\Controllers\Webhooks\OperatorWebhookController;
 use Illuminate\Support\Facades\Route;
 
@@ -17,3 +18,7 @@ Route::match(['get', 'post'], 'hooks/{operator}/{token}/{event}', OperatorWebhoo
 // Facebook lead forms: GET = Facebook checks the URL, POST = a new lead
 Route::get('hooks/facebook/{token}', [FacebookWebhookController::class, 'verify']);
 Route::post('hooks/facebook/{token}', [FacebookWebhookController::class, 'receive'])->middleware('throttle:300,1');
+
+// JustDial lead push, and any other service (Privyr, Zapier, website forms)
+Route::match(['get', 'post'], 'hooks/justdial/{token}', [LeadWebhookController::class, 'justdial'])->middleware('throttle:300,1');
+Route::post('hooks/leads/{token}', [LeadWebhookController::class, 'generic'])->middleware('throttle:300,1');

@@ -86,6 +86,14 @@ return [
         'pt_from' => 15000,
     ],
 
+    /*
+     * AI review of calls (Phase 2). Each Admin switches it on and saves its own keys in Settings → AI.
+     * Model: Claude Opus 5.5 by default; set CRM_AI_MODEL to use another Claude model.
+     */
+    'ai' => [
+        'model' => env('CRM_AI_MODEL', 'claude-opus-5-5'),
+    ],
+
     /* GST on partner invoices. */
     'gst_percent' => 18,
 

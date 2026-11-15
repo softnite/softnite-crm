@@ -33,7 +33,7 @@ function pickLanguage(e: Event) {
             <!-- Left: what this is -->
             <div class="hidden lg:block">
                 <Logo />
-                <span class="pill-red mt-10">{{ t('Call center + CRM') }}</span>
+                <span class="pill-red mt-10">Softnite CRM · {{ t('Call center + CRM') }}</span>
                 <h1 class="mt-4 text-5xl leading-[1.1] font-medium tracking-tight">
                     {{ t('Every call answered.') }}<br />
                     <span class="text-brand">{{ t('Every lead followed up.') }}</span>
@@ -50,7 +50,7 @@ function pickLanguage(e: Event) {
 
             <!-- Right: the form -->
             <div class="mx-auto w-full max-w-md">
-                <div class="mb-8 flex justify-center lg:hidden"><Logo /></div>
+                <div class="mb-8 flex flex-col items-center gap-2 lg:hidden"><Logo /><span class="pill-red">Softnite CRM</span></div>
                 <div class="card p-7 shadow-[var(--shadow-lift)] md:p-9">
                     <div class="mb-7 flex items-start justify-between gap-3">
                         <div>

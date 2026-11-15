@@ -26,7 +26,7 @@ class CallController extends Controller
 
         $calls = $report->query($from, $to, $direction, $agentId)
             ->when($request->input('missed') === '1', fn ($q) => $q->where('is_missed', true))
-            ->with(['lead:id,name', 'agent:id,name', 'quality'])
+            ->with(['lead:id,name', 'agent:id,name', 'quality', 'aiReview'])
             ->latest('started_at')
             ->paginate(50)->withQueryString()
             ->through(fn (CallLog $c) => [...$c->toListArray(), 'marks' => $c->quality?->marks, 'remarks' => $c->quality?->remarks]);
