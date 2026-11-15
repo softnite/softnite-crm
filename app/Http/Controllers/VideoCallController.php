@@ -1,0 +1,172 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\User;
+use App\Models\VideoCall;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+/**
+ * Video calls (browser to browser, WebRTC). The server only:
+ *   1. passes the caller's "offer" to the other person and their "answer" back (the browsers then talk directly),
+ *   2. tells each side when the call is answered or ended (the screens ask every 1–4 seconds),
+ *   3. stores the recording that the manager's browser uploads in small pieces while the call runs.
+ * Same rule as chat: one side must be a manager (Admin / sub-admin); no partners, no AI agents.
+ */
+class VideoCallController extends Controller
+{
+    /** STUN / TURN servers the browsers use to find each other (config crm.video). */
+    public function config(): JsonResponse
+    {
+        return response()->json(['iceServers' => config('crm.video.ice_servers')]);
+    }
+
+    public function start(Request $request, User $user): JsonResponse
+    {
+        $me = $request->user();
+        abort_unless($this->canCall($me, $user), 403);
+        $data = $request->validate(['offer' => ['required', 'string', 'max:20000']]);
+
+        // Only one live call per person: close anything old that is still open.
+        VideoCall::whereIn('status', ['ringing', 'active'])
+            ->where(fn ($q) => $q->whereIn('caller_id', [$me->id, $user->id])->orWhereIn('callee_id', [$me->id, $user->id]))
+            ->update(['status' => 'ended', 'ended_at' => now()]);
+
+        $call = VideoCall::create(['caller_id' => $me->id, 'callee_id' => $user->id, 'offer' => $data['offer']]);
+
+        return response()->json(['id' => $call->id, 'record' => $me->isManager()]);
+    }
+
+    /** Is someone calling me right now? (asked every few seconds by every screen) */
+    public function incoming(Request $request): JsonResponse
+    {
+        $call = VideoCall::with('caller:id,name,role,agent_code')->where('callee_id', $request->user()->id)
+            ->where('status', 'ringing')->latest('id')->first();
+        $call?->expireIfUnanswered();
+
+        if (! $call || $call->status !== 'ringing') {
+            return response()->json(['call' => null]);
+        }
+
+        return response()->json(['call' => [
+            'id' => $call->id,
+            'from' => $call->caller->name,
+            'from_code' => $call->caller->agent_code,
+            'offer' => $call->offer,
+            'record' => $request->user()->isManager() && ! $call->caller->isManager(),
+        ]]);
+    }
+
+    public function answer(Request $request, VideoCall $call): JsonResponse
+    {
+        abort_unless($call->callee_id === $request->user()->id, 403);
+        $call->expireIfUnanswered();
+        abort_unless($call->status === 'ringing', 409, 'This call has ended.');
+        $data = $request->validate(['answer' => ['required', 'string', 'max:20000']]);
+
+        $call->update(['answer' => $data['answer'], 'status' => 'active', 'answered_at' => now()]);
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** The caller asks this until the call is answered; both sides ask it during the call to see if it ended. */
+    public function status(Request $request, VideoCall $call): JsonResponse
+    {
+        abort_unless($call->involves($request->user()), 403);
+        $call->expireIfUnanswered();
+
+        return response()->json([
+            'status' => $call->status,
+            'answer' => $call->caller_id === $request->user()->id ? $call->answer : null,
+        ]);
+    }
+
+    /** Hang up, decline or cancel. */
+    public function end(Request $request, VideoCall $call): JsonResponse
+    {
+        $me = $request->user();
+        abort_unless($call->involves($me), 403);
+
+        if (in_array($call->status, ['ringing', 'active'], true)) {
+            $status = $call->status === 'active' ? 'ended' : ($me->id === $call->callee_id ? 'declined' : 'missed');
+            $call->update(['status' => $status, 'ended_at' => now()]);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    /**
+     * One piece (a few seconds) of the recording, sent in order: ?seq=0, 1, 2 …
+     * Only the manager in the call uploads; pieces are added to one .webm file.
+     */
+    public function recordChunk(Request $request, VideoCall $call): JsonResponse
+    {
+        $me = $request->user();
+        abort_unless($call->involves($me) && $me->isManager(), 403);
+        $request->validate(['seq' => ['required', 'integer', 'min:0'], 'chunk' => ['required', 'file', 'max:5120']]);
+
+        if ((int) $request->input('seq') !== $call->recording_chunks) {
+            return response()->json(['expected' => $call->recording_chunks], 409);
+        }
+        $limit = config('crm.video.max_recording_mb') * 1024 * 1024;
+        if ($call->recording_bytes > $limit) {
+            return response()->json(['full' => true], 413);
+        }
+
+        $path = $call->recording_path ?? 'video-calls/'.tenant('id')."/call-{$call->id}.webm";
+        $bytes = file_get_contents($request->file('chunk')->getRealPath());
+        $full = Storage::disk('local')->path($path);
+        if (! is_dir(dirname($full))) {
+            mkdir(dirname($full), 0775, true);
+        }
+        file_put_contents($full, $bytes, FILE_APPEND | LOCK_EX);
+
+        $call->update([
+            'recording_path' => $path,
+            'recording_chunks' => $call->recording_chunks + 1,
+            'recording_bytes' => $call->recording_bytes + strlen($bytes),
+        ]);
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** Managers: list of video calls with their recordings. */
+    public function index(): Response
+    {
+        $calls = VideoCall::with(['caller:id,name', 'callee:id,name'])->latest('id')->paginate(30);
+
+        return Inertia::render('admin/VideoCalls', [
+            'calls' => $calls->through(fn (VideoCall $c) => [
+                'id' => $c->id,
+                'caller' => $c->caller?->name,
+                'callee' => $c->callee?->name,
+                'status' => $c->status,
+                'at' => $c->created_at?->toIso8601String(),
+                'seconds' => $c->seconds(),
+                'has_recording' => $c->recording_path && Storage::disk('local')->exists($c->recording_path),
+                'size_mb' => round($c->recording_bytes / 1048576, 1),
+            ]),
+            'keepDays' => config('crm.video.keep_days'),
+        ]);
+    }
+
+    /** Play a recording (managers only, routes are in the manager group). */
+    public function recording(VideoCall $call): BinaryFileResponse
+    {
+        abort_unless($call->recording_path && Storage::disk('local')->exists($call->recording_path), 404);
+
+        return response()->file(Storage::disk('local')->path($call->recording_path), ['Content-Type' => 'video/webm']);
+    }
+
+    private function canCall(User $me, User $other): bool
+    {
+        return $me->id !== $other->id && $other->is_active
+            && ($me->isManager() || $other->isManager())
+            && ! $me->isPartner() && ! $other->isPartner() && $other->agent_kind !== 'ai';
+    }
+}

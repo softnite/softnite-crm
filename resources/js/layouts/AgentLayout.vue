@@ -13,6 +13,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import FlashMessages from '@/components/FlashMessages.vue';
 import Logo from '@/components/Logo.vue';
 import Modal from '@/components/Modal.vue';
+import VideoCallHost from '@/components/VideoCallHost.vue';
 import { useT } from '@/lib/i18n';
 import type { AgentLead } from '@/types';
 
@@ -202,6 +203,7 @@ onBeforeUnmount(() => clearInterval(poll));
             </div>
         </Modal>
 
+        <VideoCallHost />
         <FlashMessages />
     </div>
 </template>

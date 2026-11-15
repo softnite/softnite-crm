@@ -10,12 +10,14 @@ use App\Models\Lead;
 use App\Models\Setting;
 use App\Support\Phone;
 use App\Telephony\OperatorRegistry;
+use App\Telephony\UrlDialer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use RuntimeException;
 
 /**
  * Admin settings: operator + webhook URLs to give the operator, office hours, Facebook lead forms,
@@ -48,6 +50,8 @@ class SettingsController extends Controller
                 'webhook_campaign_id' => Setting::get('webhook_campaign_id'),
                 'google_campaign_id' => Setting::get('google_campaign_id'),
                 'google_key_saved' => (bool) Setting::get('google_lead_key'),
+                'click_to_call_saved' => (bool) Setting::get('click_to_call_url'),
+                'click_to_call_method' => Setting::get('click_to_call_method', 'GET'),
                 'ai_scoring_enabled' => (bool) Setting::get('ai_scoring_enabled'),
                 'deepgram_key_saved' => (bool) Setting::get('deepgram_api_key'),
                 'anthropic_key_saved' => (bool) Setting::get('anthropic_api_key'),
@@ -85,17 +89,30 @@ class SettingsController extends Controller
             'webhook_campaign_id' => ['nullable', 'exists:campaigns,id'],
             'google_campaign_id' => ['nullable', 'exists:campaigns,id'],
             'google_lead_key' => ['nullable', 'string', 'max:100'],
+            'click_to_call_url' => ['nullable', 'string', 'max:1000', 'starts_with:https://'],
+            'click_to_call_method' => ['required', Rule::in(['GET', 'POST'])],
+            'click_to_call_clear' => ['boolean'],
             'ai_scoring_enabled' => ['boolean'],
             'deepgram_api_key' => ['nullable', 'string', 'max:200'],
             'anthropic_api_key' => ['nullable', 'string', 'max:300'],
         ]);
 
         foreach (['operator', 'work_start', 'work_end', 'lunch_minutes', 'facebook_campaign_id', 'pt_amount', 'pt_from',
-            'indiamart_campaign_id', 'justdial_campaign_id', 'webhook_campaign_id', 'google_campaign_id', 'ai_scoring_enabled'] as $key) {
+            'indiamart_campaign_id', 'justdial_campaign_id', 'webhook_campaign_id', 'google_campaign_id', 'ai_scoring_enabled', 'click_to_call_method'] as $key) {
             Setting::put($key, $data[$key] ?? null);
         }
         // Secrets: saved encrypted, only when a new value is typed (an empty box keeps the saved one).
-        foreach (['indiamart_crm_key', 'google_lead_key', 'deepgram_api_key', 'anthropic_api_key'] as $key) {
+        if (! empty($data['click_to_call_url'])) {
+            try {
+                UrlDialer::assertPublicHttps(strtr($data['click_to_call_url'], ['{agent}' => '1', '{customer}' => '1', '{number}' => '1']));
+            } catch (RuntimeException $e) {
+                return back()->withErrors(['click_to_call_url' => $e->getMessage()]);
+            }
+        }
+        if (! empty($data['click_to_call_clear'])) {
+            Setting::put('click_to_call_url', null);
+        }
+        foreach (['click_to_call_url', 'indiamart_crm_key', 'google_lead_key', 'deepgram_api_key', 'anthropic_api_key'] as $key) {
             if (! empty($data[$key])) {
                 Setting::putSecret($key, $data[$key]);
             }

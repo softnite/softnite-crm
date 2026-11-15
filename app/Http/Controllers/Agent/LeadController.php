@@ -74,7 +74,13 @@ class LeadController extends Controller
             return back()->with('error', __('Calling from the app is not switched on yet.'));
         }
 
-        $operator->dialOut($request->user()->phone_1, $lead->phone, (string) VirtualNumber::where('is_active', true)->value('number'));
+        try {
+            $operator->dialOut((string) $request->user()->phone_1, $lead->phone, (string) VirtualNumber::where('is_active', true)->value('number'));
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->with('error', __('The call could not be started. Please tell your Admin.'));
+        }
         $lead->log('call', note: 'Call Now pressed');
 
         return back()->with('success', __('Your phone will ring now.'));

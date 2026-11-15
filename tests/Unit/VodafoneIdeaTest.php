@@ -4,7 +4,9 @@ namespace Tests\Unit;
 
 use App\Telephony\CallEvent;
 use App\Telephony\Operators\VodafoneIdea;
+use App\Telephony\UrlDialer;
 use Illuminate\Http\Request;
+use RuntimeException;
 use Tests\TestCase;
 
 /** VI sends the same fields as query string, form, JSON or XML — all must read the same. */
@@ -34,9 +36,19 @@ class VodafoneIdeaTest extends TestCase
         $this->assertCall((new VodafoneIdea)->parse($request, 'post'));
     }
 
-    public function test_outgoing_calls_are_not_available_yet(): void
+    /** Call Now only accepts public https addresses (never our own server or the office network). */
+    public function test_call_now_address_must_be_public_https(): void
     {
-        $this->assertFalse((new VodafoneIdea)->canDialOut());
+        foreach (['http://203.0.113.10/c2c', 'https://127.0.0.1/c2c', 'https://10.0.0.5/c2c', 'https://192.168.1.5/c2c'] as $url) {
+            try {
+                UrlDialer::assertPublicHttps($url);
+                $this->fail("$url should be refused");
+            } catch (RuntimeException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+        UrlDialer::assertPublicHttps('https://8.8.8.8/c2c');
+        $this->addToAssertionCount(1);
     }
 
     private function assertCall(CallEvent $e): void

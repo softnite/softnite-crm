@@ -26,6 +26,7 @@ class EnsureRole
             'admin' => $user->isAdmin(),
             'agent' => $user->isAgent(),
             'partner' => $user->isPartner(),
+            'team' => $user->isManager() || $user->isAgent(), // the call center staff (not partners)
             default => false,
         };
 

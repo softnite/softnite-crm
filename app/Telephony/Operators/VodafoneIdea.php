@@ -5,9 +5,9 @@ namespace App\Telephony\Operators;
 use App\Support\Phone;
 use App\Telephony\CallEvent;
 use App\Telephony\Contracts\Operator;
+use App\Telephony\UrlDialer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use RuntimeException;
 
 /**
  * Vodafone Idea (VI) — "VCCS PingBack API".
@@ -21,7 +21,8 @@ use RuntimeException;
  * Fields: callid, dni, cli, starttime, endtime, ogstarttime, ogendtime (ddmmyyyyhh24miss),
  *         dtmf, agentname, agentnumber, dialstatus, totaldur, ogdur, voice.
  *
- * Outgoing masked calls (click-to-call) are NOT in VI's document yet → canDialOut() is false.
+ * Outgoing masked calls (click-to-call) are NOT in VI's document yet. Until VI gives their API, Call Now works
+ * through the web address the Admin saves in Settings (see App\Telephony\UrlDialer).
  */
 class VodafoneIdea implements Operator
 {
@@ -83,12 +84,12 @@ class VodafoneIdea implements Operator
 
     public function canDialOut(): bool
     {
-        return false;
+        return UrlDialer::configured();
     }
 
     public function dialOut(string $agentNumber, string $customerNumber, string $virtualNumber): string
     {
-        throw new RuntimeException('Vodafone Idea has not given the click-to-call API yet.');
+        return UrlDialer::dial($agentNumber, $customerNumber, $virtualNumber);
     }
 
     /** "15112026103045" (ddmmyyyyhh24miss) → Carbon; anything unreadable → null. */

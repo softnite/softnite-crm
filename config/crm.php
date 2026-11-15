@@ -94,6 +94,20 @@ return [
         'model' => env('CRM_AI_MODEL', 'claude-opus-5-5'),
     ],
 
+    /*
+     * Video calls (Phase 4) go straight from browser to browser. STUN helps the browsers find each other;
+     * on the live server also set a TURN server (e.g. coturn) for offices behind strict firewalls.
+     * The manager's browser records the call; recordings are deleted after keep_days (php artisan video:clean).
+     */
+    'video' => [
+        'keep_days' => (int) env('CRM_VIDEO_KEEP_DAYS', 90),
+        'max_recording_mb' => (int) env('CRM_VIDEO_MAX_MB', 500),
+        'ice_servers' => array_values(array_filter([
+            ['urls' => env('CRM_STUN_URL', 'stun:stun.l.google.com:19302')],
+            env('CRM_TURN_URL') ? ['urls' => env('CRM_TURN_URL'), 'username' => env('CRM_TURN_USER'), 'credential' => env('CRM_TURN_PASSWORD')] : null,
+        ])),
+    ],
+
     /* GST on partner invoices. */
     'gst_percent' => 18,
 

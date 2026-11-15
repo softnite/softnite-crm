@@ -13,6 +13,7 @@ use App\Http\Controllers\Partner;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\SalaryStatementController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\VideoCallController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -132,6 +133,8 @@ Route::middleware(['auth', 'role:manager'])->prefix('admin')->name('admin.')->gr
     Route::get('notices', [NoticeController::class, 'index'])->name('notices');
     Route::post('notices', [NoticeController::class, 'store']);
     Route::delete('notices/{notice}', [NoticeController::class, 'destroy']);
+    Route::get('video-calls', [VideoCallController::class, 'index'])->name('video-calls');
+    Route::get('video-calls/{call}/recording', [VideoCallController::class, 'recording']);
 });
 
 /* Partner portal: a client company's own campaigns, calls, tickets and bills. */
@@ -146,6 +149,17 @@ Route::middleware(['auth', 'role:partner'])->prefix('partner')->name('partner.')
     Route::post('tickets/{ticket}/reply', [TicketController::class, 'reply']);
     Route::get('billing', [Partner\PortalController::class, 'billing'])->name('billing');
     Route::get('invoices/{invoice}', [Admin\InvoiceController::class, 'show']);
+});
+
+/* Video calls between agents and managers: the browsers ask these while a call rings or runs. */
+Route::middleware(['auth', 'role:team'])->prefix('video')->group(function () {
+    Route::get('config', [VideoCallController::class, 'config']);
+    Route::get('incoming', [VideoCallController::class, 'incoming']);
+    Route::post('start/{user}', [VideoCallController::class, 'start'])->middleware('throttle:20,1');
+    Route::get('{call}', [VideoCallController::class, 'status']);
+    Route::post('{call}/answer', [VideoCallController::class, 'answer']);
+    Route::post('{call}/end', [VideoCallController::class, 'end']);
+    Route::post('{call}/chunk', [VideoCallController::class, 'recordChunk']);
 });
 
 /* Shared by roles (each controller checks who may see what). */

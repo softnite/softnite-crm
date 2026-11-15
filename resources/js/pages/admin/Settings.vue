@@ -12,7 +12,7 @@ const { t } = useT();
 
 const props = defineProps<{
     settings: { operator: string; work_start: string; work_end: string; lunch_minutes: number; facebook_verify_token: string | null; facebook_campaign_id: number | null; facebook_token_saved: boolean; facebook_secret_saved: boolean; pt_amount: number; pt_from: number;
-        indiamart_key_saved: boolean; indiamart_campaign_id: number | null; justdial_campaign_id: number | null; webhook_campaign_id: number | null; google_campaign_id: number | null; google_key_saved: boolean;
+        indiamart_key_saved: boolean; indiamart_campaign_id: number | null; justdial_campaign_id: number | null; webhook_campaign_id: number | null; google_campaign_id: number | null; google_key_saved: boolean; click_to_call_saved: boolean; click_to_call_method: string;
         ai_scoring_enabled: boolean; deepgram_key_saved: boolean; anthropic_key_saved: boolean };
     justdialWebhook: string;
     leadsWebhook: string;
@@ -26,7 +26,7 @@ const props = defineProps<{
     holidays: { id: number; date: string; name: string }[];
 }>();
 
-const form = useForm({ ...props.settings, facebook_page_token: '', facebook_app_secret: '', indiamart_crm_key: '', google_lead_key: '', deepgram_api_key: '', anthropic_api_key: '' });
+const form = useForm({ ...props.settings, facebook_page_token: '', facebook_app_secret: '', indiamart_crm_key: '', google_lead_key: '', click_to_call_url: '', click_to_call_clear: false, deepgram_api_key: '', anthropic_api_key: '' });
 const dnd = useForm({ numbers: '' });
 const holiday = useForm({ date: '', name: '' });
 const copied = ref('');
@@ -65,6 +65,25 @@ const eventLabels: Record<string, string> = { dial: 'Dial call (agent ringing)',
                 {{ t('The long code in the URL is secret — it tells us it is your account. Ask the operator for their server IPs and put them in VI_ALLOWED_IPS on the server.') }}
                 <span v-if="!canDialOut" class="mt-1 block text-warn">{{ t('"Call Now" from the agent app is off until the operator gives the click-to-call API.') }}</span>
             </p>
+
+            <!-- Call Now (click-to-call) -->
+            <form class="mt-5 space-y-3 border-t pt-5" @submit.prevent="form.put('/admin/settings', { preserveScroll: true, onSuccess: () => form.reset('click_to_call_url', 'click_to_call_clear') })">
+                <div class="flex items-center gap-2">
+                    <p class="font-medium text-ink">{{ t('Call Now (click-to-call)') }}</p>
+                    <span :class="canDialOut ? 'pill-green' : 'pill-grey'">{{ canDialOut ? t('On') : t('Off') }}</span>
+                </div>
+                <p class="text-xs text-muted">{{ t('Paste the click-to-call address your operator gives. Use {agent}, {customer} and {number} where the agent mobile, customer number and virtual number go. The agent never sees the customer number.') }}</p>
+                <div class="grid gap-3 md:grid-cols-[1fr_8rem_auto]">
+                    <Field :label="settings.click_to_call_saved ? t('Address (saved — paste only to change)') : t('Address')" :error="form.errors.click_to_call_url">
+                        <input v-model="form.click_to_call_url" type="password" class="input" autocomplete="off" placeholder="https://…?agent={agent}&cust={customer}&did={number}" />
+                    </Field>
+                    <Field :label="t('Method')"><select v-model="form.click_to_call_method" class="input"><option>GET</option><option>POST</option></select></Field>
+                    <div class="flex items-end gap-2">
+                        <label v-if="settings.click_to_call_saved" class="flex items-center gap-1.5 pb-2.5 text-xs"><input v-model="form.click_to_call_clear" type="checkbox" class="accent-brand" /> {{ t('Switch off') }}</label>
+                        <button class="btn-primary" :disabled="form.processing">{{ t('Save') }}</button>
+                    </div>
+                </div>
+            </form>
         </div>
 
         <!-- Phase 2: more lead sources -->

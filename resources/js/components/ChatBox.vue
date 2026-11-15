@@ -4,12 +4,13 @@
  *   left   people you can chat with, newest conversation first, with unread counts
  *   right  the messages with the chosen person + a box to type
  * Every 4 seconds it asks the server for new messages (no websocket server needed).
- * On a phone only one side shows at a time.
+ * On a phone only one side shows at a time. The camera button starts a video call (lib/videoCall.ts).
  */
-import { ArrowLeft, Send } from '@lucide/vue';
+import { ArrowLeft, Send, Video } from '@lucide/vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { dateTime } from '@/lib/format';
 import { useT } from '@/lib/i18n';
+import { startCall } from '@/lib/videoCall';
 
 export type ChatContact = { id: number; name: string; role: string; code: string | null; status: string | null; unread: number; last_id: number };
 type ChatMessage = { id: number; mine: boolean; body: string; at: string; read: boolean };
@@ -135,10 +136,11 @@ onBeforeUnmount(() => clearInterval(poll));
             <template v-if="active">
                 <header class="flex items-center gap-3 border-b px-4 py-3">
                     <button class="btn-ghost btn-sm md:hidden" :aria-label="t('Back')" @click="activeId = null"><ArrowLeft class="size-4" /></button>
-                    <div>
+                    <div class="flex-1">
                         <p class="font-medium text-ink">{{ active.name }}</p>
                         <p class="text-xs text-muted">{{ roleLabel(active) }}</p>
                     </div>
+                    <button class="btn-light btn-sm" :title="t('Video call')" @click="startCall(active.id, active.name)"><Video class="size-4" /> {{ t('Video call') }}</button>
                 </header>
                 <div ref="list" class="flex-1 space-y-2 overflow-y-auto bg-gray-50/60 p-4">
                     <div v-for="m in messages" :key="m.id" class="flex" :class="m.mine ? 'justify-end' : 'justify-start'">

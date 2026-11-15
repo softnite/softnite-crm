@@ -50,7 +50,27 @@ After changing tenant migrations: `php artisan tenants:migrate` (all Admin datab
 
 Admin → Settings shows 4 URLs to give VI: `/hooks/vi/{secret}/dial | attended | post | missed`.
 GET or POST, query / form / JSON / XML all work. Set `VI_ALLOWED_IPS` on the server.
-**Outgoing "Call Now" is waiting for VI's click-to-call API** — the button is shown disabled until then.
+**Outgoing "Call Now"**: when the operator gives a click-to-call address, paste it in Settings → Call Now with
+`{agent}`, `{customer}`, `{number}` place-holders (`app/Telephony/UrlDialer.php`). Until then the button stays off.
+If an operator needs signed requests, write that in its own class in `app/Telephony/Operators` (Airtel will be one).
+
+## Video calls
+
+Chat → **Video call**. Browser to browser (WebRTC, `resources/js/lib/videoCall.ts`); the server only passes the
+connection notes and stores the manager's recording in 5-second pieces (`VideoCallController`). Recordings are deleted
+after 90 days (`php artisan video:clean`, nightly). On the live server add a TURN server (`CRM_TURN_URL`,
+`CRM_TURN_USER`, `CRM_TURN_PASSWORD`) so calls also work behind strict office firewalls. The site must be on https
+for the camera to work.
+
+## After testing on the live server
+
+```bash
+php artisan crm:clear-test-data softnite             # leads, calls, chats, video, leave, notices, tickets, attendance
+php artisan crm:clear-test-data softnite --accounts  # also salary slips, advances, invoices, documents
+```
+
+Users, settings and keys, campaigns, groups, virtual numbers, holidays and the DND list are kept. It shows the row
+counts and asks you to type the Admin code first. Take a database backup before running it.
 
 ## Leads from other services
 

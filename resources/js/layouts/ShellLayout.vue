@@ -8,10 +8,11 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     BarChart3, Building2, Contact, Gauge, Headphones, LogOut, Megaphone, Menu, Package, PhoneCall,
     Settings, ShieldCheck, Star, Timer, CalendarCheck, Languages, UsersRound, X,
-    Globe, Handshake, KeyRound, LifeBuoy, CalendarOff, Bell, MessageCircle, Receipt, Wallet,
+    Globe, Handshake, KeyRound, LifeBuoy, Video, CalendarOff, Bell, MessageCircle, Receipt, Wallet,
 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import FlashMessages from '@/components/FlashMessages.vue';
+import VideoCallHost from '@/components/VideoCallHost.vue';
 import Logo from '@/components/Logo.vue';
 import { useT } from '@/lib/i18n';
 
@@ -81,7 +82,7 @@ const sections = computed<Section[]>(() => {
             { label: 'Attendance', href: '/admin/reports/attendance', icon: CalendarCheck },
         ],
     };
-    main.items.push({ label: 'Tickets', href: '/admin/tickets', icon: LifeBuoy }, { label: 'Chat', href: '/admin/chat', icon: MessageCircle }, { label: 'Leave', href: '/admin/leaves', icon: CalendarOff }, { label: 'Notices', href: '/admin/notices', icon: Bell });
+    main.items.push({ label: 'Tickets', href: '/admin/tickets', icon: LifeBuoy }, { label: 'Chat', href: '/admin/chat', icon: MessageCircle }, { label: 'Leave', href: '/admin/leaves', icon: CalendarOff }, { label: 'Notices', href: '/admin/notices', icon: Bell }, { label: 'Video calls', href: '/admin/video-calls', icon: Video });
     const sections = [main, team, reports];
     if (user.value?.role === 'admin') {
         sections.push({
@@ -189,6 +190,7 @@ router.on('navigate', () => (menuOpen.value = false));
             </main>
         </div>
 
+        <VideoCallHost v-if="user?.role === 'admin' || user?.role === 'sub_admin'" />
         <FlashMessages />
     </div>
 </template>
