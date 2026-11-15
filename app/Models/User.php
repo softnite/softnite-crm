@@ -2,49 +2,139 @@
 
 namespace App\Models;
 
+use App\Models\Central\LoginDirectory;
 use Database\Factories\UserFactory;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
-use Laravel\Fortify\Contracts\PasskeyUser;
-use Laravel\Fortify\PasskeyAuthenticatable;
-use Laravel\Fortify\TwoFactorAuthenticatable;
 
 /**
+ * A person who logs in. The same class is used in two databases:
+ *
+ *   central database  → Master Admin (Softnite). Only name / email / password.
+ *   Admin database    → role admin | sub_admin | agent, with agent details.
+ *
  * @property int $id
  * @property string $name
- * @property string $email
- * @property Carbon|null $email_verified_at
- * @property string $password
- * @property string|null $two_factor_secret
- * @property string|null $two_factor_recovery_codes
- * @property Carbon|null $two_factor_confirmed_at
- * @property string|null $remember_token
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property ?string $email
+ * @property ?string $agent_code
+ * @property string $role
+ * @property string $agent_kind      human | ai
+ * @property ?array $languages
+ * @property ?string $phone_1
+ * @property ?string $phone_2
+ * @property bool $takes_incoming
+ * @property bool $takes_outgoing
+ * @property string $locale
+ * @property string $status          available | break | offline
+ * @property ?Carbon $status_changed_at
+ * @property ?Carbon $last_seen_at
+ * @property bool $is_active
  */
-#[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
-class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
+class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+    use HasFactory, Notifiable;
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
+    public const ADMIN = 'admin';
+
+    public const SUB_ADMIN = 'sub_admin';
+
+    public const AGENT = 'agent';
+
+    protected $fillable = [
+        'name', 'email', 'agent_code', 'password', 'role', 'agent_kind', 'languages', 'phone_1', 'phone_2',
+        'takes_incoming', 'takes_outgoing', 'locale', 'status', 'status_changed_at', 'last_seen_at', 'is_active',
+    ];
+
+    protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'];
+
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'two_factor_confirmed_at' => 'datetime',
+            'languages' => 'array',
+            'takes_incoming' => 'boolean',
+            'takes_outgoing' => 'boolean',
+            'is_active' => 'boolean',
+            'status_changed_at' => 'datetime',
+            'last_seen_at' => 'datetime',
         ];
+    }
+
+    /** Keep the central login directory in step with this Admin's users (email and agent ID). */
+    protected static function booted(): void
+    {
+        static::saved(function (User $user) {
+            if (! tenancy()->initialized) {
+                return;
+            }
+            foreach (['email', 'agent_code'] as $field) {
+                if ($user->wasChanged($field) || $user->wasRecentlyCreated) {
+                    LoginDirectory::forget($user->getOriginal($field));
+                    if ($user->{$field}) {
+                        LoginDirectory::point($user->{$field}, tenant('id'));
+                    }
+                }
+            }
+        });
+
+        static::deleted(function (User $user) {
+            if (tenancy()->initialized) {
+                LoginDirectory::forget($user->email);
+                LoginDirectory::forget($user->agent_code);
+            }
+        });
+    }
+
+    public function groups(): BelongsToMany
+    {
+        return $this->belongsToMany(Group::class);
+    }
+
+    public function leads(): HasMany
+    {
+        return $this->hasMany(Lead::class, 'assigned_to');
+    }
+
+    /** Master Admin = a user of the central database. */
+    public function isMaster(): bool
+    {
+        return ! tenancy()->initialized;
+    }
+
+    public function isAdmin(): bool
+    {
+        return tenancy()->initialized && $this->role === self::ADMIN;
+    }
+
+    /** Admin or sub-admin: both run the call center screens. */
+    public function isManager(): bool
+    {
+        return tenancy()->initialized && in_array($this->role, [self::ADMIN, self::SUB_ADMIN], true);
+    }
+
+    public function isAgent(): bool
+    {
+        return tenancy()->initialized && $this->role === self::AGENT;
+    }
+
+    public function speaks(string $language): bool
+    {
+        return in_array($language, $this->languages ?? [], true);
+    }
+
+    /** The page this person lands on after login. */
+    public function homeUrl(): string
+    {
+        return match (true) {
+            $this->isMaster() => '/master',
+            $this->isAgent() => '/agent',
+            default => '/admin',
+        };
     }
 }

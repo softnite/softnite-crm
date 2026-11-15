@@ -1,0 +1,93 @@
+<?php
+
+namespace App\Http\Controllers\Agent;
+
+use App\Http\Controllers\Controller;
+use App\Models\CallLog;
+use App\Models\Lead;
+use App\Services\Agents\AgentPresence;
+use App\Support\Languages;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * The agent's phone app (PWA): my leads, Available / Break button, incoming call pop-up, my calls.
+ * Every number on these screens is masked.
+ */
+class HomeController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $me = $request->user();
+        $mine = Lead::workable()->where('assigned_to', $me->id)->with('campaign:id,name');
+
+        return Inertia::render('agent/Home', [
+            'due' => (clone $mine)->whereNotNull('reschedule_at')->where('reschedule_at', '<=', now()->addMinutes(15))
+                ->orderBy('reschedule_at')->limit(50)->get()->map->toAgentArray(),
+            'fresh' => (clone $mine)->where('status', Lead::STATUS_NEW)->oldest('id')->limit(100)->get()->map->toAgentArray(),
+            'later' => (clone $mine)->whereNotNull('reschedule_at')->where('reschedule_at', '>', now()->addMinutes(15))
+                ->orderBy('reschedule_at')->limit(50)->get()->map->toAgentArray(),
+            'today' => [
+                'calls' => CallLog::where('agent_id', $me->id)->whereDate('started_at', today())->count(),
+                'talk_seconds' => (int) CallLog::where('agent_id', $me->id)->whereDate('started_at', today())->sum('talk_seconds'),
+                'done' => $me->leads()->whereDate('updated_at', today())->whereNotIn('status', Lead::OPEN_STATUSES)->count(),
+            ],
+            'languages' => Languages::options(),
+        ]);
+    }
+
+    /**
+     * Polled every few seconds by the app:
+     *   ringing   a call the operator is putting through to me right now (show the lead)
+     *   dueCount  call-backs that are due now
+     */
+    public function live(Request $request): JsonResponse
+    {
+        $me = $request->user();
+        $ringing = CallLog::with('lead.campaign')
+            ->where('agent_id', $me->id)
+            ->whereIn('last_event', ['dial', 'attended'])
+            ->where('updated_at', '>=', now()->subMinutes(2))
+            ->latest('updated_at')->first();
+
+        return response()->json([
+            'status' => $me->status,
+            'ringing' => $ringing ? [
+                'call_id' => $ringing->id,
+                'event' => $ringing->last_event,
+                'lead' => $ringing->lead?->toAgentArray(),
+                'dtmf' => $ringing->dtmf,
+            ] : null,
+            'dueCount' => Lead::workable()->where('assigned_to', $me->id)
+                ->whereNotNull('reschedule_at')->where('reschedule_at', '<=', now())->count(),
+        ]);
+    }
+
+    public function status(Request $request, AgentPresence $presence): RedirectResponse
+    {
+        $request->validate(['status' => ['required', Rule::in(['available', 'break'])]]);
+        $presence->setStatus($request->user(), $request->input('status'));
+
+        return back();
+    }
+
+    public function language(Request $request): RedirectResponse
+    {
+        $request->validate(['locale' => ['required', Rule::in(Languages::codes())]]);
+        $request->user()->update(['locale' => $request->input('locale')]);
+
+        return back();
+    }
+
+    public function calls(Request $request): Response
+    {
+        return Inertia::render('agent/Calls', [
+            'calls' => CallLog::with('lead:id,name')->where('agent_id', $request->user()->id)
+                ->latest('started_at')->limit(100)->get()->map->toListArray(),
+        ]);
+    }
+}

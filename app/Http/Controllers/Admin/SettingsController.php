@@ -1,0 +1,107 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Campaign;
+use App\Models\DndNumber;
+use App\Models\Holiday;
+use App\Models\Lead;
+use App\Models\Setting;
+use App\Support\Phone;
+use App\Telephony\OperatorRegistry;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Admin settings: operator + webhook URLs to give the operator, office hours, Facebook lead forms,
+ * the DND list and holidays. Secrets (Facebook token) are stored encrypted and never sent back to the browser.
+ */
+class SettingsController extends Controller
+{
+    public function index(OperatorRegistry $operators): Response
+    {
+        $token = tenant('webhook_token');
+        $base = rtrim(config('app.url'), '/');
+        $operator = (string) Setting::get('operator', 'vi');
+
+        return Inertia::render('admin/Settings', [
+            'settings' => [
+                'operator' => $operator,
+                'work_start' => Setting::get('work_start', config('crm.work_day.start')),
+                'work_end' => Setting::get('work_end', config('crm.work_day.end')),
+                'lunch_minutes' => (int) Setting::get('lunch_minutes', config('crm.work_day.lunch_minutes')),
+                'facebook_verify_token' => Setting::get('facebook_verify_token'),
+                'facebook_campaign_id' => Setting::get('facebook_campaign_id'),
+                'facebook_token_saved' => (bool) Setting::get('facebook_page_token'),
+            ],
+            'operators' => $operators->keys(),
+            'canDialOut' => $operators->current()->canDialOut(),
+            'webhooks' => collect(['dial', 'attended', 'post', 'missed'])
+                ->mapWithKeys(fn ($e) => [$e => "$base/hooks/$operator/$token/$e"]),
+            'facebookWebhook' => "$base/hooks/facebook/$token",
+            'campaigns' => Campaign::orderBy('name')->get(['id', 'name']),
+            'dndCount' => DndNumber::count(),
+            'holidays' => Holiday::orderBy('date')->whereYear('date', '>=', now()->year)->get(),
+        ]);
+    }
+
+    public function update(Request $request, OperatorRegistry $operators): RedirectResponse
+    {
+        $data = $request->validate([
+            'operator' => ['required', Rule::in($operators->keys())],
+            'work_start' => ['required', 'date_format:H:i'],
+            'work_end' => ['required', 'date_format:H:i', 'after:work_start'],
+            'lunch_minutes' => ['required', 'integer', 'min:0', 'max:180'],
+            'facebook_verify_token' => ['nullable', 'string', 'max:100'],
+            'facebook_campaign_id' => ['nullable', 'exists:campaigns,id'],
+            'facebook_page_token' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        foreach (['operator', 'work_start', 'work_end', 'lunch_minutes', 'facebook_campaign_id'] as $key) {
+            Setting::put($key, $data[$key] ?? null);
+        }
+        Setting::put('facebook_verify_token', $data['facebook_verify_token'] ?: Str::random(24));
+        if (! empty($data['facebook_page_token'])) {
+            Setting::putSecret('facebook_page_token', $data['facebook_page_token']);
+        }
+
+        return back()->with('success', 'Settings saved.');
+    }
+
+    /** Paste numbers (one per line or comma separated) to add them to the Do-Not-Disturb list. */
+    public function addDnd(Request $request): RedirectResponse
+    {
+        $request->validate(['numbers' => ['required', 'string', 'max:200000']]);
+        $phones = collect(preg_split('/[\s,;]+/', $request->input('numbers')))
+            ->map(fn ($p) => Phone::clean($p))->filter(fn ($p) => Phone::isValid($p))->unique();
+
+        foreach ($phones as $phone) {
+            DndNumber::firstOrCreate(['phone' => $phone], ['reason' => 'Added by Admin']);
+        }
+        $flagged = Lead::whereIn('phone', $phones)->update(['is_dnd' => true]);
+
+        return back()->with('success', "{$phones->count()} numbers on the DND list. $flagged existing leads flagged.");
+    }
+
+    public function addHoliday(Request $request): RedirectResponse
+    {
+        Holiday::create($request->validate([
+            'date' => ['required', 'date', 'unique:holidays,date'],
+            'name' => ['required', 'string', 'max:80'],
+        ]));
+
+        return back()->with('success', 'Holiday added.');
+    }
+
+    public function removeHoliday(Holiday $holiday): RedirectResponse
+    {
+        $holiday->delete();
+
+        return back();
+    }
+}

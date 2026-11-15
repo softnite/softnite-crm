@@ -2,46 +2,55 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Languages;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
 use Inertia\Middleware;
 
+/**
+ * Data every page gets: who is logged in (no secrets), which Admin, the app language with its
+ * translations (lang/{code}.json), and flash messages.
+ */
 class HandleInertiaRequests extends Middleware
 {
-    /**
-     * The root template that's loaded on the first page visit.
-     *
-     * @see https://inertiajs.com/server-side-setup#root-template
-     *
-     * @var string
-     */
     protected $rootView = 'app';
 
-    /**
-     * Determines the current asset version.
-     *
-     * @see https://inertiajs.com/asset-versioning
-     */
-    public function version(Request $request): ?string
-    {
-        return parent::version($request);
-    }
-
-    /**
-     * Define the props that are shared by default.
-     *
-     * @see https://inertiajs.com/shared-data
-     *
-     * @return array<string, mixed>
-     */
     public function share(Request $request): array
     {
+        $user = $request->user();
+        $locale = app()->getLocale();
+
         return [
             ...parent::share($request),
-            'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user ? [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'agent_code' => $user->agent_code,
+                    'role' => $user->isMaster() ? 'master' : $user->role,
+                    'agent_kind' => $user->agent_kind,
+                    'status' => $user->status,
+                    'locale' => $user->locale ?? 'en',
+                ] : null,
+                'loginAs' => (bool) $request->session()->get('impersonator_id'),
             ],
-            'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'company' => tenancy()->initialized ? tenant('company_name') : 'Softnite',
+            'locale' => $locale,
+            'translations' => fn () => $this->translations($locale),
+            'languages' => fn () => Languages::options(),
+            'flash' => [
+                'success' => $request->session()->get('success'),
+                'error' => $request->session()->get('error'),
+            ],
         ];
+    }
+
+    /** English needs no file: the English text is the key. */
+    private function translations(string $locale): array
+    {
+        $path = lang_path("$locale.json");
+
+        return $locale !== 'en' && File::exists($path) ? json_decode(File::get($path), true) : [];
     }
 }

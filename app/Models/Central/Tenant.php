@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Models\Central;
+
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+use Stancl\Tenancy\Contracts\TenantWithDatabase;
+use Stancl\Tenancy\Database\Concerns\HasDatabase;
+use Stancl\Tenancy\Database\Models\Tenant as BaseTenant;
+
+/**
+ * An Admin — one customer company of Softnite CRM (Softnite itself is the first one).
+ * Lives in the central database and owns its own database "crm_t_{id}".
+ *
+ * @property string $id            short code, e.g. "softnite"
+ * @property string $company_name
+ * @property string $contact_person
+ * @property string $mobile
+ * @property string $email
+ * @property ?int $package_id
+ * @property ?Carbon $expiry_date
+ * @property string $status        active | suspended
+ * @property string $webhook_token secret used in the operator / Facebook webhook URLs
+ */
+class Tenant extends BaseTenant implements TenantWithDatabase
+{
+    use HasDatabase;
+
+    public function getIncrementing(): bool
+    {
+        return false;
+    }
+
+    public function getKeyType(): string
+    {
+        return 'string';
+    }
+
+    /** Real columns; anything else goes into the "data" JSON column (stancl/tenancy). */
+    public static function getCustomColumns(): array
+    {
+        return [
+            'id', 'company_name', 'contact_person', 'mobile', 'email', 'package_id',
+            'expiry_date', 'status', 'webhook_token', 'created_at', 'updated_at',
+        ];
+    }
+
+    protected function casts(): array
+    {
+        return ['expiry_date' => 'date'];
+    }
+
+    public function package(): BelongsTo
+    {
+        return $this->belongsTo(Package::class);
+    }
+
+    public function isUsable(): bool
+    {
+        return $this->status === 'active' && (! $this->expiry_date || $this->expiry_date->endOfDay()->isFuture());
+    }
+
+    /** "Softnite Ltd" → "softniteltd" (letters and digits only). */
+    public static function codeFrom(string $text): string
+    {
+        return substr(strtolower(preg_replace('/[^a-z0-9]/i', '', $text)), 0, 20);
+    }
+}

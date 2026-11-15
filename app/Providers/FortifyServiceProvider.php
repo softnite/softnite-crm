@@ -2,99 +2,103 @@
 
 namespace App\Providers;
 
-use App\Actions\Fortify\CreateNewUser;
-use App\Actions\Fortify\ResetUserPassword;
+use App\Models\Central\LoginDirectory;
+use App\Models\Central\Tenant;
+use App\Models\User;
+use App\Support\Languages;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
-use Laravel\Fortify\Features;
+use Laravel\Fortify\Contracts\LoginResponse;
 use Laravel\Fortify\Fortify;
 
+/**
+ * Login for everyone on one page.
+ *   1. the email is a central user          → Master Admin (central database)
+ *   2. the email / agent ID is in the
+ *      login directory                      → open that Admin's database and check there
+ */
 class FortifyServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
-        //
+        // After login, each role goes to its own home page.
+        $this->app->instance(LoginResponse::class, new class implements LoginResponse
+        {
+            public function toResponse($request)
+            {
+                return redirect()->intended($request->user()->homeUrl());
+            }
+        });
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        $this->configureActions();
-        $this->configureViews();
-        $this->configureRateLimiting();
-    }
-
-    /**
-     * Configure Fortify actions.
-     */
-    private function configureActions(): void
-    {
-        Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
-        Fortify::createUsersUsing(CreateNewUser::class);
-    }
-
-    /**
-     * Configure Fortify views.
-     */
-    private function configureViews(): void
-    {
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/Login', [
-            'canResetPassword' => Features::enabled(Features::resetPasswords()),
             'status' => $request->session()->get('status'),
+            'languages' => Languages::options(),
         ]));
 
-        Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/ResetPassword', [
-            'email' => $request->email,
-            'token' => $request->route('token'),
-            'passwordRules' => Password::defaults()->toPasswordRulesString(),
-        ]));
-
-        Fortify::requestPasswordResetLinkView(fn (Request $request) => Inertia::render('auth/ForgotPassword', [
-            'status' => $request->session()->get('status'),
-        ]));
-
-        Fortify::verifyEmailView(fn (Request $request) => Inertia::render('auth/VerifyEmail', [
-            'status' => $request->session()->get('status'),
-        ]));
-
-        Fortify::registerView(fn () => Inertia::render('auth/Register', [
-            'passwordRules' => Password::defaults()->toPasswordRulesString(),
-        ]));
-
-        Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/TwoFactorChallenge'));
-
-        Fortify::confirmPasswordView(fn () => Inertia::render('auth/ConfirmPassword'));
-    }
-
-    /**
-     * Configure rate limiting.
-     */
-    private function configureRateLimiting(): void
-    {
-        RateLimiter::for('two-factor', function (Request $request) {
-            return Limit::perMinute(5)->by($request->session()->get('login.id'));
-        });
+        Fortify::authenticateUsing(fn (Request $request) => $this->authenticate($request));
 
         RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
+            $login = Str::transliterate(Str::lower((string) $request->input(Fortify::username())));
 
-            return Limit::perMinute(5)->by($throttleKey);
+            return [
+                Limit::perMinute(5)->by($login.'|'.$request->ip()),
+                Limit::perMinute(30)->by('ip|'.$request->ip()),
+            ];
         });
+    }
 
-        RateLimiter::for('passkeys', function (Request $request) {
-            return Limit::perMinute(10)->by(
-                ($request->input('credential.id') ?: $request->session()->getId()).'|'.$request->ip(),
-            );
-        });
+    private function authenticate(Request $request): ?User
+    {
+        $login = Str::lower(trim((string) $request->input(Fortify::username())));
+        $password = (string) $request->input('password');
+
+        if (tenancy()->initialized) {
+            tenancy()->end();
+        }
+
+        $master = User::where('email', $login)->first();
+        if ($master) {
+            if (! Hash::check($password, $master->password)) {
+                return null;
+            }
+            $request->session()->put('auth_scope', 'central');
+
+            return $master;
+        }
+
+        $tenant = ($id = LoginDirectory::tenantFor($login)) ? Tenant::find($id) : null;
+        if (! $tenant) {
+            return null;
+        }
+
+        tenancy()->initialize($tenant);
+        $user = User::where('email', $login)->orWhere('agent_code', $login)->first();
+        if (! $user || ! Hash::check($password, $user->password)) {
+            tenancy()->end();
+
+            return null;
+        }
+
+        if (! $user->is_active || ! $tenant->isUsable()) {
+            tenancy()->end();
+            throw ValidationException::withMessages([
+                Fortify::username() => ! $user->is_active
+                    ? __('Your login is switched off. Please contact your Admin.')
+                    : __('This account is suspended or its package has expired. Please contact Softnite.'),
+            ]);
+        }
+
+        $request->session()->put('auth_scope', 'tenant:'.$tenant->id);
+
+        return $user;
     }
 }
