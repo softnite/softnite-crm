@@ -35,6 +35,7 @@ class AttendanceReport
             }
 
             return [
+                'user_id' => $agent->id,
                 'agent' => $agent->name,
                 'marks' => $marks,
                 'present' => count(array_filter($marks, fn ($m) => $m === 'P')),

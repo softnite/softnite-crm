@@ -13,13 +13,14 @@ const { t } = useT();
 
 type Script = { language: string; script: string; qa: { q: string; a: string }[] | null };
 const props = defineProps<{
-    campaign: { id: number; name: string; description: string | null; status: string; group_id: number | null; scripts: Script[] };
+    campaign: { id: number; name: string; description: string | null; status: string; group_id: number | null; partner_id: number | null; scripts: Script[] };
+    partners: { id: number; name: string }[];
     groups: { id: number; name: string }[];
     languages: Language[];
     outcomes: Record<string, number>;
 }>();
 
-const details = useForm({ name: props.campaign.name, group_id: props.campaign.group_id, description: props.campaign.description ?? '', status: props.campaign.status });
+const details = useForm({ name: props.campaign.name, group_id: props.campaign.group_id, partner_id: props.campaign.partner_id, description: props.campaign.description ?? '', status: props.campaign.status });
 const lang = ref(props.campaign.scripts[0]?.language ?? 'hi');
 const current = computed(() => props.campaign.scripts.find((s) => s.language === lang.value));
 const scriptForm = useForm({ script: '', qa: [] as { q: string; a: string }[] });
@@ -58,6 +59,9 @@ const hasScript = (code: string) => props.campaign.scripts.some((s) => s.languag
                 <Field :label="t('Name')" :error="details.errors.name"><input v-model="details.name" class="input" required /></Field>
                 <Field :label="t('Leads go to')">
                     <select v-model="details.group_id" class="input"><option :value="null">{{ t('All agents') }}</option><option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }}</option></select>
+                </Field>
+                <Field :label="t('For partner (client)')">
+                    <select v-model="details.partner_id" class="input"><option :value="null">{{ t('None') }}</option><option v-for="p in partners" :key="p.id" :value="p.id">{{ p.name }}</option></select>
                 </Field>
                 <Field :label="t('Status')">
                     <select v-model="details.status" class="input"><option value="active">{{ t('Active') }}</option><option value="paused">{{ t('Paused') }}</option><option value="closed">{{ t('Closed') }}</option></select>

@@ -5,8 +5,10 @@ namespace App\Models;
 use App\Models\Central\LoginDirectory;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -45,8 +47,11 @@ class User extends Authenticatable
 
     public const AGENT = 'agent';
 
+    /** A client company's login: sees only its own campaigns, leads, reports, tickets and invoices. */
+    public const PARTNER = 'partner';
+
     protected $fillable = [
-        'name', 'email', 'agent_code', 'password', 'role', 'agent_kind', 'languages', 'phone_1', 'phone_2',
+        'name', 'email', 'agent_code', 'partner_id', 'password', 'role', 'agent_kind', 'languages', 'phone_1', 'phone_2',
         'takes_incoming', 'takes_outgoing', 'locale', 'status', 'status_changed_at', 'last_seen_at', 'is_active',
     ];
 
@@ -123,6 +128,21 @@ class User extends Authenticatable
         return tenancy()->initialized && $this->role === self::AGENT;
     }
 
+    public function isPartner(): bool
+    {
+        return tenancy()->initialized && $this->role === self::PARTNER;
+    }
+
+    public function partner(): BelongsTo
+    {
+        return $this->belongsTo(Partner::class);
+    }
+
+    public function salaryProfile(): HasOne
+    {
+        return $this->hasOne(SalaryProfile::class);
+    }
+
     public function speaks(string $language): bool
     {
         return in_array($language, $this->languages ?? [], true);
@@ -134,6 +154,7 @@ class User extends Authenticatable
         return match (true) {
             $this->isMaster() => '/master',
             $this->isAgent() => '/agent',
+            $this->isPartner() => '/partner',
             default => '/admin',
         };
     }

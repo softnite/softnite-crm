@@ -13,10 +13,10 @@ import { useT } from '@/lib/i18n';
 const { t } = useT();
 
 type Campaign = { id: number; name: string; status: string; description: string | null; group: { name: string } | null; scripts: { language: string }[]; leads_count: number; open_leads_count: number; qualified_count: number };
-defineProps<{ campaigns: Campaign[]; groups: { id: number; name: string }[] }>();
+defineProps<{ campaigns: Campaign[]; groups: { id: number; name: string }[]; partners: { id: number; name: string }[] }>();
 
 const open = ref(false);
-const form = useForm({ name: '', group_id: null as number | null, description: '', status: 'active' });
+const form = useForm({ name: '', group_id: null as number | null, partner_id: null as number | null, description: '', status: 'active' });
 
 function create() {
     form.post('/admin/campaigns');
@@ -63,6 +63,9 @@ function progress(c: Campaign): number {
             <Field :label="t('Name')" :error="form.errors.name"><input v-model="form.name" class="input" :placeholder="t('Diwali offer — old customers')" required /></Field>
             <Field :label="t('Leads go to')" :hint="t('Agents of this group get its leads')">
                 <select v-model="form.group_id" class="input"><option :value="null">{{ t('All agents') }}</option><option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }}</option></select>
+            </Field>
+            <Field :label="t('For partner (client)')" :hint="t('The partner sees this campaign in its portal')">
+                <select v-model="form.partner_id" class="input"><option :value="null">{{ t('None') }}</option><option v-for="p in partners" :key="p.id" :value="p.id">{{ p.name }}</option></select>
             </Field>
             <Field :label="t('Notes for agents')"><textarea v-model="form.description" class="input" rows="3" /></Field>
             <div class="flex justify-end gap-2"><button type="button" class="btn-light" @click="open = false">{{ t('Cancel') }}</button><button class="btn-primary" :disabled="form.processing">{{ t('Create') }}</button></div>

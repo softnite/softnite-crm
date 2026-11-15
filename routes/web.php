@@ -1,9 +1,14 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Agent;
+use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Master;
+use App\Http\Controllers\Partner;
+use App\Http\Controllers\PublicSiteController;
+use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -28,6 +33,12 @@ Route::middleware(['auth', 'role:master'])->prefix('master')->name('master.')->g
 
 /* Back to Master Admin after "Login as Admin". */
 Route::post('/stop-login-as', [Master\AdminController::class, 'stopLoginAs'])->middleware('auth');
+
+/* My account (every role): change my own password. */
+Route::middleware('auth')->group(function () {
+    Route::get('/account', [AccountController::class, 'show'])->name('account');
+    Route::put('/account', [AccountController::class, 'update'])->middleware('throttle:6,1');
+});
 
 /* Admin and sub-admins: run the call center. */
 Route::middleware(['auth', 'role:manager'])->prefix('admin')->name('admin.')->group(function () {
@@ -77,8 +88,61 @@ Route::middleware(['auth', 'role:manager'])->prefix('admin')->name('admin.')->gr
         Route::post('settings/dnd', [Admin\SettingsController::class, 'addDnd']);
         Route::post('settings/holidays', [Admin\SettingsController::class, 'addHoliday']);
         Route::delete('settings/holidays/{holiday}', [Admin\SettingsController::class, 'removeHoliday']);
+
+        // Phase 1B: partners, money, website (Admin only)
+        Route::get('partners', [Admin\PartnerController::class, 'index'])->name('partners');
+        Route::post('partners', [Admin\PartnerController::class, 'store']);
+        Route::put('partners/{partner}', [Admin\PartnerController::class, 'update']);
+        Route::post('partners/{partner}/logins', [Admin\PartnerController::class, 'addLogin']);
+
+        Route::get('payroll', [Admin\PayrollController::class, 'index'])->name('payroll');
+        Route::put('payroll/profiles/{user}', [Admin\PayrollController::class, 'saveProfile']);
+        Route::post('payroll/advances/{user}', [Admin\PayrollController::class, 'addAdvance']);
+        Route::post('payroll/generate', [Admin\PayrollController::class, 'generate']);
+        Route::post('payroll/payslips/{payslip}/paid', [Admin\PayrollController::class, 'markPaid']);
+        Route::get('payroll/remittance', [Admin\PayrollController::class, 'remittance']);
+
+        Route::get('invoices', [Admin\InvoiceController::class, 'index'])->name('invoices');
+        Route::post('invoices', [Admin\InvoiceController::class, 'store']);
+        Route::get('invoices/{invoice}', [Admin\InvoiceController::class, 'show']);
+        Route::post('invoices/{invoice}/paid', [Admin\InvoiceController::class, 'markPaid']);
+
+        Route::post('documents', [DocumentController::class, 'store']);
+        Route::delete('documents/{document}', [DocumentController::class, 'destroy']);
+
+        Route::get('website', [Admin\SiteController::class, 'index'])->name('website');
+        Route::post('website/pages', [Admin\SiteController::class, 'savePage']);
+        Route::put('website/signups/{signup}', [Admin\SiteController::class, 'signupStatus']);
     });
+
+    Route::get('tickets', [TicketController::class, 'index'])->name('tickets');
+    Route::get('tickets/{ticket}', [TicketController::class, 'show']);
+    Route::post('tickets/{ticket}/reply', [TicketController::class, 'reply']);
 });
+
+/* Partner portal: a client company's own campaigns, calls, tickets and bills. */
+Route::middleware(['auth', 'role:partner'])->prefix('partner')->name('partner.')->group(function () {
+    Route::get('/', [Partner\PortalController::class, 'dashboard'])->name('dashboard');
+    Route::post('campaigns/{campaign}/upload', [Partner\PortalController::class, 'upload']);
+    Route::get('calls', [Partner\PortalController::class, 'calls'])->name('calls');
+    Route::get('calls/{call}/recording', [Partner\PortalController::class, 'recording']);
+    Route::get('tickets', [TicketController::class, 'index'])->name('tickets');
+    Route::post('tickets', [TicketController::class, 'store']);
+    Route::get('tickets/{ticket}', [TicketController::class, 'show']);
+    Route::post('tickets/{ticket}/reply', [TicketController::class, 'reply']);
+    Route::get('billing', [Partner\PortalController::class, 'billing'])->name('billing');
+    Route::get('invoices/{invoice}', [Admin\InvoiceController::class, 'show']);
+});
+
+/* Shared by roles (each controller checks who may see what). */
+Route::middleware('auth')->group(function () {
+    Route::get('/payslips/{payslip}', [Admin\PayrollController::class, 'slip']);
+    Route::get('/documents/{document}', [DocumentController::class, 'download']);
+});
+
+/* Public website of an Admin + "join us" form (no login). */
+Route::get('/site/{code}/{slug?}', [PublicSiteController::class, 'show'])->where(['code' => '[a-z0-9]+', 'slug' => '[a-z0-9-]+']);
+Route::post('/site/{code}/join', [PublicSiteController::class, 'join'])->middleware('throttle:10,1');
 
 /* Agents: the mobile app (PWA). */
 Route::middleware(['auth', 'role:agent', 'agent.presence'])->prefix('agent')->name('agent.')->group(function () {
@@ -90,4 +154,5 @@ Route::middleware(['auth', 'role:agent', 'agent.presence'])->prefix('agent')->na
     Route::get('leads/{lead}', [Agent\LeadController::class, 'show'])->name('leads.show');
     Route::post('leads/{lead}/outcome', [Agent\LeadController::class, 'outcome']);
     Route::post('leads/{lead}/call', [Agent\LeadController::class, 'call']);
+    Route::get('salary', [Agent\AccountsController::class, 'index'])->name('salary');
 });

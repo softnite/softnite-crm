@@ -46,10 +46,10 @@ class CallController extends Controller
      */
     public function recording(CallLog $call): StreamedResponse
     {
-        abort_unless($call->recording_url, 404);
+        abort_unless($call->safeRecordingUrl(), 404);
 
         return response()->stream(function () use ($call) {
-            $response = Http::withOptions(['stream' => true])->timeout(60)->get($call->recording_url);
+            $response = Http::withOptions(['stream' => true])->timeout(60)->get($call->safeRecordingUrl());
             $body = $response->toPsrResponse()->getBody();
             while (! $body->eof()) {
                 echo $body->read(8192);

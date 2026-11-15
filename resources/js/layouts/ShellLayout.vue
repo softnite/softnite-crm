@@ -8,6 +8,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     BarChart3, Building2, Contact, Gauge, Headphones, LogOut, Megaphone, Menu, Package, PhoneCall,
     Settings, ShieldCheck, Star, Timer, CalendarCheck, Languages, UsersRound, X,
+    Globe, Handshake, KeyRound, LifeBuoy, Receipt, Wallet,
 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import FlashMessages from '@/components/FlashMessages.vue';
@@ -37,6 +38,21 @@ const sections = computed<Section[]>(() => {
                     { label: 'Packages', href: '/master/packages', icon: Package },
                 ],
             },
+            { items: [{ label: 'My account', href: '/account', icon: KeyRound }] },
+        ];
+    }
+
+    if (user.value?.role === 'partner') {
+        return [
+            {
+                items: [
+                    { label: 'Dashboard', href: '/partner', icon: Gauge },
+                    { label: 'Calls', href: '/partner/calls', icon: PhoneCall },
+                    { label: 'Tickets', href: '/partner/tickets', icon: LifeBuoy },
+                    { label: 'Bills & documents', href: '/partner/billing', icon: Receipt },
+                ],
+            },
+            { items: [{ label: 'My account', href: '/account', icon: KeyRound }] },
         ];
     }
 
@@ -65,10 +81,21 @@ const sections = computed<Section[]>(() => {
             { label: 'Attendance', href: '/admin/reports/attendance', icon: CalendarCheck },
         ],
     };
+    main.items.push({ label: 'Tickets', href: '/admin/tickets', icon: LifeBuoy });
     const sections = [main, team, reports];
     if (user.value?.role === 'admin') {
+        sections.push({
+            title: 'Business',
+            items: [
+                { label: 'Partners', href: '/admin/partners', icon: Handshake },
+                { label: 'Payroll', href: '/admin/payroll', icon: Wallet },
+                { label: 'Invoices', href: '/admin/invoices', icon: Receipt },
+                { label: 'Website', href: '/admin/website', icon: Globe },
+            ],
+        });
         sections.push({ items: [{ label: 'Settings', href: '/admin/settings', icon: Settings }] });
     }
+    sections.push({ items: [{ label: 'My account', href: '/account', icon: KeyRound }] });
 
     return sections;
 });
@@ -76,7 +103,7 @@ const sections = computed<Section[]>(() => {
 function isActive(href: string): boolean {
     const url = page.url.split('?')[0];
 
-    return href === '/admin' || href === '/master' ? url === href : url.startsWith(href);
+    return ['/admin', '/master', '/partner'].includes(href) ? url === href : url.startsWith(href);
 }
 
 function logout() {
@@ -104,7 +131,7 @@ router.on('navigate', () => (menuOpen.value = false));
             </div>
 
             <div class="mx-4 mb-2 rounded-2xl bg-wash/70 px-4 py-3">
-                <p class="text-xs text-muted">{{ user?.role === 'master' ? t('Master Admin') : t('Call center') }}</p>
+                <p class="text-xs text-muted">{{ user?.role === 'master' ? t('Master Admin') : user?.role === 'partner' ? t('Partner portal') : t('Call center') }}</p>
                 <p class="truncate font-medium text-ink">{{ page.props.company }}</p>
             </div>
 

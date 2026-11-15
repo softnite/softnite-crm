@@ -50,6 +50,12 @@ class CallLog extends Model
         return $this->hasOne(QualityScore::class);
     }
 
+    /** The recording link, only if it is a normal web address (never a local file or other scheme). */
+    public function safeRecordingUrl(): ?string
+    {
+        return $this->recording_url && preg_match('#^https?://#i', $this->recording_url) ? $this->recording_url : null;
+    }
+
     /** For tables and the agent app: no full customer number. */
     public function toListArray(): array
     {

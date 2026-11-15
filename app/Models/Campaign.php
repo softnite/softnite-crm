@@ -12,11 +12,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Campaign extends Model
 {
-    protected $fillable = ['name', 'group_id', 'description', 'status', 'created_by'];
+    protected $fillable = ['name', 'group_id', 'partner_id', 'description', 'status', 'created_by'];
 
     public function group(): BelongsTo
     {
         return $this->belongsTo(Group::class);
+    }
+
+    /** The client company this campaign is run for (optional). */
+    public function partner(): BelongsTo
+    {
+        return $this->belongsTo(Partner::class);
     }
 
     public function scripts(): HasMany

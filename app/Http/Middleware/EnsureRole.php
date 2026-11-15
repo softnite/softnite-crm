@@ -12,6 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
  *   ->middleware('role:manager')   Admin or sub-admin
  *   ->middleware('role:admin')     Admin only (people, settings)
  *   ->middleware('role:agent')     Agents only
+ *   ->middleware('role:partner')   Partner (client company) logins only
  */
 class EnsureRole
 {
@@ -24,6 +25,7 @@ class EnsureRole
             'manager' => $user->isManager(),
             'admin' => $user->isAdmin(),
             'agent' => $user->isAgent(),
+            'partner' => $user->isPartner(),
             default => false,
         };
 

@@ -38,6 +38,9 @@ class SettingsController extends Controller
                 'facebook_verify_token' => Setting::get('facebook_verify_token'),
                 'facebook_campaign_id' => Setting::get('facebook_campaign_id'),
                 'facebook_token_saved' => (bool) Setting::get('facebook_page_token'),
+                'facebook_secret_saved' => (bool) Setting::get('facebook_app_secret'),
+                'pt_amount' => (float) Setting::get('pt_amount', config('crm.payroll.pt_amount')),
+                'pt_from' => (float) Setting::get('pt_from', config('crm.payroll.pt_from')),
             ],
             'operators' => $operators->keys(),
             'canDialOut' => $operators->current()->canDialOut(),
@@ -60,17 +63,23 @@ class SettingsController extends Controller
             'facebook_verify_token' => ['nullable', 'string', 'max:100'],
             'facebook_campaign_id' => ['nullable', 'exists:campaigns,id'],
             'facebook_page_token' => ['nullable', 'string', 'max:500'],
+            'facebook_app_secret' => ['nullable', 'string', 'max:200'],
+            'pt_amount' => ['required', 'numeric', 'min:0', 'max:2500'],
+            'pt_from' => ['required', 'numeric', 'min:0'],
         ]);
 
-        foreach (['operator', 'work_start', 'work_end', 'lunch_minutes', 'facebook_campaign_id'] as $key) {
+        foreach (['operator', 'work_start', 'work_end', 'lunch_minutes', 'facebook_campaign_id', 'pt_amount', 'pt_from'] as $key) {
             Setting::put($key, $data[$key] ?? null);
         }
         Setting::put('facebook_verify_token', $data['facebook_verify_token'] ?: Str::random(24));
         if (! empty($data['facebook_page_token'])) {
             Setting::putSecret('facebook_page_token', $data['facebook_page_token']);
         }
+        if (! empty($data['facebook_app_secret'])) {
+            Setting::putSecret('facebook_app_secret', $data['facebook_app_secret']);
+        }
 
-        return back()->with('success', 'Settings saved.');
+        return back()->with('success', __('Settings saved.'));
     }
 
     /** Paste numbers (one per line or comma separated) to add them to the Do-Not-Disturb list. */

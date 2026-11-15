@@ -4,14 +4,14 @@ import ShellLayout from '@/layouts/ShellLayout.vue';
 
 /*
  * Which frame each screen uses:
- *   auth/*            no frame (the login page draws itself)
+ *   auth/*, site/*, accounts/*   no frame (login, public website, printable slip / invoice)
  *   agent/*           phone app frame (top bar, bottom tabs, incoming-call pop-up)
- *   master/*, admin/* sidebar frame
+ *   master/*, admin/*, partner/*  sidebar frame
  */
 void createInertiaApp({
     title: (title) => (title ? `${title} · Softnite CRM` : 'Softnite CRM'),
     layout: (name) => {
-        if (name.startsWith('auth/')) {
+        if (name.startsWith('auth/') || name.startsWith('site/') || name.startsWith('accounts/')) {
             return null;
         }
 

@@ -11,7 +11,7 @@ import { useT } from '@/lib/i18n';
 const { t } = useT();
 
 const props = defineProps<{
-    settings: { operator: string; work_start: string; work_end: string; lunch_minutes: number; facebook_verify_token: string | null; facebook_campaign_id: number | null; facebook_token_saved: boolean };
+    settings: { operator: string; work_start: string; work_end: string; lunch_minutes: number; facebook_verify_token: string | null; facebook_campaign_id: number | null; facebook_token_saved: boolean; facebook_secret_saved: boolean; pt_amount: number; pt_from: number };
     operators: string[];
     canDialOut: boolean;
     webhooks: Record<string, string>;
@@ -21,7 +21,7 @@ const props = defineProps<{
     holidays: { id: number; date: string; name: string }[];
 }>();
 
-const form = useForm({ ...props.settings, facebook_page_token: '' });
+const form = useForm({ ...props.settings, facebook_page_token: '', facebook_app_secret: '' });
 const dnd = useForm({ numbers: '' });
 const holiday = useForm({ date: '', name: '' });
 const copied = ref('');
@@ -73,6 +73,10 @@ const eventLabels: Record<string, string> = { dial: 'Dial call (agent ringing)',
                 <Field :label="t('End')" :error="form.errors.work_end"><input v-model="form.work_end" type="time" class="input" /></Field>
                 <Field :label="t('Lunch (min)')"><input v-model.number="form.lunch_minutes" type="number" min="0" class="input" /></Field>
             </div>
+            <div class="grid grid-cols-2 gap-3">
+                <Field :label="t('Professional tax (₹ / month)')" :hint="t('0 if your state has none (e.g. Rajasthan)')"><input v-model.number="form.pt_amount" type="number" min="0" class="input" /></Field>
+                <Field :label="t('PT when salary is at least (₹)')"><input v-model.number="form.pt_from" type="number" min="0" class="input" /></Field>
+            </div>
             <Field :label="t('Operator')">
                 <select v-model="form.operator" class="input"><option v-for="o in operators" :key="o" :value="o">{{ o === 'vi' ? 'Vodafone Idea' : o }}</option></select>
             </Field>
@@ -87,6 +91,7 @@ const eventLabels: Record<string, string> = { dial: 'Dial call (agent ringing)',
             </div>
             <Field :label="t('Verify token')" :hint="t('Type the same text in Facebook. Empty = we make one.')"><input v-model="form.facebook_verify_token" class="input" /></Field>
             <Field :label="settings.facebook_token_saved ? t('Page access token (saved — paste only to change)') : t('Page access token')"><input v-model="form.facebook_page_token" type="password" class="input" autocomplete="off" /></Field>
+            <Field :label="settings.facebook_secret_saved ? t('App Secret (saved — paste only to change)') : t('App Secret')" :hint="t('From your Facebook app → Settings → Basic. Leads are refused without it.')"><input v-model="form.facebook_app_secret" type="password" class="input" autocomplete="off" /></Field>
             <Field :label="t('Put Facebook leads in campaign')">
                 <select v-model="form.facebook_campaign_id" class="input"><option :value="null">{{ t('None') }}</option><option v-for="c in campaigns" :key="c.id" :value="c.id">{{ c.name }}</option></select>
             </Field>

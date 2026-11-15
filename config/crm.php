@@ -70,6 +70,26 @@ return [
     ],
 
     /*
+     * Salary rules (India). Admin can change PT in Settings because it differs by state (Rajasthan has none).
+     *   PF  : 12% of basic, basic = basic_percent of earned salary, PF wage capped at pf_wage_cap
+     *   ESI : 0.75% of earned salary, only when the monthly salary is up to esi_limit
+     *   PT  : flat amount when earned salary is at least pt_from (Settings)
+     *   TDS : the agent's own TDS % (salary profile)
+     */
+    'payroll' => [
+        'basic_percent' => 50,
+        'pf_percent' => 12,
+        'pf_wage_cap' => 15000,
+        'esi_percent' => 0.75,
+        'esi_limit' => 21000,
+        'pt_amount' => 0,
+        'pt_from' => 15000,
+    ],
+
+    /* GST on partner invoices. */
+    'gst_percent' => 18,
+
+    /*
      * Master Admin may open an Admin's account for support ("Login as Admin"). Every use is written
      * to master_audit_logs. Set CRM_MASTER_LOGIN_AS=false to switch it off completely.
      */

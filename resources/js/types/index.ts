@@ -1,6 +1,6 @@
 /** Data every page receives from the server (App\Http\Middleware\HandleInertiaRequests). */
 
-export type Role = 'master' | 'admin' | 'sub_admin' | 'agent';
+export type Role = 'master' | 'admin' | 'sub_admin' | 'agent' | 'partner';
 
 export interface AuthUser {
     id: number;
@@ -76,4 +76,30 @@ export interface CallRow {
     quality: number | null;
     marks?: Record<string, number> | null;
     remarks?: string | null;
+}
+
+/** A ticket (service request) in a list. */
+export interface TicketRow {
+    id: number;
+    subject: string;
+    category: string;
+    priority: string;
+    status: string;
+    updated_at: string;
+    replies_count: number;
+    partner: { name: string } | null;
+    campaign: { name: string } | null;
+    author: { name: string } | null;
+}
+
+/** A ticket with its whole conversation. */
+export interface TicketDetail {
+    id: number;
+    subject: string;
+    category: string;
+    priority: string;
+    status: string;
+    partner: { name: string } | null;
+    campaign: { name: string } | null;
+    replies: { id: number; body: string; created_at: string; user: { id: number; name: string; role: string } | null }[];
 }
