@@ -46,12 +46,15 @@ class SettingsController extends Controller
                 'indiamart_campaign_id' => Setting::get('indiamart_campaign_id'),
                 'justdial_campaign_id' => Setting::get('justdial_campaign_id'),
                 'webhook_campaign_id' => Setting::get('webhook_campaign_id'),
+                'google_campaign_id' => Setting::get('google_campaign_id'),
+                'google_key_saved' => (bool) Setting::get('google_lead_key'),
                 'ai_scoring_enabled' => (bool) Setting::get('ai_scoring_enabled'),
                 'deepgram_key_saved' => (bool) Setting::get('deepgram_api_key'),
                 'anthropic_key_saved' => (bool) Setting::get('anthropic_api_key'),
             ],
             'justdialWebhook' => "$base/hooks/justdial/$token",
             'leadsWebhook' => "$base/hooks/leads/$token",
+            'googleWebhook' => "$base/hooks/google/$token",
             'operators' => $operators->keys(),
             'canDialOut' => $operators->current()->canDialOut(),
             'webhooks' => collect(['dial', 'attended', 'post', 'missed'])
@@ -80,17 +83,19 @@ class SettingsController extends Controller
             'indiamart_campaign_id' => ['nullable', 'exists:campaigns,id'],
             'justdial_campaign_id' => ['nullable', 'exists:campaigns,id'],
             'webhook_campaign_id' => ['nullable', 'exists:campaigns,id'],
+            'google_campaign_id' => ['nullable', 'exists:campaigns,id'],
+            'google_lead_key' => ['nullable', 'string', 'max:100'],
             'ai_scoring_enabled' => ['boolean'],
             'deepgram_api_key' => ['nullable', 'string', 'max:200'],
             'anthropic_api_key' => ['nullable', 'string', 'max:300'],
         ]);
 
         foreach (['operator', 'work_start', 'work_end', 'lunch_minutes', 'facebook_campaign_id', 'pt_amount', 'pt_from',
-            'indiamart_campaign_id', 'justdial_campaign_id', 'webhook_campaign_id', 'ai_scoring_enabled'] as $key) {
+            'indiamart_campaign_id', 'justdial_campaign_id', 'webhook_campaign_id', 'google_campaign_id', 'ai_scoring_enabled'] as $key) {
             Setting::put($key, $data[$key] ?? null);
         }
         // Secrets: saved encrypted, only when a new value is typed (an empty box keeps the saved one).
-        foreach (['indiamart_crm_key', 'deepgram_api_key', 'anthropic_api_key'] as $key) {
+        foreach (['indiamart_crm_key', 'google_lead_key', 'deepgram_api_key', 'anthropic_api_key'] as $key) {
             if (! empty($data[$key])) {
                 Setting::putSecret($key, $data[$key]);
             }

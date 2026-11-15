@@ -11,6 +11,7 @@ use App\Http\Controllers\Master;
 use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\Partner;
 use App\Http\Controllers\PublicSiteController;
+use App\Http\Controllers\SalaryStatementController;
 use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 
@@ -60,6 +61,7 @@ Route::middleware(['auth', 'role:manager'])->prefix('admin')->name('admin.')->gr
     Route::post('numbers', [Admin\NumberController::class, 'store']);
     Route::post('numbers/import', [Admin\NumberController::class, 'import']);
     Route::put('numbers/{number}', [Admin\NumberController::class, 'update']);
+    Route::put('numbers/{number}/ivr', [Admin\NumberController::class, 'saveIvr']);
 
     Route::get('campaigns', [Admin\CampaignController::class, 'index'])->name('campaigns');
     Route::post('campaigns', [Admin\CampaignController::class, 'store']);
@@ -149,6 +151,7 @@ Route::middleware(['auth', 'role:partner'])->prefix('partner')->name('partner.')
 /* Shared by roles (each controller checks who may see what). */
 Route::middleware('auth')->group(function () {
     Route::get('/payslips/{payslip}', [Admin\PayrollController::class, 'slip']);
+    Route::get('/salary-statement/{user}/{year?}', [SalaryStatementController::class, 'show'])->whereNumber('year');
     Route::get('/documents/{document}', [DocumentController::class, 'download']);
 });
 

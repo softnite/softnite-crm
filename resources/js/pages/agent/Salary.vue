@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Agent: my salary slips and my documents (TDS certificates …), plus a link to change my password. */
-import { Head, Link } from '@inertiajs/vue3';
-import { ChevronRight, FileText, KeyRound, Wallet } from '@lucide/vue';
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import { CalendarRange, ChevronRight, FileText, KeyRound, Wallet } from '@lucide/vue';
 import { number } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 
@@ -11,6 +11,7 @@ defineProps<{
     documentTypes: Record<string, string>;
 }>();
 const { t } = useT();
+const page = usePage();
 const monthName = (m: string) => new Date(`${m}-01`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
 </script>
 
@@ -37,7 +38,10 @@ const monthName = (m: string) => new Date(`${m}-01`).toLocaleDateString('en-IN',
         <p v-if="!documents.length" class="px-4 py-6 text-center text-sm text-muted">{{ t('No documents yet') }}</p>
     </div>
 
-    <Link href="/account" class="card mt-6 flex items-center gap-3 px-4 py-3">
+    <Link :href="`/salary-statement/${page.props.auth.user?.id}`" class="card mt-6 flex items-center gap-3 px-4 py-3">
+        <CalendarRange class="size-5 text-brand" /><span class="flex-1 text-ink">{{ t('Yearly salary statement') }}</span><ChevronRight class="size-4 text-muted" />
+    </Link>
+    <Link href="/account" class="card mt-3 flex items-center gap-3 px-4 py-3">
         <KeyRound class="size-5 text-brand" /><span class="flex-1 text-ink">{{ t('Change password') }}</span><ChevronRight class="size-4 text-muted" />
     </Link>
 </template>

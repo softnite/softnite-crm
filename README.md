@@ -52,6 +52,32 @@ Admin → Settings shows 4 URLs to give VI: `/hooks/vi/{secret}/dial | attended 
 GET or POST, query / form / JSON / XML all work. Set `VI_ALLOWED_IPS` on the server.
 **Outgoing "Call Now" is waiting for VI's click-to-call API** — the button is shown disabled until then.
 
+## Leads from other services
+
+All of them go through `app/Services/Leads/LeadIntake.php` (repeat check, DND, language, assign to an agent).
+
+| Source | How | Where to set it |
+|---|---|---|
+| Facebook lead forms | webhook `/hooks/facebook/{secret}` | Settings → Facebook |
+| JustDial | webhook `/hooks/justdial/{secret}` (answers `RECEIVED`) | Settings → More lead sources |
+| Google Ads lead forms | webhook `/hooks/google/{secret}` + the same key typed in Google Ads | Settings → More lead sources |
+| Privyr / website / Zapier | POST `/hooks/leads/{secret}` (name, phone, email, city, state) | Settings → More lead sources |
+| IndiaMART | pulled every 10 minutes: `php artisan leads:indiamart` | Settings → More lead sources |
+| Incoming calls | the IVR key the caller pressed → campaign + language | Virtual numbers → IVR keys |
+
+## Background jobs
+
+The server needs one cron line: `* * * * * php artisan schedule:run` (see `routes/console.php`).
+It runs the IndiaMART pull (every 10 minutes) and the AI call review (`calls:ai-score`, every 15 minutes, only for
+Admins who switched it on and saved Deepgram + Claude keys).
+
+## Team tools
+
+- **Chat**: agent ↔ Admin / sub-admins (`ChatController`, screen polls every 4 seconds).
+- **Leave**: agent asks, manager approves; shows as L (paid) / U (unpaid) in attendance and payroll (`LeaveController`).
+- **Notices**: manager → all agents or one group, with read count (`NoticeController`).
+- **Yearly salary statement**: April → March totals for TDS work, `/salary-statement/{agent}/{year}`.
+
 ## Tests
 
 ```bash

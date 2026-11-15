@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Imports\PlainRows;
+use App\Models\Campaign;
 use App\Models\Group;
 use App\Models\VirtualNumber;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -26,6 +28,7 @@ class NumberController extends Controller
         return Inertia::render('admin/Numbers', [
             'numbers' => VirtualNumber::with('group:id,name')->orderBy('number')->get(),
             'groups' => Group::orderBy('name')->get(['id', 'name']),
+            'campaigns' => Campaign::orderBy('name')->get(['id', 'name']),
             'limit' => tenant()->package?->max_numbers,
         ]);
     }
@@ -56,6 +59,21 @@ class NumberController extends Controller
         ]));
 
         return back()->with('success', 'Saved.');
+    }
+
+    /** Save what each IVR key means for this number (must match the IVR set up at the operator). */
+    public function saveIvr(Request $request, VirtualNumber $number): RedirectResponse
+    {
+        $data = $request->validate([
+            'ivr_keys' => ['present', 'array', 'max:10'],
+            'ivr_keys.*.key' => ['required', 'string', 'regex:/^[0-9]$/', 'distinct'],
+            'ivr_keys.*.label' => ['required', 'string', 'max:40'],
+            'ivr_keys.*.campaign_id' => ['nullable', 'exists:campaigns,id'],
+            'ivr_keys.*.language' => ['nullable', Rule::in(array_keys(config('crm.languages')))],
+        ]);
+        $number->update(['ivr_keys' => array_values($data['ivr_keys']) ?: null]);
+
+        return back()->with('success', __('IVR keys saved.'));
     }
 
     public function import(Request $request): RedirectResponse

@@ -6,6 +6,7 @@ use App\Models\CallEvent as RawCallEvent;
 use App\Models\CallLog;
 use App\Models\Lead;
 use App\Models\User;
+use App\Models\VirtualNumber;
 use App\Services\Leads\LeadAssigner;
 use App\Telephony\CallEvent;
 use Illuminate\Support\Facades\DB;
@@ -91,14 +92,23 @@ class CallRecorder
             return null;
         }
 
-        return Lead::where('phone', $log->cli)->latest('id')->first()
-            ?? Lead::create([
-                'phone' => $log->cli,
-                'source' => 'incoming',
-                'source_ref' => $log->dni,
-                'status' => Lead::STATUS_NEW,
-                'assigned_to' => $log->agent_id,
-            ]);
+        $existing = Lead::where('phone', $log->cli)->latest('id')->first();
+        if ($existing) {
+            return $existing;
+        }
+
+        // A new caller: the IVR key they pressed tells us the campaign (department) and language.
+        $ivr = $log->dni ? VirtualNumber::where('number', $log->dni)->first()?->ivrOption($log->dtmf) : null;
+
+        return Lead::create([
+            'phone' => $log->cli,
+            'source' => 'incoming',
+            'source_ref' => $log->dni,
+            'campaign_id' => $ivr['campaign_id'] ?? null,
+            'language' => $ivr['language'] ?? null,
+            'status' => Lead::STATUS_NEW,
+            'assigned_to' => $log->agent_id,
+        ]);
     }
 
     /** Missed incoming call → the lead waits for a call back, today, with an agent who can take it. */

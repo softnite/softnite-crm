@@ -15,7 +15,7 @@ import { useT } from '@/lib/i18n';
 
 type Profile = { monthly_salary: string; pf: boolean; esi: boolean; pt: boolean; tds_percent: string; pan: string | null; bank_name: string | null; ifsc: string | null; account_masked: string | null };
 type Agent = { id: number; name: string; agent_code: string; is_active: boolean; profile: Profile | null; open_advance: number };
-type Slip = { id: number; user: { name: string; agent_code: string }; payable_days: string; days_in_month: number; gross: string; pf: string; esi: string; pt: string; tds: string; advance: string; net: string; status: string };
+type Slip = { id: number; user_id: number; user: { name: string; agent_code: string }; payable_days: string; days_in_month: number; gross: string; pf: string; esi: string; pt: string; tds: string; advance: string; net: string; status: string };
 
 const props = defineProps<{ month: string; agents: Agent[]; payslips: Slip[] }>();
 const { t } = useT();
@@ -88,6 +88,7 @@ function markPaid(s: Slip) {
                         <td><span :class="s.status === 'paid' ? 'pill-green' : 'pill-amber'">{{ s.status === 'paid' ? t('Paid') : t('Not paid') }}</span></td>
                         <td class="text-right whitespace-nowrap">
                             <a :href="`/payslips/${s.id}`" target="_blank" class="btn-ghost btn-sm">{{ t('Slip') }}</a>
+                            <a :href="`/salary-statement/${s.user_id}`" class="btn-ghost btn-sm">{{ t('Year') }}</a>
                             <button v-if="s.status !== 'paid'" class="btn-ghost btn-sm" @click="markPaid(s)">{{ t('Mark paid') }}</button>
                         </td>
                     </tr>

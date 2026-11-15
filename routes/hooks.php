@@ -22,3 +22,4 @@ Route::post('hooks/facebook/{token}', [FacebookWebhookController::class, 'receiv
 // JustDial lead push, and any other service (Privyr, Zapier, website forms)
 Route::match(['get', 'post'], 'hooks/justdial/{token}', [LeadWebhookController::class, 'justdial'])->middleware('throttle:300,1');
 Route::post('hooks/leads/{token}', [LeadWebhookController::class, 'generic'])->middleware('throttle:300,1');
+Route::post('hooks/google/{token}', [LeadWebhookController::class, 'google'])->middleware('throttle:300,1');
