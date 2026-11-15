@@ -547,5 +547,14 @@
     "More lead sources": "மேலும் லீட் மூலங்கள்",
     "POST name, phone, email, city, state to:": "name, phone, email, city, state-ஐ இங்கே POST செய்யவும்:",
     "Put leads in campaign": "லீட்களை இந்த பிரச்சாரத்தில் சேர்",
-    "Switch on AI review": "AI மதிப்பாய்வை இயக்கு"
+    "Switch on AI review": "AI மதிப்பாய்வை இயக்கு",
+    "Back": "பின்",
+    "Chat": "அரட்டை",
+    "Chat with supervisor": "மேற்பார்வையாளருடன் அரட்டை",
+    "Choose a person to start chatting.": "அரட்டை தொடங்க ஒருவரைத் தேர்ந்தெடுக்கவும்.",
+    "Messages with your agents and team.": "உங்கள் ஏஜென்ட்கள் மற்றும் குழுவுடன் செய்திகள்.",
+    "No messages yet. Say hello.": "இன்னும் செய்திகள் இல்லை. வணக்கம் சொல்லுங்கள்.",
+    "Nobody to chat with yet.": "இன்னும் அரட்டைக்கு யாரும் இல்லை.",
+    "Seen": "பார்க்கப்பட்டது",
+    "Type a message": "செய்தி எழுதவும்"
 }

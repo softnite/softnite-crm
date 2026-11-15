@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Agent;
 
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\Controller;
 use App\Models\CallLog;
 use App\Models\Lead;
@@ -64,6 +65,7 @@ class HomeController extends Controller
             ] : null,
             'dueCount' => Lead::workable()->where('assigned_to', $me->id)
                 ->whereNotNull('reschedule_at')->where('reschedule_at', '<=', now())->count(),
+            'chatUnread' => ChatController::unreadFor($me),
         ]);
     }
 

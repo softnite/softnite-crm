@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Agent;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Master;
@@ -118,6 +119,10 @@ Route::middleware(['auth', 'role:manager'])->prefix('admin')->name('admin.')->gr
     Route::get('tickets', [TicketController::class, 'index'])->name('tickets');
     Route::get('tickets/{ticket}', [TicketController::class, 'show']);
     Route::post('tickets/{ticket}/reply', [TicketController::class, 'reply']);
+    Route::get('chat', [ChatController::class, 'index'])->name('chat');
+    Route::get('chat/contacts', [ChatController::class, 'contactsJson']);
+    Route::get('chat/{user}', [ChatController::class, 'thread']);
+    Route::post('chat/{user}', [ChatController::class, 'send'])->middleware('throttle:60,1');
 });
 
 /* Partner portal: a client company's own campaigns, calls, tickets and bills. */
@@ -155,4 +160,8 @@ Route::middleware(['auth', 'role:agent', 'agent.presence'])->prefix('agent')->na
     Route::post('leads/{lead}/outcome', [Agent\LeadController::class, 'outcome']);
     Route::post('leads/{lead}/call', [Agent\LeadController::class, 'call']);
     Route::get('salary', [Agent\AccountsController::class, 'index'])->name('salary');
+    Route::get('chat', [ChatController::class, 'index'])->name('chat');
+    Route::get('chat/contacts', [ChatController::class, 'contactsJson']);
+    Route::get('chat/{user}', [ChatController::class, 'thread']);
+    Route::post('chat/{user}', [ChatController::class, 'send'])->middleware('throttle:60,1');
 });

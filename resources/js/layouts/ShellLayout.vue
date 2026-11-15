@@ -8,7 +8,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     BarChart3, Building2, Contact, Gauge, Headphones, LogOut, Megaphone, Menu, Package, PhoneCall,
     Settings, ShieldCheck, Star, Timer, CalendarCheck, Languages, UsersRound, X,
-    Globe, Handshake, KeyRound, LifeBuoy, Receipt, Wallet,
+    Globe, Handshake, KeyRound, LifeBuoy, MessageCircle, Receipt, Wallet,
 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import FlashMessages from '@/components/FlashMessages.vue';
@@ -81,7 +81,7 @@ const sections = computed<Section[]>(() => {
             { label: 'Attendance', href: '/admin/reports/attendance', icon: CalendarCheck },
         ],
     };
-    main.items.push({ label: 'Tickets', href: '/admin/tickets', icon: LifeBuoy });
+    main.items.push({ label: 'Tickets', href: '/admin/tickets', icon: LifeBuoy }, { label: 'Chat', href: '/admin/chat', icon: MessageCircle });
     const sections = [main, team, reports];
     if (user.value?.role === 'admin') {
         sections.push({

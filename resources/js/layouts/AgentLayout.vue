@@ -3,12 +3,12 @@
  * The agent's phone app frame:
  *   top     greeting + the big Available / Break switch
  *   middle  the screen
- *   bottom  tabs: My leads · My calls · Language
+ *   bottom  tabs: My leads · My calls · Chat · Salary · Language · Log out
  * Every 5 seconds it asks the server if a call is ringing for this agent; if yes, the caller's
  * lead (masked number) pops up so the agent knows who is calling before picking up.
  */
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { BellRing, Coffee, Contact, Globe, History, LogOut, PhoneIncoming, Wallet, Zap } from '@lucide/vue';
+import { BellRing, Coffee, Contact, Globe, History, LogOut, MessageCircle, PhoneIncoming, Wallet, Zap } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import FlashMessages from '@/components/FlashMessages.vue';
 import Logo from '@/components/Logo.vue';
@@ -23,6 +23,7 @@ const status = ref(user.value?.status ?? 'offline');
 const ringing = ref<{ call_id: number; event: string; lead: AgentLead | null; dtmf: string | null } | null>(null);
 const dismissedCall = ref<number | null>(null);
 const dueCount = ref(0);
+const chatUnread = ref(0);
 const languageOpen = ref(false);
 let poll: ReturnType<typeof setInterval> | undefined;
 
@@ -35,6 +36,7 @@ async function checkLive() {
         const data = await res.json();
         status.value = data.status;
         dueCount.value = data.dueCount;
+        chatUnread.value = data.chatUnread ?? 0;
         ringing.value = data.ringing && data.ringing.call_id !== dismissedCall.value ? data.ringing : null;
     } catch {
         // offline for a moment — try again on the next tick
@@ -116,7 +118,7 @@ onBeforeUnmount(() => clearInterval(poll));
 
         <!-- Bottom tabs -->
         <nav class="fixed inset-x-0 bottom-0 z-20 border-t bg-white/95 backdrop-blur" style="padding-bottom: env(safe-area-inset-bottom)">
-            <div class="mx-auto grid max-w-xl grid-cols-5 text-[11px]">
+            <div class="mx-auto grid max-w-xl grid-cols-6 text-[11px]">
                 <Link href="/agent" class="flex flex-col items-center gap-1 py-2.5" :class="isActive('/agent') ? 'text-brand' : 'text-muted'">
                     <span class="relative">
                         <Contact class="size-5" />
@@ -126,6 +128,13 @@ onBeforeUnmount(() => clearInterval(poll));
                 </Link>
                 <Link href="/agent/calls" class="flex flex-col items-center gap-1 py-2.5" :class="isActive('/agent/calls') ? 'text-brand' : 'text-muted'">
                     <History class="size-5" /> {{ t('My calls') }}
+                </Link>
+                <Link href="/agent/chat" class="flex flex-col items-center gap-1 py-2.5" :class="isActive('/agent/chat') ? 'text-brand' : 'text-muted'">
+                    <span class="relative">
+                        <MessageCircle class="size-5" />
+                        <span v-if="chatUnread" class="absolute -top-1.5 -right-2.5 rounded-full bg-brand px-1.5 text-[10px] text-white">{{ chatUnread }}</span>
+                    </span>
+                    {{ t('Chat') }}
                 </Link>
                 <Link href="/agent/salary" class="flex flex-col items-center gap-1 py-2.5" :class="isActive('/agent/salary') ? 'text-brand' : 'text-muted'">
                     <Wallet class="size-5" /> {{ t('Salary') }}
