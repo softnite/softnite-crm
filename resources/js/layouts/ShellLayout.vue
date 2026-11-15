@@ -14,6 +14,7 @@ import { computed, ref } from 'vue';
 import FlashMessages from '@/components/FlashMessages.vue';
 import VideoCallHost from '@/components/VideoCallHost.vue';
 import Logo from '@/components/Logo.vue';
+import { number } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 
 const { t } = useT();
@@ -37,6 +38,7 @@ const sections = computed<Section[]>(() => {
                     { label: 'Dashboard', href: '/master', icon: Gauge },
                     { label: 'Admins', href: '/master/admins', icon: Building2 },
                     { label: 'Packages', href: '/master/packages', icon: Package },
+                    { label: 'Billing', href: '/master/billing', icon: Receipt },
                 ],
             },
             { items: [{ label: 'My account', href: '/account', icon: KeyRound }] },
@@ -187,6 +189,11 @@ router.on('navigate', () => (menuOpen.value = false));
             </header>
 
             <main class="mx-auto max-w-7xl px-4 py-6 md:px-8 md:py-8">
+                <!-- Wallet below the Admin's alert amount (only while a paid service like video calls is on) -->
+                <Link v-if="page.props.walletLow !== null && page.props.walletLow !== undefined" href="/admin/wallet" class="mb-5 flex items-center justify-between gap-3 rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn">
+                    <span>{{ t('Wallet balance is low: ₹:amount. Recharge to keep video calls working.', { amount: number(Number(page.props.walletLow)) }) }}</span>
+                    <span class="font-medium">{{ t('Recharge') }} →</span>
+                </Link>
                 <slot />
             </main>
         </div>

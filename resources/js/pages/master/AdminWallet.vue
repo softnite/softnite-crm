@@ -5,25 +5,26 @@
  *   right  every credit and debit with the balance after it
  */
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { ArrowLeft, Video, Wallet } from '@lucide/vue';
+import { ArrowLeft, FileText, Receipt, Video, Wallet } from '@lucide/vue';
 import Field from '@/components/Field.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Pagination from '@/components/Pagination.vue';
 import WalletHistory from '@/components/WalletHistory.vue';
 import type { WalletRow } from '@/components/WalletHistory.vue';
-import { dateTime, number } from '@/lib/format';
+import { date, number } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import type { Paginated } from '@/types';
 
 const props = defineProps<{
     admin: { id: string; company_name: string; balance: number; video_enabled: boolean; video_rate_per_minute: number };
     transactions: Paginated<WalletRow>;
-    payments: { id: number; amount: number; status: string; at: string; ref: string | null }[];
+    bills: { id: number; no: string; date: string; amount: number; total: number; status: string; method: string | null; reference: string | null }[];
 }>();
 const { t } = useT();
 
 const video = useForm({ video_enabled: props.admin.video_enabled, video_rate_per_minute: props.admin.video_rate_per_minute });
 const money = useForm({ amount: '' as number | string, note: '' });
+const bill = useForm({ amount: '' as number | string, with_link: true });
 
 function addMoney() {
     money.post(`/master/admins/${props.admin.id}/wallet`, { preserveScroll: true, onSuccess: () => money.reset() });
@@ -52,8 +53,16 @@ function addMoney() {
                 <button class="btn-primary w-full" :disabled="video.processing">{{ t('Save') }}</button>
             </form>
 
+            <form class="card space-y-3 p-5" @submit.prevent="bill.post(`/master/admins/${admin.id}/bills`, { preserveScroll: true, onSuccess: () => bill.reset() })">
+                <p class="flex items-center gap-2 font-medium text-ink"><Receipt class="size-4 text-brand" /> {{ t('Make a recharge bill') }}</p>
+                <p class="text-xs text-muted">{{ t('GST is added on top. When the bill is paid (Razorpay, or marked paid in Billing) the amount goes into the wallet.') }}</p>
+                <Field :label="t('Wallet amount (₹)')" :error="bill.errors.amount"><input v-model="bill.amount" type="number" min="1" step="0.01" class="input" required /></Field>
+                <label class="flex items-center gap-2 text-sm"><input v-model="bill.with_link" type="checkbox" class="size-4 accent-brand" /> {{ t('Also make a Razorpay payment link') }}</label>
+                <button class="btn-primary w-full" :disabled="bill.processing">{{ t('Make bill') }}</button>
+            </form>
+
             <form class="card space-y-3 p-5" @submit.prevent="addMoney">
-                <p class="flex items-center gap-2 font-medium text-ink"><Wallet class="size-4 text-brand" /> {{ t('Add money') }}</p>
+                <p class="flex items-center gap-2 font-medium text-ink"><Wallet class="size-4 text-brand" /> {{ t('Add money without a bill') }}</p>
                 <Field :label="t('Amount (₹)')" :hint="t('Use a minus amount, e.g. -100, to correct a mistake.')" :error="money.errors.amount">
                     <input v-model="money.amount" type="number" step="0.01" class="input" required />
                 </Field>
@@ -67,12 +76,13 @@ function addMoney() {
                 <WalletHistory :rows="transactions.data" />
                 <Pagination :page="transactions" />
             </div>
-            <div v-if="payments.length" class="card divide-y">
-                <p class="px-4 py-3 text-sm font-medium text-ink">{{ t('Online payments') }}</p>
-                <div v-for="p in payments" :key="p.id" class="flex items-center gap-3 px-4 py-2.5 text-sm">
-                    <span class="flex-1 text-xs text-muted">{{ dateTime(p.at) }} <span v-if="p.ref">· {{ p.ref }}</span></span>
-                    <span class="font-medium tabular-nums">₹{{ number(p.amount) }}</span>
-                    <span :class="p.status === 'paid' ? 'pill-green' : p.status === 'failed' ? 'pill-red' : 'pill-amber'">{{ t(p.status === 'paid' ? 'Paid' : p.status === 'failed' ? 'Failed' : 'Not completed') }}</span>
+            <div v-if="bills.length" class="card divide-y">
+                <p class="flex items-center justify-between px-4 py-3 text-sm font-medium text-ink">{{ t('Recharge bills') }} <a href="/master/billing" class="text-xs text-brand">{{ t('All bills') }} →</a></p>
+                <div v-for="b in bills" :key="b.id" class="flex items-center gap-3 px-4 py-2.5 text-sm">
+                    <span class="flex-1"><b class="text-ink">{{ b.no }}</b> <span class="text-xs text-muted">· {{ date(b.date) }}</span></span>
+                    <span class="tabular-nums">₹{{ number(b.amount) }} → ₹{{ number(b.total) }}</span>
+                    <span :class="b.status === 'paid' ? 'pill-green' : b.status === 'cancelled' ? 'pill-grey' : 'pill-amber'">{{ t(b.status === 'paid' ? 'Paid' : b.status === 'cancelled' ? 'Cancelled' : 'Not paid') }}</span>
+                    <a :href="`/master/billing/bills/${b.id}/pdf`" target="_blank" class="btn-ghost btn-sm"><FileText class="size-4" /></a>
                 </div>
             </div>
         </div>

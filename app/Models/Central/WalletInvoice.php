@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Models\Central;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+use Stancl\Tenancy\Database\Concerns\CentralConnection;
+
+/**
+ * Softnite's GST bill to an Admin for a wallet recharge. Made and changed only by App\Services\Billing\WalletRecharge.
+ * When it is paid, the taxable amount goes into the Admin's wallet.
+ *
+ * @property string $status unpaid | paid | cancelled
+ * @property Carbon $invoice_date
+ * @property ?Carbon $paid_at
+ */
+class WalletInvoice extends Model
+{
+    use CentralConnection;
+
+    public const UNPAID = 'unpaid';
+
+    public const PAID = 'paid';
+
+    public const CANCELLED = 'cancelled';
+
+    public const METHODS = ['razorpay' => 'Razorpay', 'upi' => 'UPI', 'bank' => 'Bank transfer', 'cash' => 'Cash', 'cheque' => 'Cheque'];
+
+    protected $fillable = [
+        'tenant_id', 'invoice_no', 'invoice_date', 'status', 'company_name', 'gstin', 'address', 'state', 'email', 'mobile',
+        'taxable', 'gst_rate', 'cgst', 'sgst', 'igst', 'total', 'razorpay_link_id', 'razorpay_link_url', 'razorpay_payment_id',
+        'payment_method', 'payment_reference', 'paid_at', 'notes', 'asked_by',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'invoice_date' => 'date', 'paid_at' => 'datetime',
+            'taxable' => 'decimal:2', 'gst_rate' => 'decimal:2', 'cgst' => 'decimal:2', 'sgst' => 'decimal:2', 'igst' => 'decimal:2', 'total' => 'decimal:2',
+        ];
+    }
+
+    public function tenant(): BelongsTo
+    {
+        return $this->belongsTo(Tenant::class);
+    }
+
+    public function toListArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'no' => $this->invoice_no,
+            'date' => $this->invoice_date->toDateString(),
+            'amount' => (float) $this->taxable,
+            'total' => (float) $this->total,
+            'status' => $this->status,
+            'pay_url' => $this->status === self::UNPAID ? $this->razorpay_link_url : null,
+            'method' => $this->payment_method ? (self::METHODS[$this->payment_method] ?? $this->payment_method) : null,
+            'reference' => $this->payment_reference,
+        ];
+    }
+}

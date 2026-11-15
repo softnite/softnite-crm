@@ -34,6 +34,13 @@ Route::middleware(['auth', 'role:master'])->prefix('master')->name('master.')->g
     Route::get('admins/{tenant}/wallet', [Master\WalletController::class, 'show'])->name('wallet');
     Route::post('admins/{tenant}/wallet', [Master\WalletController::class, 'addMoney']);
     Route::put('admins/{tenant}/video', [Master\WalletController::class, 'videoSettings']);
+    Route::post('admins/{tenant}/bills', [Master\BillingController::class, 'createBill']);
+    Route::get('billing', [Master\BillingController::class, 'index'])->name('billing');
+    Route::put('billing/settings', [Master\BillingController::class, 'saveSettings']);
+    Route::post('billing/test-razorpay', [Master\BillingController::class, 'testRazorpay'])->middleware('throttle:10,1');
+    Route::post('billing/bills/{invoice}/paid', [Master\BillingController::class, 'markPaid']);
+    Route::post('billing/bills/{invoice}/cancel', [Master\BillingController::class, 'cancel']);
+    Route::get('billing/bills/{invoice}/pdf', [Master\BillingController::class, 'pdf']);
     Route::get('packages', [Master\PackageController::class, 'index'])->name('packages');
     Route::post('packages', [Master\PackageController::class, 'store']);
     Route::put('packages/{package}', [Master\PackageController::class, 'update']);
@@ -93,8 +100,12 @@ Route::middleware(['auth', 'role:manager'])->prefix('admin')->name('admin.')->gr
 
     Route::middleware('role:admin')->group(function () {
         Route::get('wallet', [Admin\WalletController::class, 'index'])->name('wallet');
-        Route::post('wallet/pay', [Admin\WalletController::class, 'pay'])->middleware('throttle:10,1');
-        Route::post('wallet/confirm', [Admin\WalletController::class, 'confirm'])->middleware('throttle:20,1');
+        Route::post('wallet/recharge', [Admin\WalletController::class, 'recharge'])->middleware('throttle:10,1');
+        Route::post('wallet/bills/{invoice}/check', [Admin\WalletController::class, 'check'])->middleware('throttle:20,1');
+        Route::get('wallet/bills/{invoice}/status', [Admin\WalletController::class, 'status'])->middleware('throttle:60,1');
+        Route::get('wallet/bills/{invoice}/pdf', [Admin\WalletController::class, 'pdf']);
+        Route::put('wallet/billing', [Admin\WalletController::class, 'billingDetails']);
+        Route::put('wallet/alert', [Admin\WalletController::class, 'alertAmount']);
         Route::get('settings', [Admin\SettingsController::class, 'index'])->name('settings');
         Route::put('settings', [Admin\SettingsController::class, 'update']);
         Route::post('settings/dnd', [Admin\SettingsController::class, 'addDnd']);

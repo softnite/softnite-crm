@@ -46,6 +46,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         return [
             'id', 'company_name', 'contact_person', 'mobile', 'email', 'package_id',
             'expiry_date', 'status', 'webhook_token', 'wallet_balance', 'video_enabled', 'video_rate_per_minute',
+            'billing_name', 'billing_gstin', 'billing_address', 'billing_state', 'wallet_alert_amount',
             'created_at', 'updated_at',
         ];
     }
@@ -58,6 +59,11 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public function package(): BelongsTo
     {
         return $this->belongsTo(Package::class);
+    }
+
+    public function walletInvoices(): HasMany
+    {
+        return $this->hasMany(WalletInvoice::class);
     }
 
     public function walletTransactions(): HasMany

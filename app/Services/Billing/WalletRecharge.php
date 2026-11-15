@@ -1,0 +1,181 @@
+<?php
+
+namespace App\Services\Billing;
+
+use App\Models\Central\PlatformSetting;
+use App\Models\Central\Tenant;
+use App\Models\Central\WalletInvoice;
+use App\Support\FinancialYear;
+use Dompdf\Dompdf;
+use Dompdf\Options;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+
+/**
+ * Wallet recharge with a GST bill — the same flow as the Softnite ERP VMS wallet:
+ *
+ *   create()        Admin asks for ₹X → Softnite's GST bill (unpaid): taxable ₹X + GST (always added on top)
+ *   paymentLink()   a Razorpay payment link for the bill total (the page also shows it as a QR)
+ *   checkLink()     "I have paid" / the page asking every few seconds: is the link paid at Razorpay?
+ *   markPaid()      bill paid → ₹X into the wallet. Once only (the bill row is locked and marked paid)
+ *   cancel()        an unpaid bill is cancelled (its link stops working)
+ *   pdf()           the bill as a PDF
+ *
+ * Seller details, invoice prefix, SAC and GST rate come from Master Admin → Billing settings.
+ */
+class WalletRecharge
+{
+    public function __construct(private SoftniteRazorpay $razorpay, private Wallet $wallet) {}
+
+    public static function settings(): array
+    {
+        return [
+            'seller_name' => PlatformSetting::get('seller_name', 'Softnite'),
+            'seller_gstin' => PlatformSetting::get('seller_gstin'),
+            'seller_address' => PlatformSetting::get('seller_address'),
+            'seller_state' => PlatformSetting::get('seller_state'),
+            'seller_email' => PlatformSetting::get('seller_email'),
+            'seller_phone' => PlatformSetting::get('seller_phone'),
+            'invoice_prefix' => PlatformSetting::get('invoice_prefix', 'SNC'),
+            'sac_code' => PlatformSetting::get('sac_code', '998314'),
+            'gst_rate' => (float) PlatformSetting::get('gst_rate', 18),
+            'min' => (float) PlatformSetting::get('recharge_min', 100),
+            'max' => (float) PlatformSetting::get('recharge_max', 200000),
+        ];
+    }
+
+    /** GST always on top: the wallet gets exactly the amount. Same state as Softnite → CGST + SGST, else IGST. */
+    public static function calculate(float $amount, ?string $buyerState): array
+    {
+        $s = self::settings();
+        $taxable = round($amount, 2);
+        $gst = round($taxable * $s['gst_rate'] / 100, 2);
+        $intra = $s['seller_state'] && $buyerState && strcasecmp($s['seller_state'], $buyerState) === 0;
+        $cgst = $intra ? round($gst / 2, 2) : 0;
+
+        return [
+            'taxable' => $taxable, 'gst_rate' => $s['gst_rate'], 'cgst' => $cgst, 'sgst' => $intra ? round($gst - $cgst, 2) : 0,
+            'igst' => $intra ? 0 : $gst, 'total' => round($taxable + $gst, 2),
+        ];
+    }
+
+    public function create(Tenant $tenant, float $amount, ?string $askedBy = null): WalletInvoice
+    {
+        $s = self::settings();
+
+        return DB::connection((new WalletInvoice)->getConnectionName())->transaction(function () use ($tenant, $amount, $s, $askedBy) {
+            // Next number in this financial year: SNC/26-27/0001, 0002 … (locked so two bills never share a number)
+            $prefix = $s['invoice_prefix'].'/'.FinancialYear::label().'/';
+            $last = WalletInvoice::where('invoice_no', 'like', $prefix.'%')->lockForUpdate()->orderByDesc('id')->value('invoice_no');
+            $seq = $last ? ((int) substr($last, strlen($prefix))) + 1 : 1;
+
+            return WalletInvoice::create([
+                'tenant_id' => $tenant->id,
+                'invoice_no' => $prefix.str_pad((string) $seq, 4, '0', STR_PAD_LEFT),
+                'invoice_date' => today(),
+                'status' => WalletInvoice::UNPAID,
+                'company_name' => $tenant->billing_name ?: $tenant->company_name,
+                'gstin' => $tenant->billing_gstin,
+                'address' => $tenant->billing_address,
+                'state' => $tenant->billing_state,
+                'email' => $tenant->email,
+                'mobile' => $tenant->mobile,
+                ...self::calculate($amount, $tenant->billing_state),
+                'notes' => 'Softnite CRM wallet recharge',
+                'asked_by' => $askedBy,
+            ]);
+        });
+    }
+
+    /** Creates (or replaces) the Razorpay payment link for an unpaid bill. */
+    public function paymentLink(WalletInvoice $invoice): WalletInvoice
+    {
+        if ($invoice->status !== WalletInvoice::UNPAID) {
+            throw new RuntimeException('Only unpaid bills can get a payment link.');
+        }
+        if ($invoice->razorpay_link_id) {
+            rescue(fn () => $this->razorpay->cancelLink($invoice->razorpay_link_id), report: false);
+        }
+        $attempt = $invoice->updated_at?->timestamp ?? time();
+        $link = $this->razorpay->createLink([
+            'amount' => (int) round((float) $invoice->total * 100),
+            'currency' => 'INR',
+            'accept_partial' => false,
+            'description' => "{$invoice->invoice_no} · Softnite CRM wallet recharge",
+            'reference_id' => mb_substr($invoice->invoice_no.'-'.$attempt, 0, 40), // must be unique per link
+            'expire_by' => now()->addDays(7)->timestamp,
+            'customer' => array_filter(['name' => $invoice->company_name, 'email' => $invoice->email, 'contact' => $invoice->mobile]),
+            'notify' => ['sms' => false, 'email' => false],
+            'notes' => ['wallet_invoice_id' => (string) $invoice->id, 'invoice_no' => $invoice->invoice_no, 'admin' => $invoice->tenant_id],
+            'callback_url' => url('/admin/wallet'),
+            'callback_method' => 'get',
+        ]);
+        $invoice->update(['razorpay_link_id' => $link['id'] ?? null, 'razorpay_link_url' => $link['short_url'] ?? null]);
+
+        return $invoice;
+    }
+
+    /** Asks Razorpay whether the link was paid (when the webhook has not come yet). */
+    public function checkLink(WalletInvoice $invoice): bool
+    {
+        if (! $invoice->razorpay_link_id || $invoice->status !== WalletInvoice::UNPAID) {
+            return false;
+        }
+        $link = $this->razorpay->fetchLink($invoice->razorpay_link_id);
+        if (($link['status'] ?? null) !== 'paid') {
+            return false;
+        }
+        $payment = collect($link['payments'] ?? [])->firstWhere('status', 'captured') ?? ($link['payments'][0] ?? []);
+        $this->markPaid($invoice, 'razorpay', $payment['payment_id'] ?? null,
+            isset($payment['created_at']) ? Carbon::createFromTimestamp($payment['created_at']) : now(), $payment['payment_id'] ?? null);
+
+        return true;
+    }
+
+    /** Bill paid → its taxable amount into the wallet. Safe to call twice (webhook + check): money is added once. */
+    public function markPaid(WalletInvoice $invoice, string $method, ?string $reference, ?Carbon $paidAt = null, ?string $razorpayPaymentId = null): WalletInvoice
+    {
+        return DB::connection($invoice->getConnectionName())->transaction(function () use ($invoice, $method, $reference, $paidAt, $razorpayPaymentId) {
+            $invoice = WalletInvoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+            if ($invoice->status === WalletInvoice::PAID) {
+                return $invoice;
+            }
+            if ($invoice->status === WalletInvoice::CANCELLED) {
+                throw new RuntimeException('This bill was cancelled.');
+            }
+            $invoice->update([
+                'status' => WalletInvoice::PAID, 'payment_method' => $method, 'payment_reference' => $reference,
+                'razorpay_payment_id' => $razorpayPaymentId ?? $invoice->razorpay_payment_id, 'paid_at' => $paidAt ?? now(),
+            ]);
+            $this->wallet->creditOnce($invoice->tenant, (float) $invoice->taxable, 'recharge', $invoice->invoice_no,
+                'Bill '.$invoice->invoice_no.' paid by '.(WalletInvoice::METHODS[$method] ?? $method).($reference ? " ($reference)" : ''));
+
+            return $invoice;
+        });
+    }
+
+    public function cancel(WalletInvoice $invoice, ?string $reason): void
+    {
+        if ($invoice->status !== WalletInvoice::UNPAID) {
+            throw new RuntimeException('Only unpaid bills can be cancelled.');
+        }
+        if ($invoice->razorpay_link_id) {
+            rescue(fn () => $this->razorpay->cancelLink($invoice->razorpay_link_id), report: false);
+        }
+        $invoice->update(['status' => WalletInvoice::CANCELLED, 'notes' => mb_substr(trim($invoice->notes."\nCancelled: ".($reason ?: '—')), 0, 500)]);
+    }
+
+    public function pdf(WalletInvoice $invoice): string
+    {
+        $options = new Options;
+        $options->set('defaultFont', 'DejaVu Sans');
+        $options->set('isRemoteEnabled', false);
+        $dompdf = new Dompdf($options);
+        $dompdf->loadHtml(view('pdf.wallet-invoice', ['inv' => $invoice, 'seller' => self::settings()])->render());
+        $dompdf->setPaper('A4');
+        $dompdf->render();
+
+        return $dompdf->output();
+    }
+}

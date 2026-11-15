@@ -71,11 +71,14 @@ Only `app/Services/Billing/Wallet.php` changes it (row lock + one history line p
 - Master Admin → Admins → **Wallet**: add money (minus amount corrects a mistake), switch **video calls** on/off and set **₹ per minute**.
 - Video calls (`Services/Billing/VideoCallBilling.php`): blocked when off or the balance is below one minute; every started
   minute is charged when the call ends (once per call); a call stops by itself when the next minute can't be paid.
-- Admin → **Wallet** shows the balance and history, and **Add money online** (Razorpay, `Services/Billing/RazorpayTopUp.php`):
-  our server makes a Razorpay order → Checkout in the browser → signature checked → money added. Razorpay's webhook
-  `/hooks/razorpay` adds it too if the browser was closed; it is added only once. Set `RAZORPAY_KEY_ID`,
-  `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` in .env (Razorpay test keys first).
-
+- **Recharge with a GST bill** (same flow as the Softnite ERP VMS wallet, `Services/Billing/WalletRecharge.php`):
+  Admin → Wallet → Recharge ₹X → Softnite's GST bill (₹X + 18% GST, CGST+SGST same state / IGST other state) →
+  Razorpay **payment link + QR** → paid (webhook `/hooks/razorpay` event `payment_link.paid`, the "I have paid"
+  button, or the page asking every 5 s) → bill paid and ₹X into the wallet, once only. Bill PDF with dompdf.
+- Master Admin → **Billing**: Softnite's seller details (GSTIN, state, SAC, prefix, GST %), Softnite's Razorpay keys
+  + Test, all bills; a bill paid by bank / UPI / cash is **marked paid** there. Bills are numbered per financial year
+  (`SNC/26-27/0001`).
+- Admin sets a **low-balance alert**; below it a strip shows on every Admin screen.
 ## After testing on the live server
 
 ```bash

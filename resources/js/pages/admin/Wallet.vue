@@ -1,69 +1,59 @@
 <script setup lang="ts">
 /**
- * Admin: wallet balance, paid services and history.
- * "Add money online" pays Softnite with Razorpay (lib/razorpay.ts); the server checks the payment and adds the money.
+ * Admin: wallet (same flow as the Softnite ERP VMS wallet).
+ *   Recharge ₹X → Softnite's GST bill (₹X + GST) with a Razorpay link and QR. Paid → ₹X into the wallet.
+ *   While a recharge waits, the page asks the server every 5 seconds whether it has been paid.
  */
-import { Head, router } from '@inertiajs/vue3';
-import { CreditCard, Video } from '@lucide/vue';
-import { ref } from 'vue';
+import { Head, router, useForm } from '@inertiajs/vue3';
+import { CheckCircle2, FileText, QrCode, Video } from '@lucide/vue';
+import { computed, onBeforeUnmount, onMounted } from 'vue';
+import Field from '@/components/Field.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Pagination from '@/components/Pagination.vue';
 import StatCard from '@/components/StatCard.vue';
 import WalletHistory from '@/components/WalletHistory.vue';
 import type { WalletRow } from '@/components/WalletHistory.vue';
-import { dateTime, number } from '@/lib/format';
+import { date, number } from '@/lib/format';
 import { useT } from '@/lib/i18n';
-import { payWithRazorpay } from '@/lib/razorpay';
 import type { Paginated } from '@/types';
 
-type Payment = { id: number; amount: number; status: string; at: string; ref: string | null };
+type Bill = { id: number; no: string; date: string; amount: number; total: number; status: string; pay_url: string | null; method: string | null; reference: string | null };
 const props = defineProps<{
-    balance: number; videoEnabled: boolean; videoRate: number; transactions: Paginated<WalletRow>;
-    payments: Payment[]; online: { enabled: boolean; min: number; max: number };
+    balance: number; alertAmount: number; videoEnabled: boolean; videoRate: number;
+    pending: { id: number; no: string; amount: number; total: number; url: string; qr: string } | null;
+    transactions: Paginated<WalletRow>; invoices: Bill[]; online: boolean; gst: number;
+    limits: { min: number; max: number };
+    billing: { name: string; gstin: string | null; address: string | null; state: string | null };
+    states: string[];
 }>();
 const { t } = useT();
-const amount = ref<number>(Math.max(props.online.min, 1000));
-const busy = ref(false);
-const error = ref('');
-const pills: Record<string, string> = { paid: 'pill-green', created: 'pill-amber', failed: 'pill-red' };
-const labels: Record<string, string> = { paid: 'Paid', created: 'Not completed', failed: 'Failed' };
 
-function xsrf(): string {
-    return decodeURIComponent(document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='))?.split('=')[1] ?? '');
-}
+const recharge = useForm({ amount: Math.max(props.limits.min, 1000) });
+const billingForm = useForm({ ...props.billing, gstin: props.billing.gstin ?? '', address: props.billing.address ?? '', state: props.billing.state ?? '' });
+const alert = useForm({ alert_amount: props.alertAmount });
+const gstOnTop = computed(() => Math.round(Number(recharge.amount || 0) * props.gst) / 100);
+const pills: Record<string, string> = { paid: 'pill-green', unpaid: 'pill-amber', cancelled: 'pill-grey' };
+const labels: Record<string, string> = { paid: 'Paid', unpaid: 'Not paid', cancelled: 'Cancelled' };
 
-async function post<T>(url: string, body: object): Promise<T> {
-    const res = await fetch(url, {
-        method: 'POST',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf() },
-        body: JSON.stringify(body),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-        throw new Error(data.message ?? t('Something went wrong. Please try again.'));
+// While a recharge waits: ask every 5 s; when paid, reload the page (new balance, bill marked paid).
+let poll: ReturnType<typeof setInterval> | undefined;
+onMounted(() => {
+    if (!props.pending) {
+        return;
     }
-
-    return data as T;
-}
-
-async function addMoney() {
-    error.value = '';
-    busy.value = true;
-    try {
-        const order = await post<Parameters<typeof payWithRazorpay>[0]>('/admin/wallet/pay', { amount: amount.value });
-        const answer = await payWithRazorpay(order);
-        await post('/admin/wallet/confirm', answer);
-        router.reload();
-    } catch (e) {
-        const message = e instanceof Error ? e.message : '';
-        if (message !== 'closed') {
-            error.value = t(message);
+    poll = setInterval(async () => {
+        try {
+            const res = await fetch(`/admin/wallet/bills/${props.pending?.id}/status`, { headers: { Accept: 'application/json' } });
+            if (res.ok && (await res.json()).paid) {
+                clearInterval(poll);
+                router.reload();
+            }
+        } catch {
+            // try again next time
         }
-        router.reload({ only: ['payments'] });
-    } finally {
-        busy.value = false;
-    }
-}
+    }, 5000);
+});
+onBeforeUnmount(() => clearInterval(poll));
 </script>
 
 <template>
@@ -71,7 +61,7 @@ async function addMoney() {
     <PageHeader :title="t('Wallet')" :subtitle="t('Prepaid balance for paid services like video calls.')" />
 
     <div class="mb-5 grid gap-4 lg:grid-cols-3">
-        <StatCard :label="t('Balance')" :value="`₹${number(balance)}`" :tone="balance < videoRate * 10 ? 'amber' : 'green'" :hint="balance < videoRate * 10 ? t('Balance is low') : undefined" />
+        <StatCard :label="t('Balance')" :value="`₹${number(balance)}`" :tone="balance < alertAmount ? 'amber' : 'green'" :hint="balance < alertAmount ? t('Balance is low') : undefined" />
         <div class="card flex items-center gap-3 p-5">
             <span class="grid size-10 place-items-center rounded-xl bg-brand-soft text-brand"><Video class="size-5" /></span>
             <div>
@@ -80,40 +70,88 @@ async function addMoney() {
             </div>
         </div>
 
-        <!-- Add money online -->
-        <form class="card space-y-3 p-5" @submit.prevent="addMoney">
-            <p class="flex items-center gap-2 font-medium text-ink"><CreditCard class="size-4 text-brand" /> {{ t('Add money online') }}</p>
-            <template v-if="online.enabled">
+        <!-- Recharge -->
+        <form class="card space-y-3 p-5" @submit.prevent="recharge.post('/admin/wallet/recharge', { preserveScroll: true })">
+            <p class="font-medium text-ink">{{ t('Recharge') }}</p>
+            <template v-if="online">
                 <div class="flex gap-2">
                     <div class="relative flex-1">
                         <span class="absolute top-1/2 left-3 -translate-y-1/2 text-muted">₹</span>
-                        <input v-model.number="amount" type="number" :min="online.min" :max="online.max" step="1" class="input pl-7" required />
+                        <input v-model.number="recharge.amount" type="number" :min="limits.min" :max="limits.max" step="1" class="input pl-7" required />
                     </div>
-                    <button class="btn-primary" :disabled="busy || amount < online.min || amount > online.max">{{ busy ? t('Please wait…') : t('Pay') }}</button>
+                    <button class="btn-primary" :disabled="recharge.processing">{{ t('Make bill') }}</button>
                 </div>
                 <div class="flex flex-wrap gap-1.5">
-                    <button v-for="a in [500, 1000, 2000, 5000]" :key="a" type="button" class="btn-light btn-sm" @click="amount = a">₹{{ number(a) }}</button>
+                    <button v-for="a in [500, 1000, 2000, 5000]" :key="a" type="button" class="btn-light btn-sm" @click="recharge.amount = a">₹{{ number(a) }}</button>
                 </div>
-                <p class="text-xs text-muted">{{ t('UPI, card or net banking through Razorpay. From ₹:min to ₹:max.', { min: number(online.min), max: number(online.max) }) }}</p>
-                <p v-if="error" class="text-sm text-brand">{{ error }}</p>
+                <p class="text-xs text-muted">{{ t('₹:amount + :gst% GST ₹:tax = you pay ₹:total. The full ₹:amount goes into the wallet.', { amount: number(recharge.amount || 0), gst: gst, tax: number(gstOnTop), total: number(Number(recharge.amount || 0) + gstOnTop) }) }}</p>
+                <p v-if="recharge.errors.amount" class="text-sm text-brand">{{ recharge.errors.amount }}</p>
             </template>
-            <p v-else class="text-sm text-muted">{{ t('To add money, pay Softnite and share the payment reference.') }}</p>
+            <p v-else class="text-sm text-muted">{{ t('Online recharge is not set up yet — contact Softnite.') }}</p>
         </form>
     </div>
 
-    <div class="card overflow-hidden">
-        <WalletHistory :rows="transactions.data" />
-        <Pagination :page="transactions" />
+    <!-- Recharge waiting to be paid -->
+    <div v-if="pending" class="card mb-5 grid gap-5 p-5 md:grid-cols-[auto_1fr]">
+        <div class="mx-auto rounded-2xl border bg-white p-2" v-html="pending.qr" />
+        <div class="space-y-3">
+            <p class="flex items-center gap-2 font-medium text-ink"><QrCode class="size-4 text-brand" /> {{ t('Bill :no is waiting for payment', { no: pending.no }) }}</p>
+            <p class="text-sm text-body">{{ t('Pay ₹:total (₹:amount + GST). Scan the QR with any UPI app, or press Pay now for card / net banking.', { total: number(pending.total), amount: number(pending.amount) }) }}</p>
+            <div class="flex flex-wrap gap-2">
+                <a :href="pending.url" target="_blank" rel="noopener" class="btn-primary">{{ t('Pay now') }}</a>
+                <button class="btn-light" @click="router.post(`/admin/wallet/bills/${pending.id}/check`, {}, { preserveScroll: true })"><CheckCircle2 class="size-4" /> {{ t('I have paid') }}</button>
+                <a :href="`/admin/wallet/bills/${pending.id}/pdf`" target="_blank" class="btn-ghost"><FileText class="size-4" /> {{ t('Bill PDF') }}</a>
+            </div>
+            <p class="text-xs text-muted">{{ t('The wallet is recharged by itself as soon as Razorpay confirms the payment.') }}</p>
+        </div>
     </div>
 
-    <template v-if="payments.length">
-        <h2 class="mt-6 mb-2 px-1 text-sm text-muted">{{ t('Online payments') }}</h2>
-        <div class="card divide-y">
-            <div v-for="p in payments" :key="p.id" class="flex items-center gap-3 px-4 py-3 text-sm">
-                <span class="flex-1 text-xs text-muted">{{ dateTime(p.at) }} <span v-if="p.ref">· {{ p.ref }}</span></span>
-                <span class="font-medium tabular-nums">₹{{ number(p.amount) }}</span>
-                <span :class="pills[p.status]">{{ t(labels[p.status] ?? p.status) }}</span>
+    <div class="grid gap-5 lg:grid-cols-[1fr_22rem]">
+        <div class="space-y-5">
+            <div class="card overflow-hidden">
+                <WalletHistory :rows="transactions.data" />
+                <Pagination :page="transactions" />
+            </div>
+
+            <div v-if="invoices.length" class="card overflow-hidden">
+                <p class="border-b px-4 py-3 font-medium text-ink">{{ t('Recharge bills') }}</p>
+                <div class="overflow-x-auto">
+                    <table class="table">
+                        <thead><tr><th>{{ t('Bill') }}</th><th>{{ t('Date') }}</th><th class="text-right">{{ t('Wallet') }}</th><th class="text-right">{{ t('Total paid') }}</th><th>{{ t('Status') }}</th><th></th></tr></thead>
+                        <tbody>
+                            <tr v-for="b in invoices" :key="b.id">
+                                <td class="font-medium text-ink">{{ b.no }}</td>
+                                <td class="text-xs">{{ date(b.date) }}</td>
+                                <td class="text-right tabular-nums">₹{{ number(b.amount) }}</td>
+                                <td class="text-right tabular-nums">₹{{ number(b.total) }}</td>
+                                <td><span :class="pills[b.status]">{{ t(labels[b.status] ?? b.status) }}</span><p v-if="b.method" class="text-xs text-muted">{{ b.method }}</p></td>
+                                <td class="text-right whitespace-nowrap"><a :href="`/admin/wallet/bills/${b.id}/pdf`" target="_blank" class="btn-ghost btn-sm"><FileText class="size-4" /> PDF</a></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
-    </template>
+
+        <div class="space-y-5">
+            <!-- Details printed on Softnite's bill -->
+            <form class="card space-y-3 p-5" @submit.prevent="billingForm.put('/admin/wallet/billing', { preserveScroll: true })">
+                <p class="font-medium text-ink">{{ t('Billing details') }}</p>
+                <p class="text-xs text-muted">{{ t('Printed on Softnite\'s GST bill. Same state as Softnite → CGST + SGST, other state → IGST.') }}</p>
+                <Field :label="t('Company name')" :error="billingForm.errors.name"><input v-model="billingForm.name" class="input" required maxlength="150" /></Field>
+                <Field :label="t('GSTIN (optional)')" :error="billingForm.errors.gstin"><input v-model="billingForm.gstin" class="input uppercase" maxlength="15" /></Field>
+                <Field :label="t('Address')" :error="billingForm.errors.address"><textarea v-model="billingForm.address" rows="2" class="input" maxlength="300" /></Field>
+                <Field :label="t('State')" :error="billingForm.errors.state">
+                    <select v-model="billingForm.state" class="input" required><option value="" disabled>—</option><option v-for="s in states" :key="s" :value="s">{{ s }}</option></select>
+                </Field>
+                <button class="btn-primary w-full" :disabled="billingForm.processing">{{ t('Save') }}</button>
+            </form>
+
+            <form class="card space-y-3 p-5" @submit.prevent="alert.put('/admin/wallet/alert', { preserveScroll: true })">
+                <p class="font-medium text-ink">{{ t('Low balance alert') }}</p>
+                <Field :label="t('Show a warning when the balance is below (₹)')"><input v-model.number="alert.alert_amount" type="number" min="0" class="input" /></Field>
+                <button class="btn-light w-full" :disabled="alert.processing">{{ t('Save') }}</button>
+            </form>
+        </div>
+    </div>
 </template>
