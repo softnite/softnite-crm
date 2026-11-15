@@ -2,6 +2,7 @@
 
 namespace App\Services\Leads;
 
+use App\Imports\PlainRows;
 use App\Models\DndNumber;
 use App\Models\Lead;
 use App\Models\LeadImport;
@@ -30,7 +31,7 @@ class LeadImporter
 
     public function import(UploadedFile $file, ?int $campaignId, string $source = 'excel'): LeadImport
     {
-        $rows = Excel::toArray(new \stdClass, $file)[0] ?? [];
+        $rows = Excel::toArray(new PlainRows, $file)[0] ?? [];
         $headings = array_map(fn ($h) => Str::snake(trim((string) $h)), array_shift($rows) ?? []);
 
         $summary = LeadImport::create([

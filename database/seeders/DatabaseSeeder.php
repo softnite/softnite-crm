@@ -21,7 +21,7 @@ class DatabaseSeeder extends Seeder
     {
         User::firstOrCreate(['email' => env('SEED_MASTER_EMAIL', 'master@softnite.in')], [
             'name' => 'Softnite Master',
-            'password' => env('SEED_MASTER_PASSWORD', 'change-me-now'),
+            'password' => $this->password('SEED_MASTER_PASSWORD'),
         ]);
 
         $packages = [
@@ -41,7 +41,18 @@ class DatabaseSeeder extends Seeder
                 'mobile' => '9000000000',
                 'email' => env('SEED_ADMIN_EMAIL', 'admin@softnite.in'),
                 'package_id' => Package::where('name', 'Pro')->value('id'),
-            ], env('SEED_ADMIN_PASSWORD', 'change-me-now'));
+            ], $this->password('SEED_ADMIN_PASSWORD'));
         }
+    }
+
+    /** Password from .env; on a local computer an empty one becomes "change-me-now". The live server must set it. */
+    private function password(string $key): string
+    {
+        $password = (string) env($key);
+        if ($password === '' && app()->isProduction()) {
+            throw new \RuntimeException("Set $key in .env before seeding the live server.");
+        }
+
+        return $password !== '' ? $password : 'change-me-now';
     }
 }

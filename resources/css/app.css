@@ -1,143 +1,139 @@
 @import 'tailwindcss';
 
-@import 'tw-animate-css';
-
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
-@custom-variant dark (&:is(.dark *));
+/*
+ * Softnite look — same family as the softnite.in landing page:
+ * white pages, Softnite red for actions, near-black text, soft lavender wash at the top,
+ * rounded cards with light borders, red pill badges. Font: Rubik.
+ */
+@theme {
+    --font-sans: 'Rubik', ui-sans-serif, system-ui, 'Noto Sans', 'Noto Sans Devanagari', sans-serif;
 
-@theme inline {
-    --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-        'Noto Color Emoji';
+    --color-brand: #f23e31;          /* Softnite red */
+    --color-brand-dark: #d9301f;     /* hover */
+    --color-brand-soft: #fff1ef;     /* red tint for badges and active menu */
+    --color-ink: #101828;            /* headings and main text */
+    --color-body: #5d6475;           /* normal text */
+    --color-muted: #667085;          /* small / secondary text */
+    --color-line: #eaecf0;           /* borders */
+    --color-wash: #f1edff;           /* lavender at the top of pages */
+    --color-page: #fafafc;
 
-    --radius-lg: var(--radius);
-    --radius-md: calc(var(--radius) - 2px);
-    --radius-sm: calc(var(--radius) - 4px);
+    --color-ok: #12b76a;
+    --color-ok-soft: #ecfdf3;
+    --color-warn: #f79009;
+    --color-warn-soft: #fffaeb;
+    --color-info: #6172f3;
+    --color-info-soft: #eef4ff;
 
-    --color-background: var(--background);
-    --color-foreground: var(--foreground);
-
-    --color-card: var(--card);
-    --color-card-foreground: var(--card-foreground);
-
-    --color-popover: var(--popover);
-    --color-popover-foreground: var(--popover-foreground);
-
-    --color-primary: var(--primary);
-    --color-primary-foreground: var(--primary-foreground);
-
-    --color-secondary: var(--secondary);
-    --color-secondary-foreground: var(--secondary-foreground);
-
-    --color-muted: var(--muted);
-    --color-muted-foreground: var(--muted-foreground);
-
-    --color-accent: var(--accent);
-    --color-accent-foreground: var(--accent-foreground);
-
-    --color-destructive: var(--destructive);
-    --color-destructive-foreground: var(--destructive-foreground);
-
-    --color-border: var(--border);
-    --color-input: var(--input);
-    --color-ring: var(--ring);
-
-    --color-chart-1: var(--chart-1);
-    --color-chart-2: var(--chart-2);
-    --color-chart-3: var(--chart-3);
-    --color-chart-4: var(--chart-4);
-    --color-chart-5: var(--chart-5);
-
-    --color-sidebar: var(--sidebar);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-ring: var(--sidebar-ring);
-}
-
-:root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.87 0 0);
-    --chart-1: oklch(0.646 0.222 41.116);
-    --chart-2: oklch(0.6 0.118 184.704);
-    --chart-3: oklch(0.398 0.07 227.392);
-    --chart-4: oklch(0.828 0.189 84.429);
-    --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.87 0 0);
-}
-
-.dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.145 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.985 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.396 0.141 25.723);
-    --destructive-foreground: oklch(0.637 0.237 25.331);
-    --border: oklch(0.269 0 0);
-    --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.985 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
+    --radius-card: 16px;
+    --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
+    --shadow-lift: 0 12px 24px -6px rgb(16 24 40 / 0.10), 0 4px 8px -4px rgb(16 24 40 / 0.06);
 }
 
 @layer base {
-    * {
-        @apply border-border outline-ring/50;
+    html {
+        -webkit-tap-highlight-color: transparent;
     }
 
     body {
-        @apply bg-background text-foreground;
+        @apply bg-page font-sans text-[15px] text-body antialiased;
+    }
+
+    h1,
+    h2,
+    h3 {
+        @apply font-medium text-ink;
+    }
+
+    * {
+        @apply border-line;
+    }
+}
+
+/* Small building blocks used on every screen (class names: wash, card, btn-primary, input, pill-red …). */
+@utility wash {
+    background: linear-gradient(180deg, var(--color-wash) 0%, #ffffff 340px);
+}
+
+@utility card {
+    @apply rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-card)];
+}
+
+@utility btn {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium
+        transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand
+        disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility btn-primary {
+    @apply btn bg-brand text-white shadow-[0_6px_16px_-6px_rgb(242_62_49/0.6)] hover:bg-brand-dark;
+}
+
+@utility btn-light {
+    @apply btn border border-line bg-white text-ink hover:border-brand/40 hover:text-brand;
+}
+
+@utility btn-ghost {
+    @apply btn px-3 text-body hover:bg-brand-soft hover:text-brand;
+}
+
+@utility btn-sm {
+    @apply px-3.5 py-1.5 text-[13px];
+}
+
+@utility input {
+    @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-[15px] text-ink transition outline-none
+        placeholder:text-muted/70 focus:border-brand focus:ring-4 focus:ring-brand/10;
+}
+
+@utility label {
+    @apply mb-1.5 block text-[13px] font-medium text-ink;
+}
+
+@utility pill {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap;
+}
+
+@utility pill-red {
+    @apply pill bg-brand-soft text-brand;
+}
+
+@utility pill-green {
+    @apply pill bg-ok-soft text-ok;
+}
+
+@utility pill-amber {
+    @apply pill bg-warn-soft text-warn;
+}
+
+@utility pill-blue {
+    @apply pill bg-info-soft text-info;
+}
+
+@utility pill-grey {
+    @apply pill bg-gray-100 text-muted;
+}
+
+@layer components {
+    .table {
+        @apply w-full text-left text-sm;
+    }
+
+    .table th {
+        @apply border-b border-line bg-gray-50/60 px-4 py-3 text-xs font-medium tracking-wide text-muted uppercase;
+    }
+
+    .table td {
+        @apply border-b border-line px-4 py-3 align-middle text-body;
+    }
+
+    .table tr:last-child td {
+        @apply border-b-0;
+    }
+
+    .table tbody tr {
+        @apply transition hover:bg-brand-soft/30;
     }
 }

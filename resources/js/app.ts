@@ -1,42 +1,26 @@
 import { createInertiaApp } from '@inertiajs/vue3';
-import { initializeTheme } from '@/composables/useAppearance';
-import AppLayout from '@/layouts/AppLayout.vue';
-import AuthLayout from '@/layouts/AuthLayout.vue';
-import SettingsLayout from '@/layouts/settings/Layout.vue';
-import { initializeFlashToast } from '@/lib/flashToast';
+import AgentLayout from '@/layouts/AgentLayout.vue';
+import ShellLayout from '@/layouts/ShellLayout.vue';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
-
+/*
+ * Which frame each screen uses:
+ *   auth/*            no frame (the login page draws itself)
+ *   agent/*           phone app frame (top bar, bottom tabs, incoming-call pop-up)
+ *   master/*, admin/* sidebar frame
+ */
 void createInertiaApp({
-    title: (title) => (title ? `${title} - ${appName}` : appName),
+    title: (title) => (title ? `${title} · Softnite CRM` : 'Softnite CRM'),
     layout: (name) => {
-        switch (true) {
-            case name === 'Welcome':
-                return null;
-            case name.startsWith('auth/'):
-                return AuthLayout;
-            case name.startsWith('settings/'):
-                return [AppLayout, SettingsLayout];
-            default:
-                return AppLayout;
+        if (name.startsWith('auth/')) {
+            return null;
         }
+
+        return name.startsWith('agent/') ? AgentLayout : ShellLayout;
     },
-    withApp: (app) => {
-        app.directive('focus', {
-            mounted: (el: HTMLElement, shouldFocus) => {
-                if (shouldFocus.value !== false) {
-                    el.focus();
-                }
-            },
-        });
-    },
-    progress: {
-        color: '#4B5563',
-    },
+    progress: { color: '#F23E31' },
 });
 
-// This will set light / dark mode on page load...
-initializeTheme();
-
-// This will listen for flash toast data from the server...
-initializeFlashToast();
+// Makes the agent app installable on the phone (it does not cache anything).
+if ('serviceWorker' in navigator && window.isSecureContext) {
+    void navigator.serviceWorker.register('/sw.js');
+}

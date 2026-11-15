@@ -12,14 +12,14 @@ use Stancl\Tenancy\Database\Models\Tenant as BaseTenant;
  * An Admin — one customer company of Softnite CRM (Softnite itself is the first one).
  * Lives in the central database and owns its own database "crm_t_{id}".
  *
- * @property string $id            short code, e.g. "softnite"
+ * @property string $id short code, e.g. "softnite"
  * @property string $company_name
  * @property string $contact_person
  * @property string $mobile
  * @property string $email
  * @property ?int $package_id
  * @property ?Carbon $expiry_date
- * @property string $status        active | suspended
+ * @property string $status active | suspended
  * @property string $webhook_token secret used in the operator / Facebook webhook URLs
  */
 class Tenant extends BaseTenant implements TenantWithDatabase

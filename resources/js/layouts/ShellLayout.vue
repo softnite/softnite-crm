@@ -1,0 +1,154 @@
+<script setup lang="ts">
+/**
+ * Frame for Master Admin and Admin screens: white sidebar with the Softnite logo,
+ * red highlight on the open menu, lavender wash at the top of the page. On phones the
+ * sidebar becomes a slide-in menu.
+ */
+import { Link, router, usePage } from '@inertiajs/vue3';
+import {
+    BarChart3, Building2, Contact, Gauge, Headphones, LogOut, Megaphone, Menu, Package, PhoneCall,
+    Settings, ShieldCheck, Star, Timer, CalendarCheck, Users, UsersRound, X,
+} from '@lucide/vue';
+import { computed, ref } from 'vue';
+import FlashMessages from '@/components/FlashMessages.vue';
+import Logo from '@/components/Logo.vue';
+
+const page = usePage();
+const user = computed(() => page.props.auth.user);
+const menuOpen = ref(false);
+
+type Item = { label: string; href: string; icon: unknown };
+type Section = { title?: string; items: Item[] };
+
+const sections = computed<Section[]>(() => {
+    if (user.value?.role === 'master') {
+        return [
+            {
+                items: [
+                    { label: 'Dashboard', href: '/master', icon: Gauge },
+                    { label: 'Admins', href: '/master/admins', icon: Building2 },
+                    { label: 'Packages', href: '/master/packages', icon: Package },
+                ],
+            },
+        ];
+    }
+
+    const main: Section = {
+        items: [
+            { label: 'Dashboard', href: '/admin', icon: Gauge },
+            { label: 'Leads', href: '/admin/leads', icon: Contact },
+            { label: 'Calls', href: '/admin/calls', icon: PhoneCall },
+            { label: 'Campaigns', href: '/admin/campaigns', icon: Megaphone },
+        ],
+    };
+    const team: Section = {
+        title: 'Team',
+        items: [
+            { label: 'Agents', href: '/admin/agents', icon: Headphones },
+            { label: 'Groups', href: '/admin/groups', icon: UsersRound },
+            { label: 'Virtual numbers', href: '/admin/numbers', icon: PhoneCall },
+        ],
+    };
+    const reports: Section = {
+        title: 'Reports',
+        items: [
+            { label: 'Call summary', href: '/admin/reports/calls', icon: BarChart3 },
+            { label: 'Quality', href: '/admin/reports/quality', icon: Star },
+            { label: 'Productivity', href: '/admin/reports/productivity', icon: Timer },
+            { label: 'Attendance', href: '/admin/reports/attendance', icon: CalendarCheck },
+        ],
+    };
+    const sections = [main, team, reports];
+    if (user.value?.role === 'admin') {
+        sections.push({ items: [{ label: 'Settings', href: '/admin/settings', icon: Settings }] });
+    }
+
+    return sections;
+});
+
+function isActive(href: string): boolean {
+    const url = page.url.split('?')[0];
+
+    return href === '/admin' || href === '/master' ? url === href : url.startsWith(href);
+}
+
+function logout() {
+    router.post('/logout');
+}
+
+function stopLoginAs() {
+    router.post('/stop-login-as');
+}
+
+router.on('navigate', () => (menuOpen.value = false));
+</script>
+
+<template>
+    <div class="min-h-screen md:flex">
+        <!-- Sidebar (computer) / slide-in menu (phone) -->
+        <div v-if="menuOpen" class="fixed inset-0 z-30 bg-ink/30 md:hidden" @click="menuOpen = false" />
+        <aside
+            class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r bg-white transition-transform md:sticky md:top-0 md:h-screen md:translate-x-0"
+            :class="menuOpen ? 'translate-x-0' : '-translate-x-full'"
+        >
+            <div class="flex h-16 items-center justify-between px-5">
+                <Logo />
+                <button class="btn-ghost p-2 md:hidden" aria-label="Close menu" @click="menuOpen = false"><X class="size-5" /></button>
+            </div>
+
+            <div class="mx-4 mb-2 rounded-2xl bg-wash/70 px-4 py-3">
+                <p class="text-xs text-muted">{{ user?.role === 'master' ? 'Master Admin' : 'Call center' }}</p>
+                <p class="truncate font-medium text-ink">{{ page.props.company }}</p>
+            </div>
+
+            <nav class="flex-1 space-y-5 overflow-y-auto px-3 py-3">
+                <div v-for="(section, i) in sections" :key="i">
+                    <p v-if="section.title" class="mb-1 px-3 text-[11px] font-medium tracking-wider text-muted/80 uppercase">{{ section.title }}</p>
+                    <Link
+                        v-for="item in section.items"
+                        :key="item.href"
+                        :href="item.href"
+                        class="mb-0.5 flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] transition"
+                        :class="isActive(item.href) ? 'bg-brand-soft font-medium text-brand' : 'text-body hover:bg-gray-50 hover:text-ink'"
+                    >
+                        <component :is="item.icon" class="size-[18px]" />
+                        {{ item.label }}
+                    </Link>
+                </div>
+            </nav>
+
+            <div class="border-t p-3">
+                <div class="flex items-center gap-3 rounded-xl px-3 py-2">
+                    <span class="grid size-9 place-items-center rounded-full bg-brand text-sm font-medium text-white">
+                        {{ user?.name?.charAt(0) }}
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-medium text-ink">{{ user?.name }}</p>
+                        <p class="truncate text-xs text-muted">{{ user?.email }}</p>
+                    </div>
+                    <button class="btn-ghost p-2" title="Log out" aria-label="Log out" @click="logout"><LogOut class="size-4" /></button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Page -->
+        <div class="wash min-w-0 flex-1">
+            <div v-if="page.props.auth.loginAs" class="flex items-center justify-center gap-3 bg-ink px-4 py-2 text-sm text-white">
+                <ShieldCheck class="size-4 text-brand" />
+                You are inside {{ page.props.company }} as Master Admin (support). Everything is logged.
+                <button class="rounded-full bg-white/15 px-3 py-0.5 hover:bg-white/25" @click="stopLoginAs">Back to Master</button>
+            </div>
+
+            <header class="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-white/80 px-4 backdrop-blur md:hidden">
+                <button class="btn-ghost p-2" aria-label="Open menu" @click="menuOpen = true"><Menu class="size-5" /></button>
+                <Logo />
+            </header>
+
+            <main class="mx-auto max-w-7xl px-4 py-6 md:px-8 md:py-8">
+                <slot />
+            </main>
+        </div>
+
+        <FlashMessages />
+    </div>
+</template>

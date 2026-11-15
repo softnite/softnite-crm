@@ -1,0 +1,125 @@
+<script setup lang="ts">
+/** Operator + webhook URLs, office hours, Facebook lead forms, DND list and holidays. */
+import { Head, router, useForm } from '@inertiajs/vue3';
+import { CalendarDays, Copy, Megaphone, PhoneCall, ShieldBan, Timer, Trash2 } from '@lucide/vue';
+import { ref } from 'vue';
+import Field from '@/components/Field.vue';
+import PageHeader from '@/components/PageHeader.vue';
+import { date, number } from '@/lib/format';
+
+const props = defineProps<{
+    settings: { operator: string; work_start: string; work_end: string; lunch_minutes: number; facebook_verify_token: string | null; facebook_campaign_id: number | null; facebook_token_saved: boolean };
+    operators: string[];
+    canDialOut: boolean;
+    webhooks: Record<string, string>;
+    facebookWebhook: string;
+    campaigns: { id: number; name: string }[];
+    dndCount: number;
+    holidays: { id: number; date: string; name: string }[];
+}>();
+
+const form = useForm({ ...props.settings, facebook_page_token: '' });
+const dnd = useForm({ numbers: '' });
+const holiday = useForm({ date: '', name: '' });
+const copied = ref('');
+
+async function copy(text: string) {
+    await navigator.clipboard.writeText(text);
+    copied.value = text;
+    setTimeout(() => (copied.value = ''), 1500);
+}
+
+const eventLabels: Record<string, string> = { dial: 'Dial call (agent ringing)', attended: 'Attended call', post: 'Post call (every call + recording)', missed: 'Missed call' };
+</script>
+
+<template>
+    <Head title="Settings" />
+    <PageHeader title="Settings" subtitle="Connect your operator and lead sources." />
+
+    <div class="grid gap-6 lg:grid-cols-2">
+        <!-- Operator -->
+        <div class="card p-6 lg:col-span-2">
+            <div class="mb-4 flex items-center gap-3">
+                <span class="grid size-10 place-items-center rounded-xl bg-brand-soft text-brand"><PhoneCall class="size-5" /></span>
+                <div>
+                    <h2 class="text-lg">Operator webhooks</h2>
+                    <p class="text-sm text-muted">Give these 4 URLs to your operator (Vodafone Idea). They can call them by GET or POST.</p>
+                </div>
+            </div>
+            <div class="space-y-2">
+                <div v-for="(url, event) in webhooks" :key="event" class="flex flex-col gap-1 rounded-xl border bg-gray-50/60 p-3 md:flex-row md:items-center md:gap-3">
+                    <span class="w-64 shrink-0 text-sm font-medium text-ink">{{ eventLabels[event] }}</span>
+                    <code class="flex-1 truncate text-xs text-body">{{ url }}</code>
+                    <button class="btn-ghost btn-sm shrink-0" @click="copy(url)"><Copy class="size-4" /> {{ copied === url ? 'Copied' : 'Copy' }}</button>
+                </div>
+            </div>
+            <p class="mt-3 text-xs text-muted">
+                The long code in the URL is secret — it tells us it is your account. Ask the operator for their server IPs and put them in VI_ALLOWED_IPS on the server.
+                <span v-if="!canDialOut" class="mt-1 block text-warn">"Call Now" from the agent app is off until the operator gives the click-to-call API.</span>
+            </p>
+        </div>
+
+        <!-- Office hours + Facebook -->
+        <form class="card space-y-4 p-6" @submit.prevent="form.put('/admin/settings', { preserveScroll: true })">
+            <div class="flex items-center gap-3">
+                <span class="grid size-10 place-items-center rounded-xl bg-info-soft text-info"><Timer class="size-5" /></span>
+                <div><h2 class="text-lg">Office hours</h2><p class="text-sm text-muted">Used for productivity and idle time.</p></div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+                <Field label="Start" :error="form.errors.work_start"><input v-model="form.work_start" type="time" class="input" /></Field>
+                <Field label="End" :error="form.errors.work_end"><input v-model="form.work_end" type="time" class="input" /></Field>
+                <Field label="Lunch (min)"><input v-model.number="form.lunch_minutes" type="number" min="0" class="input" /></Field>
+            </div>
+            <Field label="Operator">
+                <select v-model="form.operator" class="input"><option v-for="o in operators" :key="o" :value="o">{{ o === 'vi' ? 'Vodafone Idea' : o }}</option></select>
+            </Field>
+
+            <div class="flex items-center gap-3 border-t pt-4">
+                <span class="grid size-10 place-items-center rounded-xl bg-info-soft text-info"><Megaphone class="size-5" /></span>
+                <div><h2 class="text-lg">Facebook lead forms</h2><p class="text-sm text-muted">New form leads come in and go to agents automatically.</p></div>
+            </div>
+            <div class="rounded-xl border bg-gray-50/60 p-3 text-xs">
+                <p class="mb-1 font-medium text-ink">Callback URL for your Facebook app</p>
+                <div class="flex items-center gap-2"><code class="flex-1 truncate">{{ facebookWebhook }}</code><button type="button" class="btn-ghost btn-sm" @click="copy(facebookWebhook)"><Copy class="size-4" /></button></div>
+            </div>
+            <Field label="Verify token" hint="Type the same text in Facebook. Empty = we make one."><input v-model="form.facebook_verify_token" class="input" /></Field>
+            <Field :label="settings.facebook_token_saved ? 'Page access token (saved — paste only to change)' : 'Page access token'"><input v-model="form.facebook_page_token" type="password" class="input" autocomplete="off" /></Field>
+            <Field label="Put Facebook leads in campaign">
+                <select v-model="form.facebook_campaign_id" class="input"><option :value="null">None</option><option v-for="c in campaigns" :key="c.id" :value="c.id">{{ c.name }}</option></select>
+            </Field>
+            <button class="btn-primary w-full" :disabled="form.processing">Save settings</button>
+        </form>
+
+        <div class="space-y-6">
+            <!-- DND -->
+            <form class="card space-y-3 p-6" @submit.prevent="dnd.post('/admin/settings/dnd', { preserveScroll: true, onSuccess: () => dnd.reset() })">
+                <div class="flex items-center gap-3">
+                    <span class="grid size-10 place-items-center rounded-xl bg-brand-soft text-brand"><ShieldBan class="size-5" /></span>
+                    <div><h2 class="text-lg">Do-not-call list</h2><p class="text-sm text-muted">{{ number(dndCount) }} numbers. These are never given to agents.</p></div>
+                </div>
+                <textarea v-model="dnd.numbers" class="input" rows="4" placeholder="Paste numbers, one per line or comma separated" />
+                <button class="btn-light w-full" :disabled="!dnd.numbers || dnd.processing">Add to list</button>
+            </form>
+
+            <!-- Holidays -->
+            <div class="card space-y-3 p-6">
+                <div class="flex items-center gap-3">
+                    <span class="grid size-10 place-items-center rounded-xl bg-warn-soft text-warn"><CalendarDays class="size-5" /></span>
+                    <div><h2 class="text-lg">Holidays</h2><p class="text-sm text-muted">No attendance expected on these days.</p></div>
+                </div>
+                <form class="flex gap-2" @submit.prevent="holiday.post('/admin/settings/holidays', { preserveScroll: true, onSuccess: () => holiday.reset() })">
+                    <input v-model="holiday.date" type="date" class="input" required />
+                    <input v-model="holiday.name" class="input" placeholder="Diwali" required />
+                    <button class="btn-light shrink-0">Add</button>
+                </form>
+                <p v-if="holiday.errors.date" class="text-xs text-brand">{{ holiday.errors.date }}</p>
+                <ul class="divide-y text-sm">
+                    <li v-for="h in holidays" :key="h.id" class="flex items-center justify-between py-2">
+                        <span><b class="font-medium text-ink">{{ h.name }}</b> · {{ date(h.date) }}</span>
+                        <button class="btn-ghost p-1.5" aria-label="Remove" @click="router.delete(`/admin/settings/holidays/${h.id}`, { preserveScroll: true })"><Trash2 class="size-4" /></button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</template>

@@ -8,6 +8,7 @@ namespace App\Support;
  *   Phone::clean('+91 98765-43210')  → '9876543210'
  *   Phone::isValid('9876543210')     → true   (10 digits, starts with 6, 7, 8 or 9)
  *   Phone::mask('9876543210')        → '98XXXXX210'
+ *
  *   Phone::maskEmail('ravi@gmail.com') → 'ra**@gmail.com'
  */
 class Phone

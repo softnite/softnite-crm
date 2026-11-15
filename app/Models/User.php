@@ -22,14 +22,14 @@ use Illuminate\Support\Carbon;
  * @property ?string $email
  * @property ?string $agent_code
  * @property string $role
- * @property string $agent_kind      human | ai
+ * @property string $agent_kind human | ai
  * @property ?array $languages
  * @property ?string $phone_1
  * @property ?string $phone_2
  * @property bool $takes_incoming
  * @property bool $takes_outgoing
  * @property string $locale
- * @property string $status          available | break | offline
+ * @property string $status available | break | offline
  * @property ?Carbon $status_changed_at
  * @property ?Carbon $last_seen_at
  * @property bool $is_active

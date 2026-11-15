@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Agent;
 use App\Http\Controllers\Controller;
 use App\Models\CallLog;
 use App\Models\Lead;
+use App\Models\VirtualNumber;
 use App\Telephony\OperatorRegistry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -73,7 +74,7 @@ class LeadController extends Controller
             return back()->with('error', __('Calling from the app is not switched on yet.'));
         }
 
-        $operator->dialOut($request->user()->phone_1, $lead->phone, (string) \App\Models\VirtualNumber::where('is_active', true)->value('number'));
+        $operator->dialOut($request->user()->phone_1, $lead->phone, (string) VirtualNumber::where('is_active', true)->value('number'));
         $lead->log('call', note: 'Call Now pressed');
 
         return back()->with('success', __('Your phone will ring now.'));

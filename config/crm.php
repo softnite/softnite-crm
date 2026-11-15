@@ -1,5 +1,7 @@
 <?php
 
+use App\Telephony\Operators\VodafoneIdea;
+
 /*
  * Softnite CRM — business rules in one place, so a developer can change them without hunting through code.
  */
@@ -75,7 +77,7 @@ return [
 
     /* Operators that send us call webhooks. Each one is a class in app/Telephony/Operators. */
     'operators' => [
-        'vi' => App\Telephony\Operators\VodafoneIdea::class,
+        'vi' => VodafoneIdea::class,
     ],
 
     /* Sender IPs allowed to call the operator webhooks (empty = allow all, only for local testing). */

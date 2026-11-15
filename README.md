@@ -1,0 +1,59 @@
+# Softnite CRM — Call Center + CRM
+
+A separate product from Softnite ERP. Will run at **crm.softnite.in** (for now: local only).
+Same stack as the ERP: Laravel 13 · PHP 8.3 · MySQL · Inertia + Vue 3 + TypeScript · Tailwind 4 · stancl/tenancy.
+
+## Who uses it
+
+| Role | Where | What |
+|---|---|---|
+| **Master Admin** (Softnite) | `/master` | Adds Admins (customer companies), packages, sees usage. Never sees leads or recordings. "Login as" for support is logged and can be switched off (`CRM_MASTER_LOGIN_AS`). |
+| **Admin** / sub-admin | `/admin` | Agents, groups, virtual numbers, campaigns + scripts per language, leads, calls, recordings, quality scoring, reports, settings. |
+| **Agent** (human or AI) | `/agent` (phone app / PWA) | Available / Break, my leads, script in my language, outcome, call-back reminders, incoming-call pop-up. Numbers are always masked (98XXXXX210). |
+
+Each **Admin has its own MySQL database** `crm_t_{code}`; the central database `softnite_crm` only holds
+Admins, packages and the login directory. Everybody logs in on the same `/login` page with email or agent ID.
+
+## Run it on your computer (Laragon)
+
+```bash
+composer install
+npm install
+copy .env.example .env      # then set DB_* and the SEED_* passwords
+php artisan key:generate
+php artisan migrate --seed  # creates Master Admin, 3 packages, Admin "softnite" + its database
+npm run build
+php artisan serve --port=8100
+```
+
+Logins after seeding: `SEED_MASTER_EMAIL` (Master Admin) and `SEED_ADMIN_EMAIL` (Softnite Admin) with the passwords
+from `.env`. Change them after the first login.
+
+After changing tenant migrations: `php artisan tenants:migrate` (all Admin databases).
+
+## Where things are
+
+| Folder | What is inside |
+|---|---|
+| `app/Models` | Database tables. `Central/` = central database (Tenant = Admin, Package, LoginDirectory). |
+| `app/Services` | The business rules — one small class per job. See `app/Services/README.md`. |
+| `app/Telephony` | Operators (Vodafone Idea today). See `app/Telephony/README.md`. |
+| `app/Http/Controllers` | One folder per role: `Master`, `Admin`, `Agent`, plus `Webhooks`. Controllers stay thin. |
+| `config/crm.php` | Languages, outcomes, quality points, office hours, operators — change rules here. |
+| `database/migrations` | Central tables. `database/migrations/tenant` = tables inside every Admin database. |
+| `lang/*.json` | App text in 11 Indian languages (English text is the key). |
+| `resources/js/pages` | Screens: `master/`, `admin/`, `agent/`, `auth/`. |
+| `resources/js/components` | Small shared pieces (Modal, StatCard, PageHeader …). |
+| `resources/css/app.css` | The Softnite look: white + red `#F23E31`, Rubik font, cards, pills, buttons. |
+
+## Operator (Vodafone Idea) webhooks
+
+Admin → Settings shows 4 URLs to give VI: `/hooks/vi/{secret}/dial | attended | post | missed`.
+GET or POST, query / form / JSON / XML all work. Set `VI_ALLOWED_IPS` on the server.
+**Outgoing "Call Now" is waiting for VI's click-to-call API** — the button is shown disabled until then.
+
+## Tests
+
+```bash
+php artisan test
+```

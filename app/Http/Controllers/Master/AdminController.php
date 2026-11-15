@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Controller;
-use App\Models\Central\LoginDirectory;
 use App\Models\Central\MasterAuditLog;
 use App\Models\Central\Package;
 use App\Models\Central\Tenant;

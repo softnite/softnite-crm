@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Imports\PlainRows;
 use App\Models\Group;
 use App\Models\VirtualNumber;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -62,7 +62,7 @@ class NumberController extends Controller
     {
         $request->validate(['file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:5120']]);
 
-        $rows = Excel::toArray(new \stdClass, $request->file('file'))[0] ?? [];
+        $rows = Excel::toArray(new PlainRows, $request->file('file'))[0] ?? [];
         $headings = array_map(fn ($h) => Str::snake(trim((string) $h)), array_shift($rows) ?? []);
         $groups = Group::pluck('id', 'name')->mapWithKeys(fn ($id, $name) => [mb_strtolower($name) => $id]);
         $added = 0;
