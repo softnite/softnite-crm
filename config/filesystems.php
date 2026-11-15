@@ -47,6 +47,23 @@ return [
             'report' => false,
         ],
 
+        /*
+         * Cloudflare R2 (S3-compatible) — video call recordings are moved here when the call ends.
+         * R2 dashboard → R2 → Manage API tokens gives the key + secret; the endpoint is
+         * https://<account id>.r2.cloudflarestorage.com. Leave R2_BUCKET empty to keep recordings on this server.
+         */
+        'r2' => [
+            'driver' => 's3',
+            'key' => env('R2_ACCESS_KEY_ID'),
+            'secret' => env('R2_SECRET_ACCESS_KEY'),
+            'region' => 'auto',
+            'bucket' => env('R2_BUCKET'),
+            'endpoint' => env('R2_ENDPOINT'),
+            'use_path_style_endpoint' => true,
+            'throw' => true,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

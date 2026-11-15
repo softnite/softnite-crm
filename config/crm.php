@@ -97,10 +97,12 @@ return [
     /*
      * Video calls (Phase 4) go straight from browser to browser. STUN helps the browsers find each other;
      * on the live server also set a TURN server (e.g. coturn) for offices behind strict firewalls.
-     * The manager's browser records the call; recordings are deleted after keep_days (php artisan video:clean).
+     * The manager's browser records the call in 5-second pieces on this server; when the call ends the file is moved
+     * to Cloudflare R2 (disk "r2", config/filesystems.php) and deleted after keep_days (php artisan video:clean).
      */
     'video' => [
-        'keep_days' => (int) env('CRM_VIDEO_KEEP_DAYS', 90),
+        'keep_days' => (int) env('CRM_VIDEO_KEEP_DAYS', 15),
+        'disk' => env('R2_BUCKET') ? 'r2' : 'local', // where finished recordings live
         'max_recording_mb' => (int) env('CRM_VIDEO_MAX_MB', 500),
         'ice_servers' => array_values(array_filter([
             ['urls' => env('CRM_STUN_URL', 'stun:stun.l.google.com:19302')],

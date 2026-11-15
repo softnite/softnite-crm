@@ -7,6 +7,7 @@
  * On a phone only one side shows at a time. The camera button starts a video call (lib/videoCall.ts).
  */
 import { ArrowLeft, Send, Video } from '@lucide/vue';
+import { usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { dateTime } from '@/lib/format';
 import { useT } from '@/lib/i18n';
@@ -17,6 +18,7 @@ type ChatMessage = { id: number; mine: boolean; body: string; at: string; read: 
 
 const props = defineProps<{ base: string; contacts: ChatContact[]; openWith: number | null }>();
 const { t } = useT();
+const videoEnabled = computed(() => Boolean(usePage().props.videoEnabled)); // paid add-on, switched on by Softnite
 
 const people = ref<ChatContact[]>(props.contacts);
 const activeId = ref<number | null>(props.openWith);
@@ -140,7 +142,7 @@ onBeforeUnmount(() => clearInterval(poll));
                         <p class="font-medium text-ink">{{ active.name }}</p>
                         <p class="text-xs text-muted">{{ roleLabel(active) }}</p>
                     </div>
-                    <button class="btn-light btn-sm" :title="t('Video call')" @click="startCall(active.id, active.name)"><Video class="size-4" /> {{ t('Video call') }}</button>
+                    <button v-if="videoEnabled" class="btn-light btn-sm" :title="t('Video call')" @click="startCall(active.id, active.name)"><Video class="size-4" /> {{ t('Video call') }}</button>
                 </header>
                 <div ref="list" class="flex-1 space-y-2 overflow-y-auto bg-gray-50/60 p-4">
                     <div v-for="m in messages" :key="m.id" class="flex" :class="m.mine ? 'justify-end' : 'justify-start'">

@@ -31,6 +31,9 @@ Route::middleware(['auth', 'role:master'])->prefix('master')->name('master.')->g
     Route::post('admins', [Master\AdminController::class, 'store']);
     Route::put('admins/{tenant}', [Master\AdminController::class, 'update']);
     Route::post('admins/{tenant}/login-as', [Master\AdminController::class, 'loginAs']);
+    Route::get('admins/{tenant}/wallet', [Master\WalletController::class, 'show'])->name('wallet');
+    Route::post('admins/{tenant}/wallet', [Master\WalletController::class, 'addMoney']);
+    Route::put('admins/{tenant}/video', [Master\WalletController::class, 'videoSettings']);
     Route::get('packages', [Master\PackageController::class, 'index'])->name('packages');
     Route::post('packages', [Master\PackageController::class, 'store']);
     Route::put('packages/{package}', [Master\PackageController::class, 'update']);
@@ -89,6 +92,7 @@ Route::middleware(['auth', 'role:manager'])->prefix('admin')->name('admin.')->gr
     Route::get('reports/attendance', [Admin\ReportController::class, 'attendance'])->name('reports.attendance');
 
     Route::middleware('role:admin')->group(function () {
+        Route::get('wallet', [Admin\WalletController::class, 'index'])->name('wallet');
         Route::get('settings', [Admin\SettingsController::class, 'index'])->name('settings');
         Route::put('settings', [Admin\SettingsController::class, 'update']);
         Route::post('settings/dnd', [Admin\SettingsController::class, 'addDnd']);

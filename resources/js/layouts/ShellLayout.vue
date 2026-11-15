@@ -92,6 +92,7 @@ const sections = computed<Section[]>(() => {
                 { label: 'Payroll', href: '/admin/payroll', icon: Wallet },
                 { label: 'Invoices', href: '/admin/invoices', icon: Receipt },
                 { label: 'Website', href: '/admin/website', icon: Globe },
+                { label: 'Wallet', href: '/admin/wallet', icon: Wallet },
             ],
         });
         sections.push({ items: [{ label: 'Settings', href: '/admin/settings', icon: Settings }] });

@@ -57,8 +57,10 @@ If an operator needs signed requests, write that in its own class in `app/Teleph
 ## Video calls
 
 Chat → **Video call**. Browser to browser (WebRTC, `resources/js/lib/videoCall.ts`); the server only passes the
-connection notes and stores the manager's recording in 5-second pieces (`VideoCallController`). Recordings are deleted
-after 90 days (`php artisan video:clean`, nightly). On the live server add a TURN server (`CRM_TURN_URL`,
+connection notes and stores the manager's recording in 5-second pieces (`VideoCallController`). When the call ends the
+file moves to **Cloudflare R2** and is deleted after **15 days** (`php artisan video:clean`, every 5 minutes,
+`app/Services/Video/RecordingStore.php`). Set `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_ENDPOINT` in .env;
+without them recordings stay on the server. On the live server add a TURN server (`CRM_TURN_URL`,
 `CRM_TURN_USER`, `CRM_TURN_PASSWORD`) so calls also work behind strict office firewalls. The site must be on https
 for the camera to work.
 

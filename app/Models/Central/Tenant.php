@@ -3,6 +3,7 @@
 namespace App\Models\Central;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Stancl\Tenancy\Contracts\TenantWithDatabase;
 use Stancl\Tenancy\Database\Concerns\HasDatabase;
@@ -21,6 +22,9 @@ use Stancl\Tenancy\Database\Models\Tenant as BaseTenant;
  * @property ?Carbon $expiry_date
  * @property string $status active | suspended
  * @property string $webhook_token secret used in the operator / Facebook webhook URLs
+ * @property string $wallet_balance prepaid money left (change it only through App\Services\Billing\Wallet)
+ * @property bool $video_enabled video calls switched on by the Master Admin
+ * @property string $video_rate_per_minute ₹ per started minute of a video call
  */
 class Tenant extends BaseTenant implements TenantWithDatabase
 {
@@ -41,18 +45,24 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     {
         return [
             'id', 'company_name', 'contact_person', 'mobile', 'email', 'package_id',
-            'expiry_date', 'status', 'webhook_token', 'created_at', 'updated_at',
+            'expiry_date', 'status', 'webhook_token', 'wallet_balance', 'video_enabled', 'video_rate_per_minute',
+            'created_at', 'updated_at',
         ];
     }
 
     protected function casts(): array
     {
-        return ['expiry_date' => 'date'];
+        return ['expiry_date' => 'date', 'wallet_balance' => 'decimal:2', 'video_enabled' => 'boolean', 'video_rate_per_minute' => 'decimal:2'];
     }
 
     public function package(): BelongsTo
     {
         return $this->belongsTo(Package::class);
+    }
+
+    public function walletTransactions(): HasMany
+    {
+        return $this->hasMany(WalletTransaction::class);
     }
 
     public function isUsable(): bool

@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\VideoCall;
+use App\Services\Billing\VideoCallBilling;
+use App\Services\Video\RecordingStore;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -15,7 +18,10 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  * Video calls (browser to browser, WebRTC). The server only:
  *   1. passes the caller's "offer" to the other person and their "answer" back (the browsers then talk directly),
  *   2. tells each side when the call is answered or ended (the screens ask every 1–4 seconds),
- *   3. stores the recording that the manager's browser uploads in small pieces while the call runs.
+ *   3. stores the recording that the manager's browser uploads in small pieces while the call runs;
+ *      after the call it is moved to Cloudflare R2 and kept for 15 days (Services/Video/RecordingStore, video:clean).
+ * Paid service: the Master Admin switches it on per Admin and sets ₹ per minute; minutes are taken from the
+ * Admin's wallet when the call ends, and a call stops when the balance is used up (Services/Billing/VideoCallBilling).
  * Same rule as chat: one side must be a manager (Admin / sub-admin); no partners, no AI agents.
  */
 class VideoCallController extends Controller
@@ -26,10 +32,13 @@ class VideoCallController extends Controller
         return response()->json(['iceServers' => config('crm.video.ice_servers')]);
     }
 
-    public function start(Request $request, User $user): JsonResponse
+    public function start(Request $request, User $user, VideoCallBilling $billing): JsonResponse
     {
         $me = $request->user();
         abort_unless($this->canCall($me, $user), 403);
+        if ($reason = $billing->cannotStartReason()) {
+            return response()->json(['message' => __($reason)], 402);
+        }
         $data = $request->validate(['offer' => ['required', 'string', 'max:20000']]);
 
         // Only one live call per person: close anything old that is still open.
@@ -75,13 +84,15 @@ class VideoCallController extends Controller
     }
 
     /** The caller asks this until the call is answered; both sides ask it during the call to see if it ended. */
-    public function status(Request $request, VideoCall $call): JsonResponse
+    public function status(Request $request, VideoCall $call, VideoCallBilling $billing): JsonResponse
     {
         abort_unless($call->involves($request->user()), 403);
         $call->expireIfUnanswered();
+        $billing->stopIfNoBalance($call);
 
         return response()->json([
             'status' => $call->status,
+            'reason' => $call->end_reason,
             'answer' => $call->caller_id === $request->user()->id ? $call->answer : null,
         ]);
     }
@@ -114,7 +125,7 @@ class VideoCallController extends Controller
             return response()->json(['expected' => $call->recording_chunks], 409);
         }
         $limit = config('crm.video.max_recording_mb') * 1024 * 1024;
-        if ($call->recording_bytes > $limit) {
+        if ($call->recording_bytes > $limit || $call->recording_disk !== 'local') {
             return response()->json(['full' => true], 413);
         }
 
@@ -136,7 +147,7 @@ class VideoCallController extends Controller
     }
 
     /** Managers: list of video calls with their recordings. */
-    public function index(): Response
+    public function index(RecordingStore $store, VideoCallBilling $billing): Response
     {
         $calls = VideoCall::with(['caller:id,name', 'callee:id,name'])->latest('id')->paginate(30);
 
@@ -148,17 +159,25 @@ class VideoCallController extends Controller
                 'status' => $c->status,
                 'at' => $c->created_at?->toIso8601String(),
                 'seconds' => $c->seconds(),
-                'has_recording' => $c->recording_path && Storage::disk('local')->exists($c->recording_path),
+                'has_recording' => $store->exists($c),
                 'size_mb' => round($c->recording_bytes / 1048576, 1),
+                'minutes' => $c->charged_minutes,
+                'amount' => (float) $c->charged_amount,
             ]),
             'keepDays' => config('crm.video.keep_days'),
+            'rate' => $billing->rate(),
+            'balance' => (float) $billing->tenant()->wallet_balance,
+            'enabled' => $billing->isEnabled(),
         ]);
     }
 
     /** Play a recording (managers only, routes are in the manager group). */
-    public function recording(VideoCall $call): BinaryFileResponse
+    public function recording(VideoCall $call, RecordingStore $store): BinaryFileResponse|RedirectResponse
     {
-        abort_unless($call->recording_path && Storage::disk('local')->exists($call->recording_path), 404);
+        abort_unless($store->exists($call), 404);
+        if ($link = $store->cloudLink($call)) {
+            return redirect()->away($link); // short-lived signed R2 link
+        }
 
         return response()->file(Storage::disk('local')->path($call->recording_path), ['Content-Type' => 'video/webm']);
     }

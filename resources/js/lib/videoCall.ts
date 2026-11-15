@@ -46,7 +46,9 @@ async function api<T>(url: string, body?: object | FormData): Promise<T> {
         body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
     });
     if (!res.ok) {
-        throw new Error(String(res.status));
+        // 402 = video calls off or wallet empty: the server sends the reason to show.
+        const reason = res.status === 402 ? ((await res.json().catch(() => ({}))) as { message?: string }).message : undefined;
+        throw new Error(reason ?? String(res.status));
     }
 
     return (await res.json()) as T;
@@ -110,8 +112,10 @@ export async function startCall(userId: number, name: string): Promise<void> {
         const started = await api<{ id: number; record: boolean }>(`/video/start/${userId}`, { offer: pc.localDescription?.sdp });
         video.callId = started.id;
         watch(started.record, true);
-    } catch {
-        await hangUp('Could not start the call. Allow the camera and microphone and try again.');
+    } catch (e) {
+        // A plain Error with words comes from our server (video off / wallet low); camera problems are DOMExceptions.
+        const reason = e instanceof Error && e.name === 'Error' && !/^\d+$/.test(e.message) ? e.message : null;
+        await hangUp(reason ?? 'Could not start the call. Allow the camera and microphone and try again.');
     }
 }
 
@@ -152,7 +156,7 @@ function watch(record: boolean, isCaller: boolean) {
             return;
         }
         try {
-            const s = await api<{ status: string; answer: string | null }>(`/video/${video.callId}`);
+            const s = await api<{ status: string; reason: string | null; answer: string | null }>(`/video/${video.callId}`);
             if (!answered && s.status === 'active' && s.answer && pc) {
                 answered = true;
                 video.phase = 'connecting';
@@ -163,7 +167,7 @@ function watch(record: boolean, isCaller: boolean) {
             }
             const why: Record<string, string> = { declined: 'The call was declined.', missed: 'No answer.', ended: 'The call has ended.' };
             if (why[s.status]) {
-                await hangUp(why[s.status], false);
+                await hangUp(s.reason === 'wallet' ? 'The call stopped: the wallet balance is used up.' : why[s.status], false);
             }
         } catch {
             // a short network problem — try again on the next tick

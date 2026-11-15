@@ -1,18 +1,18 @@
 <script setup lang="ts">
 /** Master Admin: add and edit Admins (customer companies). Each new Admin gets its own database. */
-import { Head, router, useForm } from '@inertiajs/vue3';
-import { Building2, LogIn, Pencil, Plus } from '@lucide/vue';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Building2, LogIn, Pencil, Plus, Wallet } from '@lucide/vue';
 import { ref } from 'vue';
 import EmptyState from '@/components/EmptyState.vue';
 import Field from '@/components/Field.vue';
 import Modal from '@/components/Modal.vue';
 import PageHeader from '@/components/PageHeader.vue';
-import { date, statusPill } from '@/lib/format';
+import { date, number, statusPill } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 
 const { t } = useT();
 
-type Admin = { id: string; company_name: string; contact_person: string; mobile: string; email: string; package_id: number | null; package: string | null; expiry_date: string | null; status: string };
+type Admin = { id: string; company_name: string; contact_person: string; mobile: string; email: string; package_id: number | null; package: string | null; expiry_date: string | null; status: string; balance: number; video_enabled: boolean; video_rate: number };
 
 defineProps<{ admins: Admin[]; packages: { id: number; name: string }[]; canLoginAs: boolean }>();
 
@@ -57,7 +57,7 @@ function loginAs(a: Admin) {
         <EmptyState v-if="!admins.length" :title="t('No Admins yet')" :icon="Building2" />
         <div v-else class="overflow-x-auto">
             <table class="table">
-                <thead><tr><th>{{ t('Company') }}</th><th>{{ t('Contact') }}</th><th>{{ t('Package') }}</th><th>{{ t('Valid till') }}</th><th>{{ t('Status') }}</th><th></th></tr></thead>
+                <thead><tr><th>{{ t('Company') }}</th><th>{{ t('Contact') }}</th><th>{{ t('Package') }}</th><th>{{ t('Valid till') }}</th><th>{{ t('Status') }}</th><th class="text-right">{{ t('Wallet') }}</th><th>{{ t('Video calls') }}</th><th></th></tr></thead>
                 <tbody>
                     <tr v-for="a in admins" :key="a.id">
                         <td><p class="font-medium text-ink">{{ a.company_name }}</p><p class="text-xs text-muted">code: {{ a.id }}</p></td>
@@ -65,7 +65,10 @@ function loginAs(a: Admin) {
                         <td>{{ a.package ?? '—' }}</td>
                         <td>{{ date(a.expiry_date) }}</td>
                         <td><span :class="statusPill(a.status)">{{ a.status }}</span></td>
+                        <td class="text-right font-medium tabular-nums" :class="a.balance < 0 ? 'text-brand' : 'text-ink'">₹{{ number(a.balance) }}</td>
+                        <td><span v-if="a.video_enabled" class="pill-green">₹{{ a.video_rate }}/{{ t('min') }}</span><span v-else class="pill-grey">{{ t('Off') }}</span></td>
                         <td class="text-right whitespace-nowrap">
+                            <Link :href="`/master/admins/${a.id}/wallet`" class="btn-ghost btn-sm"><Wallet class="size-4" /> {{ t('Wallet') }}</Link>
                             <button class="btn-ghost btn-sm" @click="edit(a)"><Pencil class="size-4" /> {{ t('Edit') }}</button>
                             <button v-if="canLoginAs" class="btn-ghost btn-sm" :title="t('Open this account for support (logged)')" @click="loginAs(a)"><LogIn class="size-4" /> {{ t('Login as') }}</button>
                         </td>

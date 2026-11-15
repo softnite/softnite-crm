@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Billing\VideoCallBilling;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -18,13 +19,23 @@ class VideoCall extends Model
     /** A call nobody picks up for this many seconds counts as missed. */
     public const RING_SECONDS = 45;
 
-    protected $fillable = ['caller_id', 'callee_id', 'status', 'offer', 'answer', 'answered_at', 'ended_at', 'recording_path', 'recording_chunks', 'recording_bytes'];
+    protected $fillable = ['caller_id', 'callee_id', 'status', 'offer', 'answer', 'answered_at', 'ended_at', 'recording_path', 'recording_disk', 'recording_chunks', 'recording_bytes', 'end_reason'];
 
     protected $hidden = ['offer', 'answer'];
 
     protected function casts(): array
     {
         return ['answered_at' => 'datetime', 'ended_at' => 'datetime'];
+    }
+
+    /** When a call that was live ends (hang up, wallet empty, browser closed) its minutes are charged to the wallet. */
+    protected static function booted(): void
+    {
+        static::updated(function (VideoCall $call) {
+            if ($call->wasChanged('status') && $call->getOriginal('status') === 'active') {
+                app(VideoCallBilling::class)->charge($call);
+            }
+        });
     }
 
     public function caller(): BelongsTo

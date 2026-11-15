@@ -36,6 +36,8 @@ class HandleInertiaRequests extends Middleware
                 'loginAs' => (bool) $request->session()->get('impersonator_id'),
             ],
             'company' => tenancy()->initialized ? tenant('company_name') : 'Softnite',
+            // Video calls are a paid add-on the Master Admin switches on per Admin.
+            'videoEnabled' => tenancy()->initialized && (bool) tenant('video_enabled'),
             'locale' => $locale,
             'translations' => fn () => $this->translations($locale),
             'languages' => fn () => Languages::options(),
