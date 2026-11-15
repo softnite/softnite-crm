@@ -5,6 +5,9 @@ import { Star } from '@lucide/vue';
 import DateRange from '@/components/DateRange.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import PageHeader from '@/components/PageHeader.vue';
+import { useT } from '@/lib/i18n';
+
+const { t } = useT();
 
 defineProps<{
     rows: { agent: string; scored_calls: number; average: number; points: Record<string, number> }[];
@@ -16,18 +19,18 @@ const tone = (v: number, max: number) => (v / max >= 0.8 ? 'text-ok' : v / max >
 </script>
 
 <template>
-    <Head title="Quality" />
-    <PageHeader title="Agent quality" subtitle="5 points × 20 marks. Score calls from the Calls screen.">
+    <Head :title="t('Quality')" />
+    <PageHeader :title="t('Agent quality')" :subtitle="t('5 points × 20 marks. Score calls from the Calls screen.')">
         <DateRange url="/admin/reports/quality" :from="filters.from" :to="filters.to" />
     </PageHeader>
 
     <div class="card overflow-hidden">
-        <EmptyState v-if="!rows.length" title="No scored calls yet" text="Open Calls, listen to a recording and press Score." :icon="Star">
-            <Link href="/admin/calls" class="btn-primary">Go to calls</Link>
+        <EmptyState v-if="!rows.length" :title="t('No scored calls yet')" :text="t('Open Calls, listen to a recording and press Score.')" :icon="Star">
+            <Link href="/admin/calls" class="btn-primary">{{ t('Go to calls') }}</Link>
         </EmptyState>
         <div v-else class="overflow-x-auto">
             <table class="table">
-                <thead><tr><th>Agent</th><th class="text-right">Scored calls</th><th class="text-right">Average / 100</th><th v-for="(label, key) in points" :key="key" class="text-right">{{ label }}</th></tr></thead>
+                <thead><tr><th>{{ t('Agent') }}</th><th class="text-right">{{ t('Scored calls') }}</th><th class="text-right">{{ t('Average / 100') }}</th><th v-for="(label, key) in points" :key="key" class="text-right">{{ label }}</th></tr></thead>
                 <tbody>
                     <tr v-for="r in rows" :key="r.agent">
                         <td class="font-medium text-ink">{{ r.agent }}</td>

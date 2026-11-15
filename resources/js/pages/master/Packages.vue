@@ -7,6 +7,9 @@ import Field from '@/components/Field.vue';
 import Modal from '@/components/Modal.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { number } from '@/lib/format';
+import { useT } from '@/lib/i18n';
+
+const { t } = useT();
 
 type Pkg = { id: number; name: string; price_per_agent: string; max_agents: number; max_numbers: number; recording_days: number; features: string[] | null; is_active: boolean; tenants_count: number };
 
@@ -41,9 +44,9 @@ function save() {
 </script>
 
 <template>
-    <Head title="Packages" />
-    <PageHeader title="Packages" subtitle="What each Admin pays for and what they get.">
-        <button class="btn-primary" @click="startNew"><Plus class="size-4" /> New package</button>
+    <Head :title="t('Packages')" />
+    <PageHeader :title="t('Packages')" :subtitle="t('What each Admin pays for and what they get.')">
+        <button class="btn-primary" @click="startNew"><Plus class="size-4" /> {{ t('New package') }}</button>
     </PageHeader>
 
     <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -53,13 +56,13 @@ function save() {
                     <span class="pill-red">{{ p.tenants_count }} Admins</span>
                     <h2 class="mt-3 text-xl">{{ p.name }}</h2>
                 </div>
-                <button class="btn-ghost p-2" aria-label="Edit" @click="startEdit(p)"><Pencil class="size-4" /></button>
+                <button class="btn-ghost p-2" :aria-label="t('Edit')" @click="startEdit(p)"><Pencil class="size-4" /></button>
             </div>
-            <p class="mt-3"><span class="text-3xl font-medium text-ink">₹{{ number(Number(p.price_per_agent)) }}</span> <span class="text-sm text-muted">/ agent / month</span></p>
+            <p class="mt-3"><span class="text-3xl font-medium text-ink">₹{{ number(Number(p.price_per_agent)) }}</span> <span class="text-sm text-muted">{{ t('/ agent / month') }}</span></p>
             <ul class="mt-5 space-y-2 text-sm">
-                <li>Up to <b class="font-medium text-ink">{{ p.max_agents }}</b> agents</li>
-                <li><b class="font-medium text-ink">{{ p.max_numbers }}</b> virtual numbers</li>
-                <li>Recordings kept <b class="font-medium text-ink">{{ p.recording_days }}</b> days</li>
+                <li>{{ t('Up to') }} <b class="font-medium text-ink">{{ p.max_agents }}</b> {{ t('agents') }}</li>
+                <li><b class="font-medium text-ink">{{ p.max_numbers }}</b> {{ t('virtual numbers') }}</li>
+                <li>{{ t('Recordings kept') }} <b class="font-medium text-ink">{{ p.recording_days }}</b> {{ t('days') }}</li>
             </ul>
             <ul class="mt-4 space-y-1.5 border-t pt-4 text-sm">
                 <li v-for="(label, key) in features" :key="key" class="flex items-center gap-2" :class="p.features?.includes(key) ? 'text-ink' : 'text-muted/50 line-through'">
@@ -69,25 +72,25 @@ function save() {
         </div>
     </div>
 
-    <Modal :open="open" :title="editingId ? 'Edit package' : 'New package'" @close="open = false">
+    <Modal :open="open" :title="editingId ? t('Edit package') : t('New package')" @close="open = false">
         <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="save">
-            <Field class="sm:col-span-2" label="Name" :error="form.errors.name"><input v-model="form.name" class="input" required /></Field>
-            <Field label="Price per agent / month (₹)" :error="form.errors.price_per_agent"><input v-model.number="form.price_per_agent" type="number" min="0" class="input" required /></Field>
-            <Field label="Max agents" :error="form.errors.max_agents"><input v-model.number="form.max_agents" type="number" min="1" class="input" required /></Field>
-            <Field label="Virtual numbers" :error="form.errors.max_numbers"><input v-model.number="form.max_numbers" type="number" min="1" class="input" required /></Field>
-            <Field label="Keep recordings (days)" :error="form.errors.recording_days"><input v-model.number="form.recording_days" type="number" min="1" class="input" required /></Field>
+            <Field class="sm:col-span-2" :label="t('Name')" :error="form.errors.name"><input v-model="form.name" class="input" required /></Field>
+            <Field :label="t('Price per agent / month (₹)')" :error="form.errors.price_per_agent"><input v-model.number="form.price_per_agent" type="number" min="0" class="input" required /></Field>
+            <Field :label="t('Max agents')" :error="form.errors.max_agents"><input v-model.number="form.max_agents" type="number" min="1" class="input" required /></Field>
+            <Field :label="t('Virtual numbers')" :error="form.errors.max_numbers"><input v-model.number="form.max_numbers" type="number" min="1" class="input" required /></Field>
+            <Field :label="t('Keep recordings (days)')" :error="form.errors.recording_days"><input v-model.number="form.recording_days" type="number" min="1" class="input" required /></Field>
             <div class="sm:col-span-2">
-                <p class="label">Features</p>
+                <p class="label">{{ t('Features') }}</p>
                 <div class="grid gap-2 sm:grid-cols-2">
                     <label v-for="(label, key) in features" :key="key" class="flex items-center gap-2 rounded-xl border px-3 py-2 text-sm">
                         <input v-model="form.features" type="checkbox" :value="key" class="size-4 accent-brand" /> {{ label }}
                     </label>
                 </div>
             </div>
-            <label class="flex items-center gap-2 text-sm sm:col-span-2"><input v-model="form.is_active" type="checkbox" class="size-4 accent-brand" /> Available for new Admins</label>
+            <label class="flex items-center gap-2 text-sm sm:col-span-2"><input v-model="form.is_active" type="checkbox" class="size-4 accent-brand" /> {{ t('Available for new Admins') }}</label>
             <div class="flex justify-end gap-2 sm:col-span-2">
-                <button type="button" class="btn-light" @click="open = false">Cancel</button>
-                <button class="btn-primary" :disabled="form.processing">Save</button>
+                <button type="button" class="btn-light" @click="open = false">{{ t('Cancel') }}</button>
+                <button class="btn-primary" :disabled="form.processing">{{ t('Save') }}</button>
             </div>
         </form>
     </Modal>

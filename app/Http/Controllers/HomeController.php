@@ -14,12 +14,19 @@ class HomeController extends Controller
         return redirect($request->user()?->homeUrl() ?? '/login');
     }
 
-    /** Language picked on the login page (before anyone is logged in). */
+    /**
+     * Change the app language. English is the default; anyone can switch.
+     *   not logged in / Master Admin → remembered in the session
+     *   Admin, sub-admin, agent      → saved on the user (users.locale), so it stays on every device
+     */
     public function language(Request $request): RedirectResponse
     {
         $code = (string) $request->input('locale');
         if (Languages::isValid($code)) {
             $request->session()->put('locale', $code);
+            if (tenancy()->initialized && $request->user()) {
+                $request->user()->update(['locale' => $code]);
+            }
         }
 
         return back();

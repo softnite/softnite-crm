@@ -4,6 +4,9 @@ import { Head, router } from '@inertiajs/vue3';
 import { Bot } from '@lucide/vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { duration } from '@/lib/format';
+import { useT } from '@/lib/i18n';
+
+const { t } = useT();
 
 const props = defineProps<{
     report: {
@@ -21,23 +24,23 @@ const pct = (s: number) => `${Math.min(100, (s * 100) / Math.max(1, props.report
 </script>
 
 <template>
-    <Head title="Productivity" />
-    <PageHeader title="Productivity & idle time" :subtitle="`Office ${report.office.start}–${report.office.end}, working time ${duration(report.office.work_seconds)}`">
+    <Head :title="t('Productivity')" />
+    <PageHeader :title="t('Productivity & idle time')" :subtitle="t('Office :start–:end, working time :time', { start: report.office.start, end: report.office.end, time: duration(report.office.work_seconds) })">
         <input :value="date" type="date" class="input py-2" @change="pick" />
     </PageHeader>
 
     <div class="card overflow-hidden">
         <div class="overflow-x-auto">
             <table class="table">
-                <thead><tr><th>Agent</th><th class="w-[34%]">Day</th><th class="text-right">Available</th><th class="text-right">Talk</th><th class="text-right">Idle</th><th class="text-right">Break</th><th class="text-right">Calls</th><th class="text-right">Used</th></tr></thead>
+                <thead><tr><th>{{ t('Agent') }}</th><th class="w-[34%]">{{ t('Day') }}</th><th class="text-right">{{ t('Available') }}</th><th class="text-right">{{ t('Talk') }}</th><th class="text-right">{{ t('Idle') }}</th><th class="text-right">{{ t('Break') }}</th><th class="text-right">{{ t('Calls') }}</th><th class="text-right">{{ t('Used') }}</th></tr></thead>
                 <tbody>
                     <tr v-for="r in report.rows" :key="r.agent">
                         <td class="font-medium text-ink"><Bot v-if="r.kind === 'ai'" class="mr-1 inline size-4 text-info" />{{ r.agent }}</td>
                         <td>
                             <div class="flex h-2.5 overflow-hidden rounded-full bg-gray-100">
-                                <div class="bg-ok" :style="{ width: pct(r.talk_seconds) }" title="Talk" />
-                                <div class="bg-ok/30" :style="{ width: pct(r.idle_seconds) }" title="Idle" />
-                                <div class="bg-warn" :style="{ width: pct(r.break_seconds) }" title="Break" />
+                                <div class="bg-ok" :style="{ width: pct(r.talk_seconds) }" :title="t('Talk')" />
+                                <div class="bg-ok/30" :style="{ width: pct(r.idle_seconds) }" :title="t('Idle')" />
+                                <div class="bg-warn" :style="{ width: pct(r.break_seconds) }" :title="t('Break')" />
                             </div>
                         </td>
                         <td class="text-right tabular-nums">{{ duration(r.available_seconds) }}</td>
@@ -47,14 +50,14 @@ const pct = (s: number) => `${Math.min(100, (s * 100) / Math.max(1, props.report
                         <td class="text-right tabular-nums">{{ r.calls }}</td>
                         <td class="text-right font-medium tabular-nums">{{ r.used_pct }}%</td>
                     </tr>
-                    <tr v-if="!report.rows.length"><td colspan="8" class="py-10 text-center text-muted">No agents.</td></tr>
+                    <tr v-if="!report.rows.length"><td colspan="8" class="py-10 text-center text-muted">{{ t('No agents.') }}</td></tr>
                 </tbody>
             </table>
         </div>
         <div class="flex flex-wrap gap-4 border-t px-5 py-3 text-xs text-muted">
-            <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-ok" /> Talk</span>
-            <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-ok/30" /> Idle (available, not talking)</span>
-            <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-warn" /> Break</span>
+            <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-ok" /> {{ t('Talk') }}</span>
+            <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-ok/30" /> {{ t('Idle (available, not talking)') }}</span>
+            <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-warn" /> {{ t('Break') }}</span>
         </div>
     </div>
 </template>

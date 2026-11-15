@@ -13,6 +13,9 @@ import Modal from '@/components/Modal.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { relative, statusPill } from '@/lib/format';
 import type { Language } from '@/types';
+import { useT } from '@/lib/i18n';
+
+const { t } = useT();
 
 type Person = {
     id: number; name: string; email: string | null; agent_code: string | null; role: string; agent_kind: string;
@@ -26,7 +29,7 @@ const open = ref(false);
 const editingId = ref<number | null>(null);
 const blank = () => ({
     name: '', role: 'agent', email: '', agent_code: '', password: '', agent_kind: 'human', languages: ['hi'] as string[],
-    phone_1: '', phone_2: '', takes_incoming: true, takes_outgoing: true, locale: 'hi', is_active: true, group_ids: [] as number[],
+    phone_1: '', phone_2: '', takes_incoming: true, takes_outgoing: true, locale: 'en', is_active: true, group_ids: [] as number[],
 });
 const form = useForm(blank());
 const activeAgents = computed(() => props.people.filter((p) => p.role === 'agent' && p.is_active).length);
@@ -63,27 +66,27 @@ function save() {
 </script>
 
 <template>
-    <Head title="Agents" />
-    <PageHeader title="Agents" :subtitle="agentLimit ? `${activeAgents} of ${agentLimit} agents in your package` : `${activeAgents} active agents`">
-        <button v-if="canManageSubAdmins" class="btn-light" @click="startNew('sub_admin')"><UserCog class="size-4" /> Add sub-admin</button>
-        <button class="btn-primary" @click="startNew('agent')"><Plus class="size-4" /> Add agent</button>
+    <Head :title="t('Agents')" />
+    <PageHeader :title="t('Agents')" :subtitle="agentLimit ? t(':active of :limit agents in your package', { active: activeAgents, limit: agentLimit }) : t(':count active agents', { count: activeAgents })">
+        <button v-if="canManageSubAdmins" class="btn-light" @click="startNew('sub_admin')"><UserCog class="size-4" /> {{ t('Add sub-admin') }}</button>
+        <button class="btn-primary" @click="startNew('agent')"><Plus class="size-4" /> {{ t('Add agent') }}</button>
     </PageHeader>
 
     <div class="card overflow-hidden">
-        <EmptyState v-if="!people.length" title="No agents yet" text="Add your telecallers. Each one gets a login ID and the languages they speak." :icon="Headphones">
-            <button class="btn-primary" @click="startNew('agent')"><Plus class="size-4" /> Add agent</button>
+        <EmptyState v-if="!people.length" :title="t('No agents yet')" :text="t('Add your telecallers. Each one gets a login ID and the languages they speak.')" :icon="Headphones">
+            <button class="btn-primary" @click="startNew('agent')"><Plus class="size-4" /> {{ t('Add agent') }}</button>
         </EmptyState>
         <div v-else class="overflow-x-auto">
             <table class="table">
-                <thead><tr><th>Name</th><th>Login</th><th>Languages</th><th>Phones</th><th>Calls</th><th>Groups</th><th>Status</th><th></th></tr></thead>
+                <thead><tr><th>{{ t('Name') }}</th><th>{{ t('Login') }}</th><th>{{ t('Languages') }}</th><th>{{ t('Phones') }}</th><th>{{ t('Calls') }}</th><th>{{ t('Groups') }}</th><th>{{ t('Status') }}</th><th></th></tr></thead>
                 <tbody>
                     <tr v-for="p in people" :key="p.id" :class="!p.is_active && 'opacity-50'">
                         <td>
                             <div class="flex items-center gap-2">
                                 <Bot v-if="p.agent_kind === 'ai'" class="size-4 text-info" />
                                 <span class="font-medium text-ink">{{ p.name }}</span>
-                                <span v-if="p.role === 'sub_admin'" class="pill-blue">Sub-admin</span>
-                                <span v-if="p.agent_kind === 'ai'" class="pill-blue">AI</span>
+                                <span v-if="p.role === 'sub_admin'" class="pill-blue">{{ t('Sub-admin') }}</span>
+                                <span v-if="p.agent_kind === 'ai'" class="pill-blue">{{ t('AI') }}</span>
                             </div>
                         </td>
                         <td class="tabular-nums">{{ p.agent_code ?? p.email }}</td>
@@ -94,42 +97,42 @@ function save() {
                         </td>
                         <td class="text-xs">{{ p.groups.join(', ') || '—' }}</td>
                         <td>
-                            <span v-if="!p.is_active" class="pill-grey">Off</span>
+                            <span v-if="!p.is_active" class="pill-grey">{{ t('Off') }}</span>
                             <span v-else :class="statusPill(p.status)">{{ p.status }}</span>
                             <p class="mt-1 text-[11px] text-muted">seen {{ relative(p.last_seen_at) }}</p>
                         </td>
-                        <td class="text-right"><button class="btn-ghost btn-sm" @click="startEdit(p)"><Pencil class="size-4" /> Edit</button></td>
+                        <td class="text-right"><button class="btn-ghost btn-sm" @click="startEdit(p)"><Pencil class="size-4" /> {{ t('Edit') }}</button></td>
                     </tr>
                 </tbody>
             </table>
         </div>
     </div>
 
-    <Modal :open="open" :title="editingId ? `Edit ${form.name}` : form.role === 'agent' ? 'Add agent' : 'Add sub-admin'" wide @close="open = false">
+    <Modal :open="open" :title="editingId ? t('Edit :name', { name: form.name }) : form.role === 'agent' ? t('Add agent') : t('Add sub-admin')" wide @close="open = false">
         <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="save">
-            <Field label="Full name" :error="form.errors.name"><input v-model="form.name" class="input" required /></Field>
+            <Field :label="t('Full name')" :error="form.errors.name"><input v-model="form.name" class="input" required /></Field>
 
             <template v-if="form.role === 'agent'">
-                <Field label="Agent type">
+                <Field :label="t('Agent type')">
                     <div class="grid grid-cols-2 gap-2">
-                        <button type="button" class="rounded-xl border px-3 py-2.5 text-sm" :class="form.agent_kind === 'human' ? 'border-brand bg-brand-soft text-brand' : ''" @click="form.agent_kind = 'human'"><Headphones class="mr-1 inline size-4" /> Human</button>
-                        <button type="button" class="rounded-xl border px-3 py-2.5 text-sm" :class="form.agent_kind === 'ai' ? 'border-brand bg-brand-soft text-brand' : ''" @click="form.agent_kind = 'ai'"><Bot class="mr-1 inline size-4" /> AI voice</button>
+                        <button type="button" class="rounded-xl border px-3 py-2.5 text-sm" :class="form.agent_kind === 'human' ? 'border-brand bg-brand-soft text-brand' : ''" @click="form.agent_kind = 'human'"><Headphones class="mr-1 inline size-4" /> {{ t('Human') }}</button>
+                        <button type="button" class="rounded-xl border px-3 py-2.5 text-sm" :class="form.agent_kind === 'ai' ? 'border-brand bg-brand-soft text-brand' : ''" @click="form.agent_kind = 'ai'"><Bot class="mr-1 inline size-4" /> {{ t('AI voice') }}</button>
                     </div>
                 </Field>
-                <Field label="Agent ID (login)" hint="e.g. SN-A001" :error="form.errors.agent_code"><input v-model="form.agent_code" class="input uppercase" required /></Field>
+                <Field :label="t('Agent ID (login)')" :hint="t('e.g. SN-A001')" :error="form.errors.agent_code"><input v-model="form.agent_code" class="input uppercase" required /></Field>
             </template>
-            <Field v-else label="Login email" :error="form.errors.email"><input v-model="form.email" type="email" class="input" required /></Field>
+            <Field v-else :label="t('Login email')" :error="form.errors.email"><input v-model="form.email" type="email" class="input" required /></Field>
 
-            <Field :label="editingId ? 'New password (leave empty to keep)' : 'Password'" :error="form.errors.password">
+            <Field :label="editingId ? t('New password (leave empty to keep)') : t('Password')" :error="form.errors.password">
                 <input v-model="form.password" type="text" class="input" :required="!editingId" minlength="6" autocomplete="new-password" />
             </Field>
 
             <template v-if="form.role === 'agent'">
-                <Field v-if="form.agent_kind === 'human'" label="Phone 1 (rings first)" :error="form.errors.phone_1"><input v-model="form.phone_1" class="input" inputmode="numeric" maxlength="10" required /></Field>
-                <Field v-if="form.agent_kind === 'human'" label="Phone 2 (backup)" :error="form.errors.phone_2"><input v-model="form.phone_2" class="input" inputmode="numeric" maxlength="10" required /></Field>
+                <Field v-if="form.agent_kind === 'human'" :label="t('Phone 1 (rings first)')" :error="form.errors.phone_1"><input v-model="form.phone_1" class="input" inputmode="numeric" maxlength="10" required /></Field>
+                <Field v-if="form.agent_kind === 'human'" :label="t('Phone 2 (backup)')" :error="form.errors.phone_2"><input v-model="form.phone_2" class="input" inputmode="numeric" maxlength="10" required /></Field>
 
                 <div class="sm:col-span-2">
-                    <p class="label">Languages spoken</p>
+                    <p class="label">{{ t('Languages spoken') }}</p>
                     <div class="flex flex-wrap gap-2">
                         <label v-for="l in languages" :key="l.code" class="cursor-pointer rounded-full border px-3 py-1.5 text-sm transition" :class="form.languages.includes(l.code) ? 'border-brand bg-brand-soft text-brand' : 'hover:border-brand/40'">
                             <input v-model="form.languages" type="checkbox" :value="l.code" class="hidden" /> {{ l.name }}
@@ -139,12 +142,12 @@ function save() {
                 </div>
 
                 <div class="flex flex-wrap gap-4 sm:col-span-2">
-                    <label class="flex items-center gap-2 text-sm"><input v-model="form.takes_incoming" type="checkbox" class="size-4 accent-brand" /> Takes incoming calls</label>
-                    <label class="flex items-center gap-2 text-sm"><input v-model="form.takes_outgoing" type="checkbox" class="size-4 accent-brand" /> Gets leads to call</label>
+                    <label class="flex items-center gap-2 text-sm"><input v-model="form.takes_incoming" type="checkbox" class="size-4 accent-brand" /> {{ t('Takes incoming calls') }}</label>
+                    <label class="flex items-center gap-2 text-sm"><input v-model="form.takes_outgoing" type="checkbox" class="size-4 accent-brand" /> {{ t('Gets leads to call') }}</label>
                 </div>
 
                 <div v-if="groups.length" class="sm:col-span-2">
-                    <p class="label">Groups</p>
+                    <p class="label">{{ t('Groups') }}</p>
                     <div class="flex flex-wrap gap-2">
                         <label v-for="g in groups" :key="g.id" class="cursor-pointer rounded-full border px-3 py-1.5 text-sm" :class="form.group_ids.includes(g.id) ? 'border-brand bg-brand-soft text-brand' : ''">
                             <input v-model="form.group_ids" type="checkbox" :value="g.id" class="hidden" /> {{ g.name }}
@@ -153,14 +156,14 @@ function save() {
                 </div>
             </template>
 
-            <Field label="App language">
+            <Field :label="t('App language')">
                 <select v-model="form.locale" class="input"><option v-for="l in languages" :key="l.code" :value="l.code">{{ l.name }} · {{ l.english }}</option></select>
             </Field>
-            <label class="flex items-center gap-2 self-end pb-3 text-sm"><input v-model="form.is_active" type="checkbox" class="size-4 accent-brand" /> Login switched on</label>
+            <label class="flex items-center gap-2 self-end pb-3 text-sm"><input v-model="form.is_active" type="checkbox" class="size-4 accent-brand" /> {{ t('Login switched on') }}</label>
 
             <div class="flex justify-end gap-2 sm:col-span-2">
-                <button type="button" class="btn-light" @click="open = false">Cancel</button>
-                <button class="btn-primary" :disabled="form.processing">Save</button>
+                <button type="button" class="btn-light" @click="open = false">{{ t('Cancel') }}</button>
+                <button class="btn-primary" :disabled="form.processing">{{ t('Save') }}</button>
             </div>
         </form>
     </Modal>

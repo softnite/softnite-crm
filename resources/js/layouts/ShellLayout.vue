@@ -7,13 +7,20 @@
 import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     BarChart3, Building2, Contact, Gauge, Headphones, LogOut, Megaphone, Menu, Package, PhoneCall,
-    Settings, ShieldCheck, Star, Timer, CalendarCheck, Users, UsersRound, X,
+    Settings, ShieldCheck, Star, Timer, CalendarCheck, Languages, UsersRound, X,
 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import FlashMessages from '@/components/FlashMessages.vue';
 import Logo from '@/components/Logo.vue';
+import { useT } from '@/lib/i18n';
 
+const { t } = useT();
 const page = usePage();
+
+/** English by default; anyone can switch the app language here. */
+function setLanguage(e: Event) {
+    router.post('/language', { locale: (e.target as HTMLSelectElement).value }, { preserveScroll: true });
+}
 const user = computed(() => page.props.auth.user);
 const menuOpen = ref(false);
 
@@ -93,17 +100,17 @@ router.on('navigate', () => (menuOpen.value = false));
         >
             <div class="flex h-16 items-center justify-between px-5">
                 <Logo />
-                <button class="btn-ghost p-2 md:hidden" aria-label="Close menu" @click="menuOpen = false"><X class="size-5" /></button>
+                <button class="btn-ghost p-2 md:hidden" :aria-label="t('Close menu')" @click="menuOpen = false"><X class="size-5" /></button>
             </div>
 
             <div class="mx-4 mb-2 rounded-2xl bg-wash/70 px-4 py-3">
-                <p class="text-xs text-muted">{{ user?.role === 'master' ? 'Master Admin' : 'Call center' }}</p>
+                <p class="text-xs text-muted">{{ user?.role === 'master' ? t('Master Admin') : t('Call center') }}</p>
                 <p class="truncate font-medium text-ink">{{ page.props.company }}</p>
             </div>
 
             <nav class="flex-1 space-y-5 overflow-y-auto px-3 py-3">
                 <div v-for="(section, i) in sections" :key="i">
-                    <p v-if="section.title" class="mb-1 px-3 text-[11px] font-medium tracking-wider text-muted/80 uppercase">{{ section.title }}</p>
+                    <p v-if="section.title" class="mb-1 px-3 text-[11px] font-medium tracking-wider text-muted/80 uppercase">{{ t(section.title ?? '') }}</p>
                     <Link
                         v-for="item in section.items"
                         :key="item.href"
@@ -112,12 +119,18 @@ router.on('navigate', () => (menuOpen.value = false));
                         :class="isActive(item.href) ? 'bg-brand-soft font-medium text-brand' : 'text-body hover:bg-gray-50 hover:text-ink'"
                     >
                         <component :is="item.icon" class="size-[18px]" />
-                        {{ item.label }}
+                        {{ t(item.label) }}
                     </Link>
                 </div>
             </nav>
 
             <div class="border-t p-3">
+                <label class="mb-1 flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-muted hover:bg-gray-50">
+                    <Languages class="size-4 shrink-0" />
+                    <select class="w-full cursor-pointer bg-transparent text-ink outline-none" :value="page.props.locale" :aria-label="t('Language')" @change="setLanguage">
+                        <option v-for="lang in page.props.languages" :key="lang.code" :value="lang.code">{{ lang.name }} · {{ lang.english }}</option>
+                    </select>
+                </label>
                 <div class="flex items-center gap-3 rounded-xl px-3 py-2">
                     <span class="grid size-9 place-items-center rounded-full bg-brand text-sm font-medium text-white">
                         {{ user?.name?.charAt(0) }}
@@ -126,7 +139,7 @@ router.on('navigate', () => (menuOpen.value = false));
                         <p class="truncate text-sm font-medium text-ink">{{ user?.name }}</p>
                         <p class="truncate text-xs text-muted">{{ user?.email }}</p>
                     </div>
-                    <button class="btn-ghost p-2" title="Log out" aria-label="Log out" @click="logout"><LogOut class="size-4" /></button>
+                    <button class="btn-ghost p-2" :title="t('Log out')" :aria-label="t('Log out')" @click="logout"><LogOut class="size-4" /></button>
                 </div>
             </div>
         </aside>
@@ -135,12 +148,12 @@ router.on('navigate', () => (menuOpen.value = false));
         <div class="wash min-w-0 flex-1">
             <div v-if="page.props.auth.loginAs" class="flex items-center justify-center gap-3 bg-ink px-4 py-2 text-sm text-white">
                 <ShieldCheck class="size-4 text-brand" />
-                You are inside {{ page.props.company }} as Master Admin (support). Everything is logged.
-                <button class="rounded-full bg-white/15 px-3 py-0.5 hover:bg-white/25" @click="stopLoginAs">Back to Master</button>
+                {{ t('You are inside :company as Master Admin (support). Everything is logged.', { company: page.props.company }) }}
+                <button class="rounded-full bg-white/15 px-3 py-0.5 hover:bg-white/25" @click="stopLoginAs">{{ t('Back to Master') }}</button>
             </div>
 
             <header class="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-white/80 px-4 backdrop-blur md:hidden">
-                <button class="btn-ghost p-2" aria-label="Open menu" @click="menuOpen = true"><Menu class="size-5" /></button>
+                <button class="btn-ghost p-2" :aria-label="t('Open menu')" @click="menuOpen = true"><Menu class="size-5" /></button>
                 <Logo />
             </header>
 

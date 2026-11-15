@@ -2,6 +2,9 @@
 /** Month grid: P present, A absent, H holiday, S Sunday. Present = agent opened the app that day. */
 import { Head, router } from '@inertiajs/vue3';
 import PageHeader from '@/components/PageHeader.vue';
+import { useT } from '@/lib/i18n';
+
+const { t } = useT();
 
 defineProps<{
     report: { month: string; days: number[]; holidays: Record<number, string>; rows: { agent: string; marks: Record<number, string>; present: number; absent: number }[] };
@@ -15,8 +18,8 @@ const colour: Record<string, string> = { P: 'bg-ok-soft text-ok', A: 'bg-brand-s
 </script>
 
 <template>
-    <Head title="Attendance" />
-    <PageHeader title="Attendance" subtitle="P present · A absent · H holiday · S Sunday">
+    <Head :title="t('Attendance')" />
+    <PageHeader :title="t('Attendance')" :subtitle="t('P present · A absent · H holiday · S Sunday')">
         <input :value="report.month" type="month" class="input py-2" @change="pick" />
     </PageHeader>
 
@@ -24,10 +27,10 @@ const colour: Record<string, string> = { P: 'bg-ok-soft text-ok', A: 'bg-brand-s
         <table class="text-xs">
             <thead>
                 <tr class="border-b">
-                    <th class="sticky left-0 bg-white px-4 py-3 text-left font-medium text-muted">Agent</th>
+                    <th class="sticky left-0 bg-white px-4 py-3 text-left font-medium text-muted">{{ t('Agent') }}</th>
                     <th v-for="d in report.days" :key="d" class="w-8 px-0.5 py-3 text-center font-medium text-muted" :title="report.holidays[d]">{{ d }}</th>
-                    <th class="px-3 text-right font-medium text-muted">P</th>
-                    <th class="px-3 text-right font-medium text-muted">A</th>
+                    <th class="px-3 text-right font-medium text-muted">{{ t('P') }}</th>
+                    <th class="px-3 text-right font-medium text-muted">{{ t('A') }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -39,7 +42,7 @@ const colour: Record<string, string> = { P: 'bg-ok-soft text-ok', A: 'bg-brand-s
                     <td class="px-3 text-right font-medium text-ok">{{ r.present }}</td>
                     <td class="px-3 text-right font-medium text-brand">{{ r.absent }}</td>
                 </tr>
-                <tr v-if="!report.rows.length"><td :colspan="report.days.length + 3" class="py-10 text-center text-muted">No agents.</td></tr>
+                <tr v-if="!report.rows.length"><td :colspan="report.days.length + 3" class="py-10 text-center text-muted">{{ t('No agents.') }}</td></tr>
             </tbody>
         </table>
     </div>

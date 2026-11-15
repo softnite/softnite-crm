@@ -8,6 +8,9 @@ import Field from '@/components/Field.vue';
 import Modal from '@/components/Modal.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { date, statusPill } from '@/lib/format';
+import { useT } from '@/lib/i18n';
+
+const { t } = useT();
 
 type Admin = { id: string; company_name: string; contact_person: string; mobile: string; email: string; package_id: number | null; package: string | null; expiry_date: string | null; status: string };
 
@@ -45,16 +48,16 @@ function loginAs(a: Admin) {
 </script>
 
 <template>
-    <Head title="Admins" />
-    <PageHeader title="Admins" subtitle="Companies using Softnite CRM. Softnite itself is the first one.">
-        <button class="btn-primary" @click="createOpen = true"><Plus class="size-4" /> Add Admin</button>
+    <Head :title="t('Admins')" />
+    <PageHeader :title="t('Admins')" :subtitle="t('Companies using Softnite CRM. Softnite itself is the first one.')">
+        <button class="btn-primary" @click="createOpen = true"><Plus class="size-4" /> {{ t('Add Admin') }}</button>
     </PageHeader>
 
     <div class="card overflow-hidden">
-        <EmptyState v-if="!admins.length" title="No Admins yet" :icon="Building2" />
+        <EmptyState v-if="!admins.length" :title="t('No Admins yet')" :icon="Building2" />
         <div v-else class="overflow-x-auto">
             <table class="table">
-                <thead><tr><th>Company</th><th>Contact</th><th>Package</th><th>Valid till</th><th>Status</th><th></th></tr></thead>
+                <thead><tr><th>{{ t('Company') }}</th><th>{{ t('Contact') }}</th><th>{{ t('Package') }}</th><th>{{ t('Valid till') }}</th><th>{{ t('Status') }}</th><th></th></tr></thead>
                 <tbody>
                     <tr v-for="a in admins" :key="a.id">
                         <td><p class="font-medium text-ink">{{ a.company_name }}</p><p class="text-xs text-muted">code: {{ a.id }}</p></td>
@@ -63,8 +66,8 @@ function loginAs(a: Admin) {
                         <td>{{ date(a.expiry_date) }}</td>
                         <td><span :class="statusPill(a.status)">{{ a.status }}</span></td>
                         <td class="text-right whitespace-nowrap">
-                            <button class="btn-ghost btn-sm" @click="edit(a)"><Pencil class="size-4" /> Edit</button>
-                            <button v-if="canLoginAs" class="btn-ghost btn-sm" title="Open this account for support (logged)" @click="loginAs(a)"><LogIn class="size-4" /> Login as</button>
+                            <button class="btn-ghost btn-sm" @click="edit(a)"><Pencil class="size-4" /> {{ t('Edit') }}</button>
+                            <button v-if="canLoginAs" class="btn-ghost btn-sm" :title="t('Open this account for support (logged)')" @click="loginAs(a)"><LogIn class="size-4" /> {{ t('Login as') }}</button>
                         </td>
                     </tr>
                 </tbody>
@@ -72,44 +75,44 @@ function loginAs(a: Admin) {
         </div>
     </div>
 
-    <Modal :open="createOpen" title="Add Admin" @close="createOpen = false">
+    <Modal :open="createOpen" :title="t('Add Admin')" @close="createOpen = false">
         <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="create">
-            <Field class="sm:col-span-2" label="Company name" :error="createForm.errors.company_name">
+            <Field class="sm:col-span-2" :label="t('Company name')" :error="createForm.errors.company_name">
                 <input v-model="createForm.company_name" class="input" required @blur="suggestCode" />
             </Field>
-            <Field label="Short code" hint="Letters and digits; used for its database" :error="createForm.errors.code">
+            <Field :label="t('Short code')" :hint="t('Letters and digits; used for its database')" :error="createForm.errors.code">
                 <input v-model="createForm.code" class="input" required maxlength="20" />
             </Field>
-            <Field label="Package" :error="createForm.errors.package_id">
+            <Field :label="t('Package')" :error="createForm.errors.package_id">
                 <select v-model="createForm.package_id" class="input"><option :value="null">—</option><option v-for="p in packages" :key="p.id" :value="p.id">{{ p.name }}</option></select>
             </Field>
-            <Field label="Contact person" :error="createForm.errors.contact_person"><input v-model="createForm.contact_person" class="input" required /></Field>
-            <Field label="Mobile" :error="createForm.errors.mobile"><input v-model="createForm.mobile" class="input" inputmode="numeric" maxlength="10" required /></Field>
-            <Field label="Admin login email" :error="createForm.errors.email"><input v-model="createForm.email" type="email" class="input" required /></Field>
-            <Field label="Password" :error="createForm.errors.password"><input v-model="createForm.password" type="password" class="input" minlength="8" required /></Field>
-            <Field label="Valid till" :error="createForm.errors.expiry_date"><input v-model="createForm.expiry_date" type="date" class="input" /></Field>
+            <Field :label="t('Contact person')" :error="createForm.errors.contact_person"><input v-model="createForm.contact_person" class="input" required /></Field>
+            <Field :label="t('Mobile')" :error="createForm.errors.mobile"><input v-model="createForm.mobile" class="input" inputmode="numeric" maxlength="10" required /></Field>
+            <Field :label="t('Admin login email')" :error="createForm.errors.email"><input v-model="createForm.email" type="email" class="input" required /></Field>
+            <Field :label="t('Password')" :error="createForm.errors.password"><input v-model="createForm.password" type="password" class="input" minlength="8" required /></Field>
+            <Field :label="t('Valid till')" :error="createForm.errors.expiry_date"><input v-model="createForm.expiry_date" type="date" class="input" /></Field>
             <div class="flex justify-end gap-2 sm:col-span-2">
-                <button type="button" class="btn-light" @click="createOpen = false">Cancel</button>
-                <button class="btn-primary" :disabled="createForm.processing">{{ createForm.processing ? 'Creating database…' : 'Create Admin' }}</button>
+                <button type="button" class="btn-light" @click="createOpen = false">{{ t('Cancel') }}</button>
+                <button class="btn-primary" :disabled="createForm.processing">{{ createForm.processing ? t('Creating database…') : t('Create Admin') }}</button>
             </div>
         </form>
     </Modal>
 
-    <Modal :open="!!editing" :title="`Edit ${editing?.company_name ?? ''}`" @close="editing = null">
+    <Modal :open="!!editing" :title="t('Edit :name', { name: editing?.company_name ?? '' })" @close="editing = null">
         <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="save">
-            <Field class="sm:col-span-2" label="Company name" :error="editForm.errors.company_name"><input v-model="editForm.company_name" class="input" required /></Field>
-            <Field label="Contact person"><input v-model="editForm.contact_person" class="input" required /></Field>
-            <Field label="Mobile" :error="editForm.errors.mobile"><input v-model="editForm.mobile" class="input" maxlength="10" required /></Field>
-            <Field label="Package">
+            <Field class="sm:col-span-2" :label="t('Company name')" :error="editForm.errors.company_name"><input v-model="editForm.company_name" class="input" required /></Field>
+            <Field :label="t('Contact person')"><input v-model="editForm.contact_person" class="input" required /></Field>
+            <Field :label="t('Mobile')" :error="editForm.errors.mobile"><input v-model="editForm.mobile" class="input" maxlength="10" required /></Field>
+            <Field :label="t('Package')">
                 <select v-model="editForm.package_id" class="input"><option :value="null">—</option><option v-for="p in packages" :key="p.id" :value="p.id">{{ p.name }}</option></select>
             </Field>
-            <Field label="Valid till"><input v-model="editForm.expiry_date" type="date" class="input" /></Field>
-            <Field label="Status">
-                <select v-model="editForm.status" class="input"><option value="active">Active</option><option value="suspended">Suspended</option></select>
+            <Field :label="t('Valid till')"><input v-model="editForm.expiry_date" type="date" class="input" /></Field>
+            <Field :label="t('Status')">
+                <select v-model="editForm.status" class="input"><option value="active">{{ t('Active') }}</option><option value="suspended">{{ t('Suspended') }}</option></select>
             </Field>
             <div class="flex justify-end gap-2 sm:col-span-2">
-                <button type="button" class="btn-light" @click="editing = null">Cancel</button>
-                <button class="btn-primary" :disabled="editForm.processing">Save</button>
+                <button type="button" class="btn-light" @click="editing = null">{{ t('Cancel') }}</button>
+                <button class="btn-primary" :disabled="editForm.processing">{{ t('Save') }}</button>
             </div>
         </form>
     </Modal>

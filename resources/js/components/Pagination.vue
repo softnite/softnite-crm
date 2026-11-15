@@ -2,6 +2,9 @@
 /** Page numbers under a long table. */
 import { Link } from '@inertiajs/vue3';
 import type { Paginated } from '@/types';
+import { useT } from '@/lib/i18n';
+
+const { t } = useT();
 
 defineProps<{ page: Paginated<unknown> }>();
 
