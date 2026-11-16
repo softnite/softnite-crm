@@ -33,7 +33,7 @@ class WalletInvoice extends Model
     public const METHODS = ['razorpay' => 'Razorpay', 'upi' => 'UPI', 'bank' => 'Bank transfer', 'cash' => 'Cash', 'cheque' => 'Cheque'];
 
     protected $fillable = [
-        'tenant_id', 'invoice_no', 'invoice_date', 'kind', 'package_id', 'package_name', 'months', 'seats', 'period_from', 'period_to', 'status', 'company_name', 'gstin', 'address', 'state', 'email', 'mobile',
+        'tenant_id', 'invoice_no', 'invoice_date', 'kind', 'package_id', 'package_name', 'months', 'seats', 'ai_seats', 'period_from', 'period_to', 'status', 'company_name', 'gstin', 'address', 'state', 'email', 'mobile',
         'taxable', 'gst_rate', 'cgst', 'sgst', 'igst', 'total', 'razorpay_link_id', 'razorpay_link_url', 'razorpay_payment_id',
         'payment_method', 'payment_reference', 'paid_at', 'notes', 'asked_by',
     ];

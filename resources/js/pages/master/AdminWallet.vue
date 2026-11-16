@@ -5,7 +5,7 @@
  *   right  every credit and debit with the balance after it
  */
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { ArrowLeft, CalendarClock, FileText, Receipt, Video, Wallet } from '@lucide/vue';
+import { ArrowLeft, CalendarClock, FileText, PhoneCall, Receipt, Video, Wallet } from '@lucide/vue';
 import { computed } from 'vue';
 import Field from '@/components/Field.vue';
 import PageHeader from '@/components/PageHeader.vue';
@@ -17,8 +17,9 @@ import { useT } from '@/lib/i18n';
 import type { Paginated } from '@/types';
 
 const props = defineProps<{
-    admin: { id: string; company_name: string; balance: number; video_enabled: boolean; video_rate_per_minute: number; package_id: number | null; valid_till: string | null };
-    packages: { id: number; name: string; price_per_agent: string; max_agents: number }[];
+    admin: { id: string; company_name: string; balance: number; video_enabled: boolean; video_rate_per_minute: number; package_id: number | null; valid_till: string | null; minute_rate_human: number | null; minute_rate_ai: number | null; package_minute_human: number; package_minute_ai: number };
+    packages: { id: number; name: string; price_per_agent: string; price_per_ai_agent: string; max_agents: number }[];
+    agentCounts: { human: number; ai: number };
     transactions: Paginated<WalletRow>;
     bills: { id: number; no: string; date: string; amount: number; total: number; status: string; method: string | null; reference: string | null }[];
 }>();
@@ -26,11 +27,22 @@ const { t } = useT();
 
 const video = useForm({ video_enabled: props.admin.video_enabled, video_rate_per_minute: props.admin.video_rate_per_minute });
 const money = useForm({ amount: '' as number | string, note: '' });
+const rates = useForm({ minute_rate_human: props.admin.minute_rate_human as number | string | null, minute_rate_ai: props.admin.minute_rate_ai as number | string | null });
 const bill = useForm({ amount: '' as number | string, with_link: true });
 // Renewal: price per agent per month × seats × months, unless an amount is typed.
-const renewal = useForm({ package_id: props.admin.package_id, months: 12, seats: null as number | null, amount: '' as number | string, with_link: true });
+const renewal = useForm({ package_id: props.admin.package_id, months: 12, seats: null as number | null, ai_seats: null as number | null, amount: '' as number | string, with_link: true });
 const renewalPackage = computed(() => props.packages.find((p) => p.id === renewal.package_id));
-const renewalPrice = computed(() => renewalPackage.value ? Number(renewalPackage.value.price_per_agent) * (renewal.seats || renewalPackage.value.max_agents) * renewal.months : 0);
+// Same rule as the server: (human agents × human price + AI agents × AI price) × months. Agents default to the Admin's active agents.
+const renewalPrice = computed(() => {
+    const p = renewalPackage.value;
+    if (!p) {
+        return 0;
+    }
+    const human = renewal.seats ?? Math.max(1, props.agentCounts.human);
+    const ai = renewal.ai_seats ?? props.agentCounts.ai;
+
+    return (human * Number(p.price_per_agent) + ai * Number(p.price_per_ai_agent)) * renewal.months;
+});
 
 function addMoney() {
     money.post(`/master/admins/${props.admin.id}/wallet`, { preserveScroll: true, onSuccess: () => money.reset() });
@@ -59,15 +71,27 @@ function addMoney() {
                 <button class="btn-primary w-full" :disabled="video.processing">{{ t('Save') }}</button>
             </form>
 
-            <form class="card space-y-3 p-5" @submit.prevent="renewal.post(`/master/admins/${admin.id}/renewal-bills`, { preserveScroll: true, onSuccess: () => renewal.reset('amount', 'seats') })">
+            <form class="card space-y-3 p-5" @submit.prevent="rates.transform((d) => ({ minute_rate_human: d.minute_rate_human === '' ? null : d.minute_rate_human, minute_rate_ai: d.minute_rate_ai === '' ? null : d.minute_rate_ai })).put(`/master/admins/${admin.id}/minute-rates`, { preserveScroll: true })">
+                <p class="flex items-center gap-2 font-medium text-ink"><PhoneCall class="size-4 text-brand" /> {{ t('Call price per minute') }}</p>
+                <p class="text-xs text-muted">{{ t('Every started minute of talk is taken from the wallet. Empty = package price.') }}</p>
+                <div class="grid grid-cols-2 gap-3">
+                    <Field :label="t('Human agent (₹/min)')" :error="rates.errors.minute_rate_human"><input v-model="rates.minute_rate_human" type="number" min="0" step="0.01" class="input" :placeholder="String(admin.package_minute_human)" /></Field>
+                    <Field :label="t('AI agent (₹/min)')" :error="rates.errors.minute_rate_ai"><input v-model="rates.minute_rate_ai" type="number" min="0" step="0.01" class="input" :placeholder="String(admin.package_minute_ai)" /></Field>
+                </div>
+                <button class="btn-light w-full" :disabled="rates.processing">{{ t('Save') }}</button>
+            </form>
+            <form class="card space-y-3 p-5" @submit.prevent="renewal.post(`/master/admins/${admin.id}/renewal-bills`, { preserveScroll: true, onSuccess: () => renewal.reset('amount', 'seats', 'ai_seats') })">
                 <p class="flex items-center gap-2 font-medium text-ink"><CalendarClock class="size-4 text-brand" /> {{ t('Make a renewal bill') }}</p>
                 <p class="text-xs text-muted">{{ t('Valid till') }}: {{ admin.valid_till ? date(admin.valid_till) : '—' }}. {{ t('When paid, it moves forward by these months.') }}</p>
                 <Field :label="t('Package')" :error="renewal.errors.package_id">
-                    <select v-model="renewal.package_id" class="input" required><option v-for="p in packages" :key="p.id" :value="p.id">{{ p.name }} · ₹{{ number(Number(p.price_per_agent)) }}/{{ t('agent') }}/{{ t('month') }}</option></select>
+                    <select v-model="renewal.package_id" class="input" required><option v-for="p in packages" :key="p.id" :value="p.id">{{ p.name }} · ₹{{ number(Number(p.price_per_agent)) }} {{ t('human') }} · ₹{{ number(Number(p.price_per_ai_agent)) }} AI / {{ t('month') }}</option></select>
                 </Field>
                 <div class="grid grid-cols-2 gap-3">
                     <Field :label="t('Months')" :error="renewal.errors.months"><input v-model.number="renewal.months" type="number" min="1" max="36" class="input" required /></Field>
-                    <Field :label="t('Agents')" :error="renewal.errors.seats"><input v-model.number="renewal.seats" type="number" min="1" class="input" :placeholder="String(renewalPackage?.max_agents ?? '')" /></Field>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <Field :label="t('Human agents')" :error="renewal.errors.seats"><input v-model.number="renewal.seats" type="number" min="0" class="input" :placeholder="String(Math.max(1, agentCounts.human))" /></Field>
+                    <Field :label="t('AI agents')" :error="renewal.errors.ai_seats"><input v-model.number="renewal.ai_seats" type="number" min="0" class="input" :placeholder="String(agentCounts.ai)" /></Field>
                 </div>
                 <Field :label="t('Amount (₹, before GST)')" :hint="t('Empty = :amount from the package price.', { amount: '₹' + number(renewalPrice) })" :error="renewal.errors.amount">
                     <input v-model="renewal.amount" type="number" min="1" step="0.01" class="input" />

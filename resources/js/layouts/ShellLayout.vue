@@ -198,7 +198,7 @@ router.on('navigate', () => (menuOpen.value = false));
                 </Link>
                 <!-- Wallet below the Admin's alert amount (only while a paid service like video calls is on) -->
                 <Link v-if="page.props.walletLow !== null && page.props.walletLow !== undefined" href="/admin/wallet" class="mb-5 flex items-center justify-between gap-3 rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn">
-                    <span>{{ t('Wallet balance is low: ₹:amount. Recharge to keep video calls working.', { amount: number(Number(page.props.walletLow)) }) }}</span>
+                    <span>{{ t('Wallet balance is low: ₹:amount. Recharge to keep calls and video calls working.', { amount: number(Number(page.props.walletLow)) }) }}</span>
                     <span class="font-medium">{{ t('Recharge') }} →</span>
                 </Link>
                 <slot />

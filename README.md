@@ -79,6 +79,19 @@ Only `app/Services/Billing/Wallet.php` changes it (row lock + one history line p
   + Test, all bills; a bill paid by bank / UPI / cash is **marked paid** there. Bills are numbered per financial year
   (`SNC/26-27/0001`).
 - Admin sets a **low-balance alert**; below it a strip shows on every Admin screen.
+## Prices (set by the Master Admin)
+
+| Price | Where | Paid how |
+|---|---|---|
+| ₹ per **human** agent per month | Package | renewal bill |
+| ₹ per **AI** agent per month | Package | renewal bill |
+| ₹ per talk minute, **human** agent call | Package, or per Admin (Master → Wallet) | from the wallet |
+| ₹ per talk minute, **AI** agent call | Package, or per Admin | from the wallet |
+| ₹ per minute, video call | per Admin | from the wallet |
+
+Calls: every started minute of talk (1 min 5 s = 2 min), missed calls free, charged once when the operator's "post"
+event arrives (`Services/Billing/CallBilling.php`). At ₹0 balance "Call Now" is blocked.
+
 ## Package renewal (GST bill)
 
 Same flow as the wallet recharge, `kind = renewal` on `wallet_invoices`:

@@ -11,10 +11,10 @@ import PageHeader from '@/components/PageHeader.vue';
 import { date, number } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 
-type Quote = { seats: number; months: number; amount: number; period: [string, string] };
+type Quote = { seats: number; ai_seats: number; months: number; amount: number; period: [string, string] };
 type Bill = { id: number; no: string; date: string; what: string; amount: number; total: number; status: string; period_to: string | null; method: string | null };
 const props = defineProps<{
-    plan: { package: string | null; valid_till: string | null; days_left: number | null; seats: number | null; price_per_agent: number };
+    plan: { package: string | null; valid_till: string | null; days_left: number | null; seats: number | null; price_per_agent: number; price_per_ai_agent: number; minute_human: number; minute_ai: number };
     quotes: Quote[]; gst: number; online: boolean; bills: Bill[];
     pending: { id: number; no: string; amount: number; total: number; months: number; url: string; qr: string } | null;
 }>();
@@ -56,7 +56,13 @@ onBeforeUnmount(() => clearInterval(poll));
             <p class="mt-1 text-xl font-medium" :class="plan.days_left !== null && plan.days_left <= 10 ? 'text-brand' : 'text-ink'">{{ plan.valid_till ? date(plan.valid_till) : '—' }}</p>
             <p v-if="plan.days_left !== null" class="text-xs text-muted">{{ plan.days_left >= 0 ? t(':count days left', { count: plan.days_left }) : t('Expired') }}</p>
         </div>
-        <div class="card p-5"><p class="text-sm text-muted">{{ t('Price') }}</p><p class="mt-1 text-xl font-medium text-ink">₹{{ number(plan.price_per_agent) }}</p><p class="text-xs text-muted">{{ t('per agent per month + GST') }}</p></div>
+        <div class="card space-y-0.5 p-5 text-sm">
+            <p class="text-muted">{{ t('Price') }}</p>
+            <p class="text-ink"><b>₹{{ number(plan.price_per_agent) }}</b> {{ t('/ human agent / month') }}</p>
+            <p class="text-ink"><b>₹{{ number(plan.price_per_ai_agent) }}</b> {{ t('/ AI agent / month') }}</p>
+            <p v-if="plan.minute_human || plan.minute_ai" class="text-xs text-body">{{ t('Calls: ₹:human / min human · ₹:ai / min AI (from the wallet)', { human: plan.minute_human, ai: plan.minute_ai }) }}</p>
+            <p class="text-xs text-muted">+ GST</p>
+        </div>
     </div>
 
     <!-- Renewal waiting to be paid -->
@@ -84,7 +90,7 @@ onBeforeUnmount(() => clearInterval(poll));
             </button>
         </div>
         <p v-if="chosen" class="text-sm text-body">
-            {{ t(':seats agents × ₹:price × :months months = ₹:amount + :gst% GST. Valid :from to :to.', { seats: chosen.seats, price: number(plan.price_per_agent), months: chosen.months, amount: number(chosen.amount), gst: gst, from: date(chosen.period[0]), to: date(chosen.period[1]) }) }}
+            {{ t('(:seats human × ₹:price + :ai AI × ₹:aiprice) × :months months = ₹:amount + :gst% GST. Valid :from to :to.', { seats: chosen.seats, price: number(plan.price_per_agent), ai: chosen.ai_seats, aiprice: number(plan.price_per_ai_agent), months: chosen.months, amount: number(chosen.amount), gst: gst, from: date(chosen.period[0]), to: date(chosen.period[1]) }) }}
         </p>
         <button v-if="online" class="btn-primary" :disabled="form.processing">{{ t('Make renewal bill') }}</button>
         <p v-else class="text-sm text-muted">{{ t('Online payment is not set up yet — contact Softnite.') }}</p>

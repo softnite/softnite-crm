@@ -111,12 +111,13 @@ class BillingController extends Controller
         $data = $request->validate([
             'package_id' => ['required', 'exists:packages,id'],
             'months' => ['required', 'integer', 'min:1', 'max:36'],
-            'seats' => ['nullable', 'integer', 'min:1', 'max:10000'],
+            'seats' => ['nullable', 'integer', 'min:0', 'max:10000'],
+            'ai_seats' => ['nullable', 'integer', 'min:0', 'max:10000'],
             'amount' => ['nullable', 'numeric', 'min:1', 'max:10000000'],
             'with_link' => ['boolean'],
         ]);
         $invoice = $billing->createRenewal($tenant, Package::findOrFail($data['package_id']), (int) $data['months'],
-            $data['seats'] ?? null, isset($data['amount']) ? (float) $data['amount'] : null, $request->user()->name.' (Master)');
+            $data['seats'] ?? null, isset($data['amount']) ? (float) $data['amount'] : null, $request->user()->name.' (Master)', $data['ai_seats'] ?? null);
         if (! empty($data['with_link']) && SoftniteRazorpay::configured()) {
             rescue(fn () => $billing->paymentLink($invoice));
         }

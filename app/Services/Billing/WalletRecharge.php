@@ -6,6 +6,7 @@ use App\Models\Central\Package;
 use App\Models\Central\PlatformSetting;
 use App\Models\Central\Tenant;
 use App\Models\Central\WalletInvoice;
+use App\Models\User;
 use App\Support\FinancialYear;
 use Dompdf\Dompdf;
 use Dompdf\Options;
@@ -92,15 +93,29 @@ class WalletRecharge
         });
     }
 
-    /**
-     * Renewal price: package price per agent per month × seats × months (seats = the package's agent limit,
-     * unless given). The Master Admin may type another amount instead.
-     */
-    public static function renewalQuote(Package $package, int $months, ?int $seats = null): array
+    /** Active human and AI agents of an Admin (counted in its own database). @return array{human: int, ai: int} */
+    public static function agentCounts(Tenant $tenant): array
     {
-        $seats ??= max(1, (int) $package->max_agents);
+        return $tenant->run(fn () => [
+            'human' => User::where('role', User::AGENT)->where('is_active', true)->where('agent_kind', '!=', 'ai')->count(),
+            'ai' => User::where('role', User::AGENT)->where('is_active', true)->where('agent_kind', 'ai')->count(),
+        ]);
+    }
 
-        return ['seats' => $seats, 'months' => $months, 'amount' => round((float) $package->price_per_agent * $seats * $months, 2)];
+    /**
+     * Renewal price per month = human agents × price per human agent + AI agents × price per AI agent,
+     * times the months. Agents = the Admin's active agents (at least 1 human), unless given.
+     */
+    public static function renewalQuote(Tenant $tenant, Package $package, int $months, ?int $seats = null, ?int $aiSeats = null): array
+    {
+        if ($seats === null || $aiSeats === null) {
+            $counts = self::agentCounts($tenant);
+            $seats ??= max(1, $counts['human']);
+            $aiSeats ??= $counts['ai'];
+        }
+        $perMonth = $seats * (float) $package->price_per_agent + $aiSeats * (float) $package->price_per_ai_agent;
+
+        return ['seats' => $seats, 'ai_seats' => $aiSeats, 'months' => $months, 'amount' => round($perMonth * $months, 2)];
     }
 
     /** The months a renewal covers: from the day after "valid till" (or from today when already expired). */
@@ -111,15 +126,15 @@ class WalletRecharge
         return [$from, $from->copy()->addMonthsNoOverflow($months)->subDay()];
     }
 
-    public function createRenewal(Tenant $tenant, Package $package, int $months, ?int $seats = null, ?float $amount = null, ?string $askedBy = null): WalletInvoice
+    public function createRenewal(Tenant $tenant, Package $package, int $months, ?int $seats = null, ?float $amount = null, ?string $askedBy = null, ?int $aiSeats = null): WalletInvoice
     {
-        $quote = self::renewalQuote($package, $months, $seats);
+        $quote = self::renewalQuote($tenant, $package, $months, $seats, $aiSeats);
         [$from, $to] = self::nextPeriod($tenant, $months);
         $invoice = $this->create($tenant, $amount ?? $quote['amount'], $askedBy);
         $invoice->update([
             'kind' => WalletInvoice::KIND_RENEWAL, 'package_id' => $package->id, 'package_name' => $package->name,
-            'months' => $months, 'seats' => $quote['seats'], 'period_from' => $from, 'period_to' => $to,
-            'notes' => "Softnite CRM {$package->name} plan — {$quote['seats']} agents × $months month(s)",
+            'months' => $months, 'seats' => $quote['seats'], 'ai_seats' => $quote['ai_seats'], 'period_from' => $from, 'period_to' => $to,
+            'notes' => "Softnite CRM {$package->name} plan — {$quote['seats']} human + {$quote['ai_seats']} AI agents × $months month(s)",
         ]);
 
         return $invoice->fresh();

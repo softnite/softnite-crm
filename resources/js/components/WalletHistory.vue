@@ -6,7 +6,7 @@ import { useT } from '@/lib/i18n';
 export type WalletRow = { id: number; type: 'credit' | 'debit'; amount: number; balance_after: number; reason: string; note: string | null; at: string };
 defineProps<{ rows: WalletRow[] }>();
 const { t } = useT();
-const reasons: Record<string, string> = { top_up: 'Money added', online: 'Paid online', adjustment: 'Adjustment', video_call: 'Video call' };
+const reasons: Record<string, string> = { top_up: 'Money added', online: 'Paid online', adjustment: 'Adjustment', video_call: 'Video call', call: 'Call', recharge: 'Recharge (GST bill)' };
 </script>
 
 <template>

@@ -74,6 +74,7 @@ export interface CallRow {
     total_seconds: number;
     has_recording: boolean;
     quality: number | null;
+    charged?: number;
     ai_total?: number | null;
     ai_summary?: string | null;
     marks?: Record<string, number> | null;

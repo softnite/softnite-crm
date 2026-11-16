@@ -20,7 +20,7 @@ class CallLog extends Model
     protected $fillable = [
         'operator', 'call_id', 'direction', 'last_event', 'dni', 'cli', 'lead_id', 'agent_id', 'agent_name',
         'agent_number', 'dtmf', 'dial_status', 'started_at', 'ended_at', 'agent_started_at', 'agent_ended_at',
-        'total_seconds', 'talk_seconds', 'recording_url', 'is_missed', 'called_back_at',
+        'total_seconds', 'talk_seconds', 'recording_url', 'is_missed', 'called_back_at', 'charged_amount',
     ];
 
     protected function casts(): array
@@ -81,6 +81,7 @@ class CallLog extends Model
             'total_seconds' => $this->total_seconds,
             'has_recording' => (bool) $this->recording_url,
             'quality' => $this->quality?->total,
+            'charged' => (float) $this->charged_amount,
             'ai_total' => $this->relationLoaded('aiReview') ? $this->aiReview?->total : null,
             'ai_summary' => $this->relationLoaded('aiReview') ? $this->aiReview?->summary : null,
         ];

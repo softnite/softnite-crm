@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CallLog;
 use App\Models\Lead;
 use App\Models\VirtualNumber;
+use App\Services\Billing\CallBilling;
 use App\Telephony\OperatorRegistry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -74,6 +75,9 @@ class LeadController extends Controller
             return back()->with('error', __('Calling from the app is not switched on yet.'));
         }
 
+        if (! CallBilling::canDialOut()) {
+            return back()->with('error', __('The wallet balance is used up. Please ask your Admin to recharge.'));
+        }
         try {
             $operator->dialOut((string) $request->user()->phone_1, $lead->phone, (string) VirtualNumber::where('is_active', true)->value('number'));
         } catch (\Throwable $e) {

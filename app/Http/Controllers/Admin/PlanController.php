@@ -27,6 +27,7 @@ class PlanController extends Controller
     {
         $tenant = Tenant::with('package')->findOrFail(tenant('id'));
         $package = $tenant->package;
+        $counts = WalletRecharge::agentCounts($tenant);
         $open = WalletInvoice::where('tenant_id', $tenant->id)->where('kind', WalletInvoice::KIND_RENEWAL)
             ->where('status', WalletInvoice::UNPAID)->whereNotNull('razorpay_link_url')->latest('id')->first();
 
@@ -37,8 +38,11 @@ class PlanController extends Controller
                 'days_left' => $tenant->expiry_date ? (int) today()->diffInDays($tenant->expiry_date, false) : null,
                 'seats' => $package?->max_agents,
                 'price_per_agent' => (float) ($package?->price_per_agent ?? 0),
+                'price_per_ai_agent' => (float) ($package?->price_per_ai_agent ?? 0),
+                'minute_human' => $tenant->minuteRate('human'),
+                'minute_ai' => $tenant->minuteRate('ai'),
             ],
-            'quotes' => $package ? collect(self::MONTHS)->map(fn ($m) => WalletRecharge::renewalQuote($package, $m)
+            'quotes' => $package ? collect(self::MONTHS)->map(fn ($m) => WalletRecharge::renewalQuote($tenant, $package, $m, $counts['human'] ? max(1, $counts['human']) : 1, $counts['ai'])
                 + ['period' => collect(WalletRecharge::nextPeriod($tenant, $m))->map->toDateString()->all()])->all() : [],
             'gst' => WalletRecharge::settings()['gst_rate'],
             'online' => SoftniteRazorpay::configured(),
@@ -55,7 +59,7 @@ class PlanController extends Controller
         abort_unless(SoftniteRazorpay::configured(), 422, __('Online payment is not set up yet — contact Softnite.'));
         $data = $request->validate(['months' => ['required', Rule::in(self::MONTHS)]]);
         $tenant = Tenant::with('package')->findOrFail(tenant('id'));
-        abort_unless($tenant->package && (float) $tenant->package->price_per_agent > 0, 422, __('Your package has no price yet — contact Softnite.'));
+        abort_unless($tenant->package && ((float) $tenant->package->price_per_agent > 0 || (float) $tenant->package->price_per_ai_agent > 0), 422, __('Your package has no price yet — contact Softnite.'));
 
         // One unpaid renewal at a time: an older one is cancelled.
         foreach (WalletInvoice::where('tenant_id', $tenant->id)->where('kind', WalletInvoice::KIND_RENEWAL)->where('status', WalletInvoice::UNPAID)->get() as $old) {

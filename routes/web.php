@@ -37,6 +37,7 @@ Route::middleware(['auth', 'role:master'])->prefix('master')->name('master.')->g
     Route::get('admins/{tenant}/wallet', [Master\WalletController::class, 'show'])->name('wallet');
     Route::post('admins/{tenant}/wallet', [Master\WalletController::class, 'addMoney']);
     Route::put('admins/{tenant}/video', [Master\WalletController::class, 'videoSettings']);
+    Route::put('admins/{tenant}/minute-rates', [Master\WalletController::class, 'minuteRates']);
     Route::post('admins/{tenant}/bills', [Master\BillingController::class, 'createBill']);
     Route::post('admins/{tenant}/renewal-bills', [Master\BillingController::class, 'createRenewalBill']);
     // Softnite staff: agents on Softnite's own payroll (inside an Admin's account)

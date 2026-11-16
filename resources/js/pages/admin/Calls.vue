@@ -75,7 +75,7 @@ function saveScore() {
                         <td>{{ c.agent ?? '—' }}</td>
                         <td class="text-xs tabular-nums">{{ c.dni ?? '—' }}<span v-if="c.dtmf" class="pill-grey ml-1">key {{ c.dtmf }}</span></td>
                         <td><span :class="c.is_missed ? 'pill-red' : statusPill(c.status)">{{ c.is_missed ? t('Missed') : c.status }}</span></td>
-                        <td class="text-right tabular-nums">{{ duration(c.talk_seconds) }}</td>
+                        <td class="text-right tabular-nums">{{ duration(c.talk_seconds) }}<p v-if="c.charged" class="text-xs text-muted">₹{{ c.charged }}</p></td>
                         <td><audio v-if="c.has_recording" :src="`/admin/calls/${c.id}/recording`" controls preload="none" class="h-8 w-44" /><span v-else class="text-xs text-muted">—</span></td>
                         <td>
                             <button v-if="!c.is_missed" class="btn-ghost btn-sm" @click="openScore(c)">

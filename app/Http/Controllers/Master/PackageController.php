@@ -40,6 +40,9 @@ class PackageController extends Controller
         return $request->validate([
             'name' => ['required', 'string', 'max:60'],
             'price_per_agent' => ['required', 'numeric', 'min:0'],
+            'price_per_ai_agent' => ['required', 'numeric', 'min:0'],
+            'price_per_minute_human' => ['required', 'numeric', 'min:0', 'max:1000'],
+            'price_per_minute_ai' => ['required', 'numeric', 'min:0', 'max:1000'],
             'max_agents' => ['required', 'integer', 'min:1'],
             'max_numbers' => ['required', 'integer', 'min:1'],
             'recording_days' => ['required', 'integer', 'min:1', 'max:3650'],

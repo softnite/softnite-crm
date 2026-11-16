@@ -46,7 +46,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         return [
             'id', 'company_name', 'contact_person', 'mobile', 'email', 'package_id',
             'expiry_date', 'status', 'webhook_token', 'wallet_balance', 'video_enabled', 'video_rate_per_minute',
-            'billing_name', 'billing_gstin', 'billing_address', 'billing_state', 'billing_pincode', 'wallet_alert_amount', 'logo_path',
+            'billing_name', 'billing_gstin', 'billing_address', 'billing_state', 'billing_pincode', 'wallet_alert_amount', 'logo_path', 'minute_rate_human', 'minute_rate_ai',
             'created_at', 'updated_at',
         ];
     }
@@ -69,6 +69,23 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public function walletTransactions(): HasMany
     {
         return $this->hasMany(WalletTransaction::class);
+    }
+
+    /**
+     * ₹ per talk minute for a call handled by a 'human' or an 'ai' agent: this Admin's own price if the
+     * Master Admin set one, else the package's.
+     */
+    public function minuteRate(string $kind): float
+    {
+        return $kind === 'ai'
+            ? (float) ($this->minute_rate_ai ?? $this->package?->price_per_minute_ai ?? 0)
+            : (float) ($this->minute_rate_human ?? $this->package?->price_per_minute_human ?? 0);
+    }
+
+    /** Any per-minute price set (then calls use the wallet). */
+    public function chargesCalls(): bool
+    {
+        return $this->minuteRate('human') > 0 || $this->minuteRate('ai') > 0;
     }
 
     /** Public link of the Admin's logo (set by the Master Admin), or null for the Softnite logo. */

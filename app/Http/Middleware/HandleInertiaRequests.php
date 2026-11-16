@@ -38,8 +38,9 @@ class HandleInertiaRequests extends Middleware
             'company' => tenancy()->initialized ? tenant('company_name') : 'Softnite',
             // Video calls are a paid add-on the Master Admin switches on per Admin.
             'videoEnabled' => tenancy()->initialized && (bool) tenant('video_enabled'),
-            // Admin: show a "low balance" strip when the wallet is below the alert amount (only if a paid service is on).
-            'walletLow' => fn () => tenancy()->initialized && $user?->isAdmin() && tenant('video_enabled')
+            // Admin: show a "low balance" strip when the wallet is below the alert amount (only if a paid service is on:
+            // video calls, or a per-minute call price).
+            'walletLow' => fn () => tenancy()->initialized && $user?->isAdmin() && (tenant('video_enabled') || tenant()->chargesCalls())
                 && (float) tenant('wallet_balance') < (float) tenant('wallet_alert_amount') ? (float) tenant('wallet_balance') : null,
             'locale' => $locale,
             'translations' => fn () => $this->translations($locale),

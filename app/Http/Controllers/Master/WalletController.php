@@ -8,6 +8,7 @@ use App\Models\Central\Package;
 use App\Models\Central\Tenant;
 use App\Models\Central\WalletInvoice;
 use App\Services\Billing\Wallet;
+use App\Services\Billing\WalletRecharge;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -31,9 +32,15 @@ class WalletController extends Controller
                 'video_enabled' => (bool) $tenant->video_enabled,
                 'video_rate_per_minute' => (float) $tenant->video_rate_per_minute,
                 'package_id' => $tenant->package_id,
+                // ₹ per talk minute: this Admin's own price (null = package price), and the package's price
+                'minute_rate_human' => $tenant->minute_rate_human !== null ? (float) $tenant->minute_rate_human : null,
+                'minute_rate_ai' => $tenant->minute_rate_ai !== null ? (float) $tenant->minute_rate_ai : null,
+                'package_minute_human' => (float) ($tenant->package?->price_per_minute_human ?? 0),
+                'package_minute_ai' => (float) ($tenant->package?->price_per_minute_ai ?? 0),
                 'valid_till' => $tenant->expiry_date?->toDateString(),
             ],
-            'packages' => Package::orderBy('name')->get(['id', 'name', 'price_per_agent', 'max_agents']),
+            'packages' => Package::orderBy('name')->get(['id', 'name', 'price_per_agent', 'price_per_ai_agent', 'max_agents']),
+            'agentCounts' => WalletRecharge::agentCounts($tenant),
             'transactions' => $tenant->walletTransactions()->latest('id')->paginate(30)->through(fn ($t) => $t->toListArray()),
             'bills' => WalletInvoice::where('tenant_id', $tenant->id)->latest('id')->limit(20)->get()->map(fn ($i) => $i->toListArray()),
             'methods' => WalletInvoice::METHODS,
@@ -54,6 +61,19 @@ class WalletController extends Controller
         MasterAuditLog::record('wallet_change', $tenant->id, "₹$amount · {$data['note']}");
 
         return back()->with('success', __('Wallet updated.'));
+    }
+
+    /** ₹ per talk minute for this Admin only — human-agent calls and AI-agent calls (empty = the package's price). */
+    public function minuteRates(Request $request, Tenant $tenant): RedirectResponse
+    {
+        $data = $request->validate([
+            'minute_rate_human' => ['nullable', 'numeric', 'min:0', 'max:1000'],
+            'minute_rate_ai' => ['nullable', 'numeric', 'min:0', 'max:1000'],
+        ]);
+        $tenant->update(['minute_rate_human' => $data['minute_rate_human'] ?? null, 'minute_rate_ai' => $data['minute_rate_ai'] ?? null]);
+        MasterAuditLog::record('minute_rates', $tenant->id, 'human '.($data['minute_rate_human'] ?? 'package').' · AI '.($data['minute_rate_ai'] ?? 'package'));
+
+        return back()->with('success', __('Saved.'));
     }
 
     public function videoSettings(Request $request, Tenant $tenant): RedirectResponse
