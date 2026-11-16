@@ -38,6 +38,7 @@ Route::middleware(['auth', 'role:master'])->prefix('master')->name('master.')->g
     Route::post('admins/{tenant}/wallet', [Master\WalletController::class, 'addMoney']);
     Route::put('admins/{tenant}/video', [Master\WalletController::class, 'videoSettings']);
     Route::post('admins/{tenant}/bills', [Master\BillingController::class, 'createBill']);
+    Route::post('admins/{tenant}/renewal-bills', [Master\BillingController::class, 'createRenewalBill']);
     // Softnite staff: agents on Softnite's own payroll (inside an Admin's account)
     Route::get('staff', [Master\StaffController::class, 'agents'])->name('staff');
     Route::put('staff/{tenant}/agents/{user}', [Master\StaffController::class, 'setPayroll'])->whereNumber('user');
@@ -121,6 +122,8 @@ Route::middleware(['auth', 'role:manager'])->prefix('admin')->name('admin.')->gr
     Route::get('reports/attendance', [Admin\ReportController::class, 'attendance'])->name('reports.attendance');
 
     Route::middleware('role:admin')->group(function () {
+        Route::get('plan', [Admin\PlanController::class, 'index'])->name('plan');
+        Route::post('plan/renew', [Admin\PlanController::class, 'renew'])->middleware('throttle:10,1');
         Route::get('wallet', [Admin\WalletController::class, 'index'])->name('wallet');
         Route::post('wallet/recharge', [Admin\WalletController::class, 'recharge'])->middleware('throttle:10,1');
         Route::post('wallet/bills/{invoice}/check', [Admin\WalletController::class, 'check'])->middleware('throttle:20,1');

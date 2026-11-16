@@ -95,6 +95,7 @@ const sections = computed<Section[]>(() => {
                 { label: 'Payroll', href: '/admin/payroll', icon: Wallet },
                 { label: 'Invoices', href: '/admin/invoices', icon: Receipt },
                 { label: 'Website', href: '/admin/website', icon: Globe },
+                { label: 'Plan', href: '/admin/plan', icon: CalendarCheck },
                 { label: 'Wallet', href: '/admin/wallet', icon: Wallet },
             ],
         });
@@ -190,6 +191,11 @@ router.on('navigate', () => (menuOpen.value = false));
             </header>
 
             <main class="mx-auto max-w-7xl px-4 py-6 md:px-8 md:py-8">
+                <!-- Plan ends within 10 days -->
+                <Link v-if="page.props.planEndsIn !== null && page.props.planEndsIn !== undefined" href="/admin/plan" class="mb-3 flex items-center justify-between gap-3 rounded-2xl bg-brand-soft px-4 py-3 text-sm text-brand">
+                    <span>{{ Number(page.props.planEndsIn) === 0 ? t('Your plan ends today. Renew now so calls keep working.') : t('Your plan ends in :count days. Renew now so calls keep working.', { count: Number(page.props.planEndsIn) }) }}</span>
+                    <span class="font-medium">{{ t('Renew') }} →</span>
+                </Link>
                 <!-- Wallet below the Admin's alert amount (only while a paid service like video calls is on) -->
                 <Link v-if="page.props.walletLow !== null && page.props.walletLow !== undefined" href="/admin/wallet" class="mb-5 flex items-center justify-between gap-3 rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn">
                     <span>{{ t('Wallet balance is low: ₹:amount. Recharge to keep video calls working.', { amount: number(Number(page.props.walletLow)) }) }}</span>

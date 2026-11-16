@@ -5,7 +5,8 @@
  *   right  every credit and debit with the balance after it
  */
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { ArrowLeft, FileText, Receipt, Video, Wallet } from '@lucide/vue';
+import { ArrowLeft, CalendarClock, FileText, Receipt, Video, Wallet } from '@lucide/vue';
+import { computed } from 'vue';
 import Field from '@/components/Field.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Pagination from '@/components/Pagination.vue';
@@ -16,7 +17,8 @@ import { useT } from '@/lib/i18n';
 import type { Paginated } from '@/types';
 
 const props = defineProps<{
-    admin: { id: string; company_name: string; balance: number; video_enabled: boolean; video_rate_per_minute: number };
+    admin: { id: string; company_name: string; balance: number; video_enabled: boolean; video_rate_per_minute: number; package_id: number | null; valid_till: string | null };
+    packages: { id: number; name: string; price_per_agent: string; max_agents: number }[];
     transactions: Paginated<WalletRow>;
     bills: { id: number; no: string; date: string; amount: number; total: number; status: string; method: string | null; reference: string | null }[];
 }>();
@@ -25,6 +27,10 @@ const { t } = useT();
 const video = useForm({ video_enabled: props.admin.video_enabled, video_rate_per_minute: props.admin.video_rate_per_minute });
 const money = useForm({ amount: '' as number | string, note: '' });
 const bill = useForm({ amount: '' as number | string, with_link: true });
+// Renewal: price per agent per month × seats × months, unless an amount is typed.
+const renewal = useForm({ package_id: props.admin.package_id, months: 12, seats: null as number | null, amount: '' as number | string, with_link: true });
+const renewalPackage = computed(() => props.packages.find((p) => p.id === renewal.package_id));
+const renewalPrice = computed(() => renewalPackage.value ? Number(renewalPackage.value.price_per_agent) * (renewal.seats || renewalPackage.value.max_agents) * renewal.months : 0);
 
 function addMoney() {
     money.post(`/master/admins/${props.admin.id}/wallet`, { preserveScroll: true, onSuccess: () => money.reset() });
@@ -53,6 +59,22 @@ function addMoney() {
                 <button class="btn-primary w-full" :disabled="video.processing">{{ t('Save') }}</button>
             </form>
 
+            <form class="card space-y-3 p-5" @submit.prevent="renewal.post(`/master/admins/${admin.id}/renewal-bills`, { preserveScroll: true, onSuccess: () => renewal.reset('amount', 'seats') })">
+                <p class="flex items-center gap-2 font-medium text-ink"><CalendarClock class="size-4 text-brand" /> {{ t('Make a renewal bill') }}</p>
+                <p class="text-xs text-muted">{{ t('Valid till') }}: {{ admin.valid_till ? date(admin.valid_till) : '—' }}. {{ t('When paid, it moves forward by these months.') }}</p>
+                <Field :label="t('Package')" :error="renewal.errors.package_id">
+                    <select v-model="renewal.package_id" class="input" required><option v-for="p in packages" :key="p.id" :value="p.id">{{ p.name }} · ₹{{ number(Number(p.price_per_agent)) }}/{{ t('agent') }}/{{ t('month') }}</option></select>
+                </Field>
+                <div class="grid grid-cols-2 gap-3">
+                    <Field :label="t('Months')" :error="renewal.errors.months"><input v-model.number="renewal.months" type="number" min="1" max="36" class="input" required /></Field>
+                    <Field :label="t('Agents')" :error="renewal.errors.seats"><input v-model.number="renewal.seats" type="number" min="1" class="input" :placeholder="String(renewalPackage?.max_agents ?? '')" /></Field>
+                </div>
+                <Field :label="t('Amount (₹, before GST)')" :hint="t('Empty = :amount from the package price.', { amount: '₹' + number(renewalPrice) })" :error="renewal.errors.amount">
+                    <input v-model="renewal.amount" type="number" min="1" step="0.01" class="input" />
+                </Field>
+                <label class="flex items-center gap-2 text-sm"><input v-model="renewal.with_link" type="checkbox" class="size-4 accent-brand" /> {{ t('Also make a Razorpay payment link') }}</label>
+                <button class="btn-primary w-full" :disabled="renewal.processing || !renewal.package_id">{{ t('Make bill') }}</button>
+            </form>
             <form class="card space-y-3 p-5" @submit.prevent="bill.post(`/master/admins/${admin.id}/bills`, { preserveScroll: true, onSuccess: () => bill.reset() })">
                 <p class="flex items-center gap-2 font-medium text-ink"><Receipt class="size-4 text-brand" /> {{ t('Make a recharge bill') }}</p>
                 <p class="text-xs text-muted">{{ t('GST is added on top. When the bill is paid (Razorpay, or marked paid in Billing) the amount goes into the wallet.') }}</p>

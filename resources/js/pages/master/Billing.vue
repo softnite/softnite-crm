@@ -15,7 +15,7 @@ import { date, number } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import type { Paginated } from '@/types';
 
-type Bill = { id: number; no: string; date: string; amount: number; total: number; status: string; method: string | null; reference: string | null; admin: string; tenant_id: string };
+type Bill = { id: number; no: string; date: string; what: string; amount: number; total: number; status: string; method: string | null; reference: string | null; admin: string; tenant_id: string };
 type Settings = {
     seller_name: string; seller_gstin: string | null; seller_address: string | null; seller_state: string | null; seller_email: string | null; seller_phone: string | null;
     invoice_prefix: string; sac_code: string; gst_rate: number; min: number; max: number;
@@ -100,10 +100,10 @@ function cancel(b: Bill) {
             </div>
             <div class="overflow-x-auto">
                 <table class="table">
-                    <thead><tr><th>{{ t('Bill') }}</th><th>{{ t('Admin') }}</th><th class="text-right">{{ t('Wallet') }}</th><th class="text-right">{{ t('Total') }}</th><th>{{ t('Status') }}</th><th></th></tr></thead>
+                    <thead><tr><th>{{ t('Bill') }}</th><th>{{ t('Admin') }}</th><th class="text-right">{{ t('Taxable') }}</th><th class="text-right">{{ t('Total') }}</th><th>{{ t('Status') }}</th><th></th></tr></thead>
                     <tbody>
                         <tr v-for="b in bills.data" :key="b.id">
-                            <td><p class="font-medium text-ink">{{ b.no }}</p><p class="text-xs text-muted">{{ date(b.date) }}</p></td>
+                            <td><p class="font-medium text-ink">{{ b.no }}</p><p class="text-xs text-muted">{{ date(b.date) }} · {{ b.what }}</p></td>
                             <td>{{ b.admin }}</td>
                             <td class="text-right tabular-nums">₹{{ number(b.amount) }}</td>
                             <td class="text-right tabular-nums">₹{{ number(b.total) }}</td>
@@ -126,7 +126,7 @@ function cancel(b: Bill) {
 
     <Modal :open="!!paying" :title="t('Mark :no paid', { no: paying?.no ?? '' })" @close="paying = null">
         <form class="space-y-3" @submit.prevent="markPaid">
-            <p class="text-sm text-body">{{ t('₹:amount goes into the wallet of :admin.', { amount: number(paying?.amount ?? 0), admin: paying?.admin ?? '' }) }}</p>
+            <p class="text-sm text-body">{{ paying?.what === 'Wallet recharge' ? t('₹:amount goes into the wallet of :admin.', { amount: number(paying?.amount ?? 0), admin: paying?.admin ?? '' }) : t('The plan of :admin is renewed: :what.', { admin: paying?.admin ?? '', what: paying?.what ?? '' }) }}</p>
             <Field :label="t('Paid by')"><select v-model="paid.method" class="input"><option v-for="(label, key) in methods" :key="key" :value="key">{{ t(label) }}</option></select></Field>
             <Field :label="t('Reference (UTR / cheque no.)')" :error="paid.errors.reference"><input v-model="paid.reference" class="input" required maxlength="100" /></Field>
             <div class="flex justify-end gap-2"><button type="button" class="btn-light" @click="paying = null">{{ t('Cancel') }}</button><button class="btn-primary" :disabled="paid.processing">{{ t('Mark paid') }}</button></div>

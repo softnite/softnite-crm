@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Controller;
 use App\Models\Central\MasterAuditLog;
+use App\Models\Central\Package;
 use App\Models\Central\PlatformSetting;
 use App\Models\Central\Tenant;
 use App\Models\Central\WalletInvoice;
@@ -104,6 +105,26 @@ class BillingController extends Controller
         return back()->with('success', __('Bill :no made.', ['no' => $invoice->invoice_no]));
     }
 
+    /** Master makes a package renewal bill (price from the package unless an amount is typed). Paid → "valid till" moves on. */
+    public function createRenewalBill(Request $request, Tenant $tenant, WalletRecharge $billing): RedirectResponse
+    {
+        $data = $request->validate([
+            'package_id' => ['required', 'exists:packages,id'],
+            'months' => ['required', 'integer', 'min:1', 'max:36'],
+            'seats' => ['nullable', 'integer', 'min:1', 'max:10000'],
+            'amount' => ['nullable', 'numeric', 'min:1', 'max:10000000'],
+            'with_link' => ['boolean'],
+        ]);
+        $invoice = $billing->createRenewal($tenant, Package::findOrFail($data['package_id']), (int) $data['months'],
+            $data['seats'] ?? null, isset($data['amount']) ? (float) $data['amount'] : null, $request->user()->name.' (Master)');
+        if (! empty($data['with_link']) && SoftniteRazorpay::configured()) {
+            rescue(fn () => $billing->paymentLink($invoice));
+        }
+        MasterAuditLog::record('renewal_bill', $tenant->id, "Bill {$invoice->invoice_no} ₹{$invoice->total} · {$invoice->months} month(s)");
+
+        return back()->with('success', __('Bill :no made.', ['no' => $invoice->invoice_no]));
+    }
+
     /** Paid outside Razorpay → bill paid and the money into the wallet. */
     public function markPaid(Request $request, WalletInvoice $invoice, WalletRecharge $billing): RedirectResponse
     {
@@ -118,7 +139,7 @@ class BillingController extends Controller
         }
         MasterAuditLog::record('wallet_bill_paid', $invoice->tenant_id, "{$invoice->invoice_no} paid · {$data['method']} {$data['reference']}");
 
-        return back()->with('success', __('Bill marked paid — the wallet is recharged.'));
+        return back()->with('success', $invoice->fresh()->isRenewal() ? __('Bill marked paid — the plan is renewed.') : __('Bill marked paid — the wallet is recharged.'));
     }
 
     public function cancel(Request $request, WalletInvoice $invoice, WalletRecharge $billing): RedirectResponse

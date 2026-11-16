@@ -70,11 +70,16 @@
     <tbody>
     <tr>
         <td>
-            <b>Softnite CRM — wallet recharge</b><br>
-            <span class="muted">Prepaid credit for paid services (video calls); ₹{{ number_format((float) $inv->taxable, 2) }} is added to the wallet when paid</span>
+            @if ($inv->kind === 'renewal')
+                <b>Softnite CRM — {{ $inv->package_name }} plan</b><br>
+                <span class="muted">{{ $inv->seats }} agents × {{ $inv->months }} month(s) · {{ $inv->period_from?->format('d M Y') }} to {{ $inv->period_to?->format('d M Y') }}</span>
+            @else
+                <b>Softnite CRM — wallet recharge</b><br>
+                <span class="muted">Prepaid credit for paid services (video calls); ₹{{ number_format((float) $inv->taxable, 2) }} is added to the wallet when paid</span>
+            @endif
         </td>
         <td>{{ $seller['sac_code'] }}</td>
-        <td class="r">1</td>
+        <td class="r">{{ $inv->kind === 'renewal' ? $inv->months : 1 }}</td>
         <td class="r">₹{{ number_format((float) $inv->taxable, 2) }}</td>
     </tr>
     </tbody>

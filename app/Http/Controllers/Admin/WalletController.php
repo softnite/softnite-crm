@@ -28,7 +28,7 @@ class WalletController extends Controller
     {
         $tenant = $this->tenant();
         $s = WalletRecharge::settings();
-        $open = WalletInvoice::where('tenant_id', $tenant->id)->where('status', WalletInvoice::UNPAID)
+        $open = WalletInvoice::where('tenant_id', $tenant->id)->where('kind', WalletInvoice::KIND_WALLET)->where('status', WalletInvoice::UNPAID)
             ->whereNotNull('razorpay_link_url')->latest('id')->first();
 
         return Inertia::render('admin/Wallet', [
@@ -41,7 +41,7 @@ class WalletController extends Controller
                 'url' => $open->razorpay_link_url, 'qr' => Qr::svg($open->razorpay_link_url, 220),
             ] : null,
             'transactions' => $tenant->walletTransactions()->latest('id')->paginate(30)->through(fn ($t) => $t->toListArray()),
-            'invoices' => WalletInvoice::where('tenant_id', $tenant->id)->latest('id')->limit(20)->get()->map(fn ($i) => $i->toListArray()),
+            'invoices' => WalletInvoice::where('tenant_id', $tenant->id)->where('kind', WalletInvoice::KIND_WALLET)->latest('id')->limit(20)->get()->map(fn ($i) => $i->toListArray()),
             'online' => SoftniteRazorpay::configured(),
             'gst' => $s['gst_rate'],
             'limits' => ['min' => $s['min'], 'max' => $s['max']],
@@ -64,7 +64,7 @@ class WalletController extends Controller
         $data = $request->validate(['amount' => ['required', 'numeric', 'min:'.$s['min'], 'max:'.$s['max']]]);
         $tenant = $this->tenant();
 
-        foreach (WalletInvoice::where('tenant_id', $tenant->id)->where('status', WalletInvoice::UNPAID)->get() as $old) {
+        foreach (WalletInvoice::where('tenant_id', $tenant->id)->where('kind', WalletInvoice::KIND_WALLET)->where('status', WalletInvoice::UNPAID)->get() as $old) {
             rescue(fn () => $billing->cancel($old, 'Replaced by a new recharge'), report: false);
         }
         $invoice = $billing->create($tenant, round((float) $data['amount'], 2), $request->user()->name);

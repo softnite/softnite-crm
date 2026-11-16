@@ -2,6 +2,7 @@
 
 namespace App\Services\Billing;
 
+use App\Models\Central\Package;
 use App\Models\Central\PlatformSetting;
 use App\Models\Central\Tenant;
 use App\Models\Central\WalletInvoice;
@@ -13,7 +14,10 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Wallet recharge with a GST bill — the same flow as the Softnite ERP VMS wallet:
+ * Softnite's GST bills to an Admin — the same flow as the Softnite ERP (VMS wallet + package renewal):
+ *   wallet recharge  create()        → when paid, ₹X into the wallet
+ *   package renewal  createRenewal() → when paid, "valid till" moves forward by the months on the bill
+ * Common steps:
  *
  *   create()        Admin asks for ₹X → Softnite's GST bill (unpaid): taxable ₹X + GST (always added on top)
  *   paymentLink()   a Razorpay payment link for the bill total (the page also shows it as a QR)
@@ -88,6 +92,39 @@ class WalletRecharge
         });
     }
 
+    /**
+     * Renewal price: package price per agent per month × seats × months (seats = the package's agent limit,
+     * unless given). The Master Admin may type another amount instead.
+     */
+    public static function renewalQuote(Package $package, int $months, ?int $seats = null): array
+    {
+        $seats ??= max(1, (int) $package->max_agents);
+
+        return ['seats' => $seats, 'months' => $months, 'amount' => round((float) $package->price_per_agent * $seats * $months, 2)];
+    }
+
+    /** The months a renewal covers: from the day after "valid till" (or from today when already expired). */
+    public static function nextPeriod(Tenant $tenant, int $months): array
+    {
+        $from = $tenant->expiry_date && $tenant->expiry_date->gte(today()) ? $tenant->expiry_date->copy()->addDay() : today();
+
+        return [$from, $from->copy()->addMonthsNoOverflow($months)->subDay()];
+    }
+
+    public function createRenewal(Tenant $tenant, Package $package, int $months, ?int $seats = null, ?float $amount = null, ?string $askedBy = null): WalletInvoice
+    {
+        $quote = self::renewalQuote($package, $months, $seats);
+        [$from, $to] = self::nextPeriod($tenant, $months);
+        $invoice = $this->create($tenant, $amount ?? $quote['amount'], $askedBy);
+        $invoice->update([
+            'kind' => WalletInvoice::KIND_RENEWAL, 'package_id' => $package->id, 'package_name' => $package->name,
+            'months' => $months, 'seats' => $quote['seats'], 'period_from' => $from, 'period_to' => $to,
+            'notes' => "Softnite CRM {$package->name} plan — {$quote['seats']} agents × $months month(s)",
+        ]);
+
+        return $invoice->fresh();
+    }
+
     /** Creates (or replaces) the Razorpay payment link for an unpaid bill. */
     public function paymentLink(WalletInvoice $invoice): WalletInvoice
     {
@@ -102,13 +139,13 @@ class WalletRecharge
             'amount' => (int) round((float) $invoice->total * 100),
             'currency' => 'INR',
             'accept_partial' => false,
-            'description' => "{$invoice->invoice_no} · Softnite CRM wallet recharge",
+            'description' => $invoice->isRenewal() ? "{$invoice->invoice_no} · Softnite CRM {$invoice->package_name} plan, {$invoice->months} month(s)" : "{$invoice->invoice_no} · Softnite CRM wallet recharge",
             'reference_id' => mb_substr($invoice->invoice_no.'-'.$attempt, 0, 40), // must be unique per link
             'expire_by' => now()->addDays(7)->timestamp,
             'customer' => array_filter(['name' => $invoice->company_name, 'email' => $invoice->email, 'contact' => $invoice->mobile]),
             'notify' => ['sms' => false, 'email' => false],
             'notes' => ['wallet_invoice_id' => (string) $invoice->id, 'invoice_no' => $invoice->invoice_no, 'admin' => $invoice->tenant_id],
-            'callback_url' => url('/admin/wallet'),
+            'callback_url' => url($invoice->isRenewal() ? '/admin/plan' : '/admin/wallet'),
             'callback_method' => 'get',
         ]);
         $invoice->update(['razorpay_link_id' => $link['id'] ?? null, 'razorpay_link_url' => $link['short_url'] ?? null]);
@@ -148,8 +185,16 @@ class WalletRecharge
                 'status' => WalletInvoice::PAID, 'payment_method' => $method, 'payment_reference' => $reference,
                 'razorpay_payment_id' => $razorpayPaymentId ?? $invoice->razorpay_payment_id, 'paid_at' => $paidAt ?? now(),
             ]);
-            $this->wallet->creditOnce($invoice->tenant, (float) $invoice->taxable, 'recharge', $invoice->invoice_no,
-                'Bill '.$invoice->invoice_no.' paid by '.(WalletInvoice::METHODS[$method] ?? $method).($reference ? " ($reference)" : ''));
+            if ($invoice->isRenewal()) {
+                // Period worked out again at payment time (the Admin may have renewed meanwhile).
+                $tenant = Tenant::findOrFail($invoice->tenant_id);
+                [$from, $to] = self::nextPeriod($tenant, (int) $invoice->months);
+                $tenant->update(['expiry_date' => $to] + ($invoice->package_id ? ['package_id' => $invoice->package_id] : []));
+                $invoice->update(['period_from' => $from, 'period_to' => $to]);
+            } else {
+                $this->wallet->creditOnce($invoice->tenant, (float) $invoice->taxable, 'recharge', $invoice->invoice_no,
+                    'Bill '.$invoice->invoice_no.' paid by '.(WalletInvoice::METHODS[$method] ?? $method).($reference ? " ($reference)" : ''));
+            }
 
             return $invoice;
         });

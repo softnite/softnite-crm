@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Controller;
 use App\Models\Central\MasterAuditLog;
+use App\Models\Central\Package;
 use App\Models\Central\Tenant;
 use App\Models\Central\WalletInvoice;
 use App\Services\Billing\Wallet;
@@ -29,7 +30,10 @@ class WalletController extends Controller
                 'balance' => (float) $tenant->wallet_balance,
                 'video_enabled' => (bool) $tenant->video_enabled,
                 'video_rate_per_minute' => (float) $tenant->video_rate_per_minute,
+                'package_id' => $tenant->package_id,
+                'valid_till' => $tenant->expiry_date?->toDateString(),
             ],
+            'packages' => Package::orderBy('name')->get(['id', 'name', 'price_per_agent', 'max_agents']),
             'transactions' => $tenant->walletTransactions()->latest('id')->paginate(30)->through(fn ($t) => $t->toListArray()),
             'bills' => WalletInvoice::where('tenant_id', $tenant->id)->latest('id')->limit(20)->get()->map(fn ($i) => $i->toListArray()),
             'methods' => WalletInvoice::METHODS,

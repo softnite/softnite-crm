@@ -51,6 +51,9 @@ class HandleInertiaRequests extends Middleware
                 'twoFactorSetup' => $request->session()->get('twoFactorSetup'),
                 'recoveryCodes' => $request->session()->get('recoveryCodes'),
             ],
+            // Admin: plan ends within 10 days → a "renew" strip (days left; 0 = ends today).
+            'planEndsIn' => fn () => tenancy()->initialized && $user?->isAdmin() && tenant('expiry_date')
+                && ($d = (int) today()->diffInDays(tenant()->expiry_date, false)) <= 10 ? max(0, $d) : null,
             // The Admin's own logo (set by the Master Admin) for the Admin, its people and the browser tab.
             'brandLogo' => tenancy()->initialized ? tenant()->logoUrl() : null,
         ];

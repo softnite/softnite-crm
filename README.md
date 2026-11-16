@@ -79,6 +79,16 @@ Only `app/Services/Billing/Wallet.php` changes it (row lock + one history line p
   + Test, all bills; a bill paid by bank / UPI / cash is **marked paid** there. Bills are numbered per financial year
   (`SNC/26-27/0001`).
 - Admin sets a **low-balance alert**; below it a strip shows on every Admin screen.
+## Package renewal (GST bill)
+
+Same flow as the wallet recharge, `kind = renewal` on `wallet_invoices`:
+- Admin → **Plan**: package, valid till, Renew 1 / 3 / 6 / 12 months → bill (price per agent per month × the package's
+  agents × months + GST) → Razorpay link + QR → paid → **valid till** moves forward by itself (from the day after the
+  current end date, or from today if it already ended).
+- Master → Admins → Wallet → **Make a renewal bill** (any package, months, agents, or a typed amount); bank / UPI
+  payments are marked paid in Master → Billing.
+- 10 days before the end date the Admin sees a "renew" strip on every screen.
+
 ## Softnite staff, Admin profile and login security
 
 - **Softnite payroll agents**: Master → Softnite staff → per agent "Payroll by: Admin / Softnite" (`users.payroll_by`).
