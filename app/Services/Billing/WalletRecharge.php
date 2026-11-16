@@ -77,7 +77,7 @@ class WalletRecharge
                 'status' => WalletInvoice::UNPAID,
                 'company_name' => $tenant->billing_name ?: $tenant->company_name,
                 'gstin' => $tenant->billing_gstin,
-                'address' => $tenant->billing_address,
+                'address' => trim(implode(', ', array_filter([$tenant->billing_address, $tenant->billing_pincode]))) ?: null,
                 'state' => $tenant->billing_state,
                 'email' => $tenant->email,
                 'mobile' => $tenant->mobile,

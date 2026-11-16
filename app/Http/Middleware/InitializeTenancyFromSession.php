@@ -3,6 +3,8 @@
 namespace App\Http\Middleware;
 
 use App\Models\Central\Tenant;
+use App\Models\User;
+use App\Support\TrustedDevices;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,6 +21,7 @@ class InitializeTenancyFromSession
 {
     public function handle(Request $request, Closure $next): Response
     {
+        $this->loginFromTrustedComputer($request);
         $scope = (string) $request->session()->get('auth_scope', '');
 
         if (str_starts_with($scope, 'tenant:')) {
@@ -35,6 +38,37 @@ class InitializeTenancyFromSession
         }
 
         return $next($request);
+    }
+
+    /**
+     * "Trust this computer for 30 days": when the session has run out but this browser carries a valid trust
+     * cookie, log the same person in again (in the right database) — no auto logout for 30 days.
+     */
+    private function loginFromTrustedComputer(Request $request): void
+    {
+        if ($request->session()->has(Auth::guard()->getName()) || ! $request->hasCookie(TrustedDevices::COOKIE)) {
+            return;
+        }
+        $device = TrustedDevices::current($request);
+        if (! $device) {
+            return;
+        }
+        $tenant = str_starts_with($device->scope, 'tenant:') ? Tenant::find(substr($device->scope, 7)) : null;
+        if ($device->scope !== 'central' && (! $tenant || ! $tenant->isUsable())) {
+            return;
+        }
+        $tenant && tenancy()->initialize($tenant);
+        $user = User::find($device->user_id);
+        if (! $user || ($tenant && ! $user->is_active)) {
+            $tenant && tenancy()->end();
+
+            return;
+        }
+        Auth::guard()->login($user);
+        $request->session()->regenerate();
+        $request->session()->put(['auth_scope' => $device->scope, 'two_factor_passed' => true]);
+        $device->update(['last_used_at' => now(), 'ip' => $request->ip()]);
+        $tenant && tenancy()->end(); // opened again below from the session, like every request
     }
 
     private function logout(Request $request): Response

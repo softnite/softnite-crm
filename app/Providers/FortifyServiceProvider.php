@@ -6,8 +6,12 @@ use App\Models\Central\LoginDirectory;
 use App\Models\Central\Tenant;
 use App\Models\User;
 use App\Support\Languages;
+use App\Support\TrustedDevices;
+use App\Support\TwoFactor;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -27,12 +31,25 @@ class FortifyServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // After login, each role goes to its own home page.
+        // After the password: 2-step code if switched on (not on a trusted computer), then each role's home page.
+        // "Trust this computer" (trust_device) keeps this computer logged in for 30 days.
         $this->app->instance(LoginResponse::class, new class implements LoginResponse
         {
             public function toResponse($request)
             {
-                return redirect()->intended($request->user()->homeUrl());
+                $user = $request->user();
+                $trust = $request->boolean('trust_device');
+                if (TwoFactor::enabled($user) && ! TrustedDevices::trusts($request, $user->scope(), $user->id)) {
+                    $request->session()->put(['two_factor_passed' => false, 'two_factor_trust' => $trust]);
+
+                    return redirect('/two-factor');
+                }
+                $request->session()->put('two_factor_passed', true);
+                if ($trust && ! TrustedDevices::trusts($request, $user->scope(), $user->id)) {
+                    TrustedDevices::remember($request, $user->scope(), $user->id);
+                }
+
+                return redirect()->intended($user->homeUrl());
             }
         });
     }
@@ -45,6 +62,9 @@ class FortifyServiceProvider extends ServiceProvider
         ]));
 
         Fortify::authenticateUsing(fn (Request $request) => $this->authenticate($request));
+
+        // Logging out on a trusted computer ends the trust for that computer.
+        Event::listen(Logout::class, fn () => TrustedDevices::forget(request()));
 
         RateLimiter::for('login', function (Request $request) {
             $login = Str::transliterate(Str::lower((string) $request->input(Fortify::username())));

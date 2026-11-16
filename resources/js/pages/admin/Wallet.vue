@@ -23,13 +23,12 @@ const props = defineProps<{
     pending: { id: number; no: string; amount: number; total: number; url: string; qr: string } | null;
     transactions: Paginated<WalletRow>; invoices: Bill[]; online: boolean; gst: number;
     limits: { min: number; max: number };
-    billing: { name: string; gstin: string | null; address: string | null; state: string | null };
+    billing: { name: string; gstin: string | null; address: string | null; pincode: string | null; state: string | null };
     states: string[];
 }>();
 const { t } = useT();
 
 const recharge = useForm({ amount: Math.max(props.limits.min, 1000) });
-const billingForm = useForm({ ...props.billing, gstin: props.billing.gstin ?? '', address: props.billing.address ?? '', state: props.billing.state ?? '' });
 const alert = useForm({ alert_amount: props.alertAmount });
 const gstOnTop = computed(() => Math.round(Number(recharge.amount || 0) * props.gst) / 100);
 const pills: Record<string, string> = { paid: 'pill-green', unpaid: 'pill-amber', cancelled: 'pill-grey' };
@@ -134,19 +133,14 @@ onBeforeUnmount(() => clearInterval(poll));
         </div>
 
         <div class="space-y-5">
-            <!-- Details printed on Softnite's bill -->
-            <form class="card space-y-3 p-5" @submit.prevent="billingForm.put('/admin/wallet/billing', { preserveScroll: true })">
+            <!-- Details printed on Softnite's bill: set by the Master Admin (Softnite) -->
+            <div class="card space-y-1 p-5 text-sm">
                 <p class="font-medium text-ink">{{ t('Billing details') }}</p>
-                <p class="text-xs text-muted">{{ t('Printed on Softnite\'s GST bill. Same state as Softnite → CGST + SGST, other state → IGST.') }}</p>
-                <Field :label="t('Company name')" :error="billingForm.errors.name"><input v-model="billingForm.name" class="input" required maxlength="150" /></Field>
-                <Field :label="t('GSTIN (optional)')" :error="billingForm.errors.gstin"><input v-model="billingForm.gstin" class="input uppercase" maxlength="15" /></Field>
-                <Field :label="t('Address')" :error="billingForm.errors.address"><textarea v-model="billingForm.address" rows="2" class="input" maxlength="300" /></Field>
-                <Field :label="t('State')" :error="billingForm.errors.state">
-                    <select v-model="billingForm.state" class="input" required><option value="" disabled>—</option><option v-for="s in states" :key="s" :value="s">{{ s }}</option></select>
-                </Field>
-                <button class="btn-primary w-full" :disabled="billingForm.processing">{{ t('Save') }}</button>
-            </form>
-
+                <p class="text-ink">{{ billing.name }}</p>
+                <p v-if="billing.gstin">GSTIN {{ billing.gstin }}</p>
+                <p class="text-muted">{{ [billing.address, billing.pincode, billing.state].filter(Boolean).join(', ') || '—' }}</p>
+                <p class="pt-1 text-xs text-muted">{{ t('Printed on Softnite\'s GST bills. To change, ask Softnite.') }}</p>
+            </div>
             <form class="card space-y-3 p-5" @submit.prevent="alert.put('/admin/wallet/alert', { preserveScroll: true })">
                 <p class="font-medium text-ink">{{ t('Low balance alert') }}</p>
                 <Field :label="t('Show a warning when the balance is below (₹)')"><input v-model.number="alert.alert_amount" type="number" min="0" class="input" /></Field>

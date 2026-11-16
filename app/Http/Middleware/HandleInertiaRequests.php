@@ -47,7 +47,12 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
+                // 2-step setup (QR, shown once) and the recovery codes right after switching it on
+                'twoFactorSetup' => $request->session()->get('twoFactorSetup'),
+                'recoveryCodes' => $request->session()->get('recoveryCodes'),
             ],
+            // The Admin's own logo (set by the Master Admin) for the Admin, its people and the browser tab.
+            'brandLogo' => tenancy()->initialized ? tenant()->logoUrl() : null,
         ];
     }
 

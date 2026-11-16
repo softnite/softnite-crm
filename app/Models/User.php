@@ -73,6 +73,7 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'status_changed_at' => 'datetime',
             'last_seen_at' => 'datetime',
+            'two_factor_confirmed_at' => 'datetime',
         ];
     }
 
@@ -136,6 +137,12 @@ class User extends Authenticatable
     public function isPartner(): bool
     {
         return tenancy()->initialized && $this->role === self::PARTNER;
+    }
+
+    /** Which database this user lives in: "central" (Master Admin) or "tenant:{admin code}". */
+    public function scope(): string
+    {
+        return tenancy()->initialized ? 'tenant:'.tenant('id') : 'central';
     }
 
     /** On Softnite's own payroll: leave and salary are handled by the Master Admin, not the Admin. */

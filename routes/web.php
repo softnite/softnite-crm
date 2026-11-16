@@ -13,6 +13,7 @@ use App\Http\Controllers\Partner;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\SalaryStatementController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\VideoCallController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +32,8 @@ Route::middleware(['auth', 'role:master'])->prefix('master')->name('master.')->g
     Route::post('admins', [Master\AdminController::class, 'store']);
     Route::put('admins/{tenant}', [Master\AdminController::class, 'update']);
     Route::post('admins/{tenant}/login-as', [Master\AdminController::class, 'loginAs']);
+    Route::post('admins/{tenant}/logo', [Master\AdminController::class, 'logo']);
+    Route::put('admins/{tenant}/password', [Master\AdminController::class, 'resetPassword'])->middleware('throttle:10,1');
     Route::get('admins/{tenant}/wallet', [Master\WalletController::class, 'show'])->name('wallet');
     Route::post('admins/{tenant}/wallet', [Master\WalletController::class, 'addMoney']);
     Route::put('admins/{tenant}/video', [Master\WalletController::class, 'videoSettings']);
@@ -65,6 +68,13 @@ Route::post('/stop-login-as', [Master\AdminController::class, 'stopLoginAs'])->m
 Route::middleware('auth')->group(function () {
     Route::get('/account', [AccountController::class, 'show'])->name('account');
     Route::put('/account', [AccountController::class, 'update'])->middleware('throttle:6,1');
+    // 2-step verification and trusted computers
+    Route::get('/two-factor', [TwoFactorController::class, 'challenge']);
+    Route::post('/two-factor', [TwoFactorController::class, 'verify'])->middleware('throttle:6,1');
+    Route::post('/account/two-factor', [TwoFactorController::class, 'start']);
+    Route::post('/account/two-factor/confirm', [TwoFactorController::class, 'confirm'])->middleware('throttle:6,1');
+    Route::delete('/account/two-factor', [TwoFactorController::class, 'disable'])->middleware('throttle:6,1');
+    Route::post('/account/trusted-computers/forget', [TwoFactorController::class, 'forgetDevices']);
 });
 
 /* Admin and sub-admins: run the call center. */
@@ -116,7 +126,6 @@ Route::middleware(['auth', 'role:manager'])->prefix('admin')->name('admin.')->gr
         Route::post('wallet/bills/{invoice}/check', [Admin\WalletController::class, 'check'])->middleware('throttle:20,1');
         Route::get('wallet/bills/{invoice}/status', [Admin\WalletController::class, 'status'])->middleware('throttle:60,1');
         Route::get('wallet/bills/{invoice}/pdf', [Admin\WalletController::class, 'pdf']);
-        Route::put('wallet/billing', [Admin\WalletController::class, 'billingDetails']);
         Route::put('wallet/alert', [Admin\WalletController::class, 'alertAmount']);
         Route::get('settings', [Admin\SettingsController::class, 'index'])->name('settings');
         Route::put('settings', [Admin\SettingsController::class, 'update']);

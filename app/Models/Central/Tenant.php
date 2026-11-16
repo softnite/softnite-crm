@@ -46,7 +46,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         return [
             'id', 'company_name', 'contact_person', 'mobile', 'email', 'package_id',
             'expiry_date', 'status', 'webhook_token', 'wallet_balance', 'video_enabled', 'video_rate_per_minute',
-            'billing_name', 'billing_gstin', 'billing_address', 'billing_state', 'wallet_alert_amount',
+            'billing_name', 'billing_gstin', 'billing_address', 'billing_state', 'billing_pincode', 'wallet_alert_amount', 'logo_path',
             'created_at', 'updated_at',
         ];
     }
@@ -69,6 +69,12 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public function walletTransactions(): HasMany
     {
         return $this->hasMany(WalletTransaction::class);
+    }
+
+    /** Public link of the Admin's logo (set by the Master Admin), or null for the Softnite logo. */
+    public function logoUrl(): ?string
+    {
+        return $this->logo_path ? asset('storage/'.$this->logo_path).'?v='.$this->updated_at?->timestamp : null;
     }
 
     public function isUsable(): bool

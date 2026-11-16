@@ -11,7 +11,6 @@ use App\Support\Qr;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
@@ -21,7 +20,7 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
  *   Recharge   → Softnite's GST bill (₹X + GST) + Razorpay payment link, shown with a QR to scan.
  *   Paid       → Razorpay's webhook, the "I have paid" button, or this page asking every few seconds:
  *                the bill becomes paid and ₹X goes into the wallet.
- *   Also: billing details for the bill (name / GSTIN / address / state), low-balance alert amount, bill PDFs.
+ *   Also: low-balance alert amount and bill PDFs. Billing details (address, GSTIN) are set by the Master Admin.
  */
 class WalletController extends Controller
 {
@@ -50,6 +49,7 @@ class WalletController extends Controller
                 'name' => $tenant->billing_name ?: $tenant->company_name,
                 'gstin' => $tenant->billing_gstin,
                 'address' => $tenant->billing_address,
+                'pincode' => $tenant->billing_pincode,
                 'state' => $tenant->billing_state,
             ],
             'states' => array_values(config('crm.gst_states')),
@@ -107,25 +107,6 @@ class WalletController extends Controller
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="'.str_replace('/', '-', $invoice->invoice_no).'.pdf"',
         ]);
-    }
-
-    /** Name / GSTIN / address / state printed on Softnite's bills (state decides CGST+SGST or IGST). */
-    public function billingDetails(Request $request): RedirectResponse
-    {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:150'],
-            'gstin' => ['nullable', 'string', 'size:15', 'regex:/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/'],
-            'address' => ['nullable', 'string', 'max:300'],
-            'state' => ['required', Rule::in(array_values(config('crm.gst_states')))],
-        ]);
-        $gstin = $data['gstin'] ? strtoupper($data['gstin']) : null;
-        // The first 2 digits of a GSTIN are the state code — they must match the state chosen.
-        if ($gstin && (config('crm.gst_states')[substr($gstin, 0, 2)] ?? null) !== $data['state']) {
-            return back()->withErrors(['gstin' => __('This GSTIN belongs to another state.')]);
-        }
-        $this->tenant()->update(['billing_name' => $data['name'], 'billing_gstin' => $gstin, 'billing_address' => $data['address'], 'billing_state' => $data['state']]);
-
-        return back()->with('success', __('Billing details saved.'));
     }
 
     /** Below this balance the Admin sees a "low balance" strip. */

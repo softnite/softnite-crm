@@ -7,7 +7,8 @@
 
         {{-- The agent app can be installed on the phone (PWA) --}}
         <link rel="manifest" href="/manifest.webmanifest">
-        <link rel="icon" href="/brand/softnite-favicon.png" type="image/png">
+        {{-- The Admin's own logo (set by the Master Admin) in the browser tab, else Softnite's --}}
+        <link rel="icon" href="{{ $page['props']['brandLogo'] ?? '/brand/softnite-favicon.png' }}">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
         {{-- Rubik, like softnite.in; Noto Sans covers the Indian scripts --}}

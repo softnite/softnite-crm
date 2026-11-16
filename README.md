@@ -79,6 +79,19 @@ Only `app/Services/Billing/Wallet.php` changes it (row lock + one history line p
   + Test, all bills; a bill paid by bank / UPI / cash is **marked paid** there. Bills are numbered per financial year
   (`SNC/26-27/0001`).
 - Admin sets a **low-balance alert**; below it a strip shows on every Admin screen.
+## Softnite staff, Admin profile and login security
+
+- **Softnite payroll agents**: Master → Softnite staff → per agent "Payroll by: Admin / Softnite" (`users.payroll_by`).
+  Softnite agents' leave and salary are handled in Master (`Master\StaffController`, shared logic in
+  `Services/Accounts/PayrollDesk.php`); the Admin no longer sees their leave or payroll, only their work.
+- **Admin profile** (Master → Admins → Add / Edit): full address, PIN code, state, optional GSTIN (state must match the
+  GSTIN) — printed on Softnite's GST bills. **Logo** upload: shown on every screen of that Admin and its agents and in
+  the browser tab (`brandLogo` prop, `components/Logo.vue`). **Reset the Admin's password** (optionally switch off 2-step).
+- **Trust this computer for 30 days** (login page): no auto logout on that computer and no 2-step code there
+  (`Support/TrustedDevices.php`, cookie `crm_trust`; logout or a password reset ends it).
+- **2-step verification** (My account → Security): authenticator app code after the password, 8 recovery codes
+  (`Support/TwoFactor.php`, `TwoFactorController`, middleware `EnsureTwoFactorPassed`).
+
 ## After testing on the live server
 
 ```bash
