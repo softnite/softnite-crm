@@ -17,7 +17,8 @@ type Profile = { monthly_salary: string; pf: boolean; esi: boolean; pt: boolean;
 type Agent = { id: number; name: string; agent_code: string; is_active: boolean; profile: Profile | null; open_advance: number };
 type Slip = { id: number; user_id: number; user: { name: string; agent_code: string }; payable_days: string; days_in_month: number; gross: string; pf: string; esi: string; pt: string; tds: string; advance: string; net: string; status: string };
 
-const props = defineProps<{ month: string; agents: Agent[]; payslips: Slip[] }>();
+// Also used by the Master Admin for agents on Softnite's payroll: base / slipBase point to the master routes.
+const props = defineProps<{ month: string; agents: Agent[]; payslips: Slip[]; base: string; slipBase: string; showYear: boolean; heading?: string }>();
 const { t } = useT();
 
 const editing = ref<Agent | null>(null);
@@ -36,30 +37,30 @@ function edit(a: Agent) {
 }
 
 function saveProfile() {
-    profile.put(`/admin/payroll/profiles/${editing.value?.id}`, { preserveScroll: true, onSuccess: () => (editing.value = null) });
+    profile.put(`${props.base}/profiles/${editing.value?.id}`, { preserveScroll: true, onSuccess: () => (editing.value = null) });
 }
 
 function saveAdvance() {
-    advance.post(`/admin/payroll/advances/${advanceFor.value?.id}`, { preserveScroll: true, onSuccess: () => { advanceFor.value = null; advance.reset('amount', 'note'); } });
+    advance.post(`${props.base}/advances/${advanceFor.value?.id}`, { preserveScroll: true, onSuccess: () => { advanceFor.value = null; advance.reset('amount', 'note'); } });
 }
 
 function pickMonth(e: Event) {
-    router.get('/admin/payroll', { month: (e.target as HTMLInputElement).value }, { preserveState: true });
+    router.get(props.base, { month: (e.target as HTMLInputElement).value }, { preserveState: true });
 }
 
 function generate() {
-    router.post('/admin/payroll/generate', { month: props.month }, { preserveScroll: true });
+    router.post(`${props.base}/generate`, { month: props.month }, { preserveScroll: true });
 }
 
 function markPaid(s: Slip) {
     const ref = window.prompt(t('Payment reference (UTR), optional')) ?? '';
-    router.post(`/admin/payroll/payslips/${s.id}/paid`, { payment_ref: ref }, { preserveScroll: true });
+    router.post(`${props.base}/payslips/${s.id}/paid`, { payment_ref: ref }, { preserveScroll: true });
 }
 </script>
 
 <template>
     <Head :title="t('Payroll')" />
-    <PageHeader :title="t('Payroll')" :subtitle="t('Salary from attendance, with PF, ESI, PT, TDS and advances.')">
+    <PageHeader :title="heading ?? t('Payroll')" :subtitle="t('Salary from attendance, with PF, ESI, PT, TDS and advances.')">
         <input :value="month" type="month" class="input w-auto py-2" @change="pickMonth" />
         <button class="btn-primary" @click="generate"><FileText class="size-4" /> {{ t('Make salary slips') }}</button>
     </PageHeader>
@@ -68,7 +69,7 @@ function markPaid(s: Slip) {
     <div class="card mb-6 overflow-hidden">
         <div class="flex items-center justify-between border-b px-5 py-4">
             <h2 class="text-lg">{{ t('Salary slips') }}</h2>
-            <a v-if="payslips.length" :href="`/admin/payroll/remittance?month=${month}`" class="btn-light btn-sm"><Download class="size-4" /> {{ t('Bank file (CSV)') }}</a>
+            <a v-if="payslips.length" :href="`${base}/remittance?month=${month}`" class="btn-light btn-sm"><Download class="size-4" /> {{ t('Bank file (CSV)') }}</a>
         </div>
         <EmptyState v-if="!payslips.length" :title="t('No salary slips for this month')" :text="t('Set each agent\'s salary below, then press Make salary slips.')" :icon="Wallet" />
         <div v-else class="overflow-x-auto">
@@ -87,8 +88,8 @@ function markPaid(s: Slip) {
                         <td class="text-right font-medium text-ink tabular-nums">{{ rupees(s.net) }}</td>
                         <td><span :class="s.status === 'paid' ? 'pill-green' : 'pill-amber'">{{ s.status === 'paid' ? t('Paid') : t('Not paid') }}</span></td>
                         <td class="text-right whitespace-nowrap">
-                            <a :href="`/payslips/${s.id}`" target="_blank" class="btn-ghost btn-sm">{{ t('Slip') }}</a>
-                            <a :href="`/salary-statement/${s.user_id}`" class="btn-ghost btn-sm">{{ t('Year') }}</a>
+                            <a :href="`${slipBase}/${s.id}`" target="_blank" class="btn-ghost btn-sm">{{ t('Slip') }}</a>
+                            <a v-if="showYear" :href="`/salary-statement/${s.user_id}`" class="btn-ghost btn-sm">{{ t('Year') }}</a>
                             <button v-if="s.status !== 'paid'" class="btn-ghost btn-sm" @click="markPaid(s)">{{ t('Mark paid') }}</button>
                         </td>
                     </tr>

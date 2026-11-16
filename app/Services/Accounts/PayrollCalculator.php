@@ -28,15 +28,18 @@ class PayrollCalculator
 {
     public function __construct(private AttendanceReport $attendance) {}
 
-    /** @return int how many slips were made / refreshed */
-    public function generate(Carbon $month): int
+    /**
+     * @param  string  $payrollBy  'admin' (the Admin's agents) or 'softnite' (agents on Softnite's payroll, run by the Master Admin)
+     * @return int how many slips were made / refreshed
+     */
+    public function generate(Carbon $month, string $payrollBy = User::PAYROLL_ADMIN): int
     {
         $report = $this->attendance->forMonth($month);
         $absent = collect($report['rows'])->keyBy('user_id');
         $key = $month->format('Y-m');
         $count = 0;
 
-        User::where('role', User::AGENT)->where('is_active', true)->with('salaryProfile')->get()
+        User::where('role', User::AGENT)->where('is_active', true)->where('payroll_by', $payrollBy)->with('salaryProfile')->get()
             ->each(function (User $agent) use ($month, $key, $absent, &$count) {
                 $profile = $agent->salaryProfile;
                 if (! $profile || (float) $profile->monthly_salary <= 0) {

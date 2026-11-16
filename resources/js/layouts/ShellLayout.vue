@@ -39,6 +39,7 @@ const sections = computed<Section[]>(() => {
                     { label: 'Admins', href: '/master/admins', icon: Building2 },
                     { label: 'Packages', href: '/master/packages', icon: Package },
                     { label: 'Billing', href: '/master/billing', icon: Receipt },
+                    { label: 'Softnite staff', href: '/master/staff', icon: Headphones },
                 ],
             },
             { items: [{ label: 'My account', href: '/account', icon: KeyRound }] },

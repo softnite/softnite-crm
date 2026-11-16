@@ -50,9 +50,14 @@ class User extends Authenticatable
     /** A client company's login: sees only its own campaigns, leads, reports, tickets and invoices. */
     public const PARTNER = 'partner';
 
+    /** Who pays the agent and approves leave: the Admin, or Softnite itself (Master Admin). */
+    public const PAYROLL_ADMIN = 'admin';
+
+    public const PAYROLL_SOFTNITE = 'softnite';
+
     protected $fillable = [
         'name', 'email', 'agent_code', 'partner_id', 'password', 'role', 'agent_kind', 'languages', 'phone_1', 'phone_2',
-        'takes_incoming', 'takes_outgoing', 'locale', 'status', 'status_changed_at', 'last_seen_at', 'is_active',
+        'takes_incoming', 'takes_outgoing', 'locale', 'status', 'status_changed_at', 'last_seen_at', 'is_active', 'payroll_by',
     ];
 
     protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'];
@@ -131,6 +136,12 @@ class User extends Authenticatable
     public function isPartner(): bool
     {
         return tenancy()->initialized && $this->role === self::PARTNER;
+    }
+
+    /** On Softnite's own payroll: leave and salary are handled by the Master Admin, not the Admin. */
+    public function isSoftnitePayroll(): bool
+    {
+        return $this->payroll_by === self::PAYROLL_SOFTNITE;
     }
 
     public function partner(): BelongsTo

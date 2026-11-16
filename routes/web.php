@@ -35,6 +35,18 @@ Route::middleware(['auth', 'role:master'])->prefix('master')->name('master.')->g
     Route::post('admins/{tenant}/wallet', [Master\WalletController::class, 'addMoney']);
     Route::put('admins/{tenant}/video', [Master\WalletController::class, 'videoSettings']);
     Route::post('admins/{tenant}/bills', [Master\BillingController::class, 'createBill']);
+    // Softnite staff: agents on Softnite's own payroll (inside an Admin's account)
+    Route::get('staff', [Master\StaffController::class, 'agents'])->name('staff');
+    Route::put('staff/{tenant}/agents/{user}', [Master\StaffController::class, 'setPayroll'])->whereNumber('user');
+    Route::get('staff/leaves', [Master\StaffController::class, 'leaves'])->name('staff.leaves');
+    Route::put('staff/{tenant}/leaves/{leave}', [Master\StaffController::class, 'decideLeave'])->whereNumber('leave');
+    Route::get('staff/{tenant}/payroll', [Master\StaffController::class, 'payroll'])->name('staff.payroll');
+    Route::put('staff/{tenant}/payroll/profiles/{user}', [Master\StaffController::class, 'saveProfile'])->whereNumber('user');
+    Route::post('staff/{tenant}/payroll/advances/{user}', [Master\StaffController::class, 'addAdvance'])->whereNumber('user');
+    Route::post('staff/{tenant}/payroll/generate', [Master\StaffController::class, 'generate']);
+    Route::post('staff/{tenant}/payroll/payslips/{payslip}/paid', [Master\StaffController::class, 'markPaid'])->whereNumber('payslip');
+    Route::get('staff/{tenant}/payroll/slips/{payslip}', [Master\StaffController::class, 'slip'])->whereNumber('payslip');
+    Route::get('staff/{tenant}/payroll/remittance', [Master\StaffController::class, 'remittance']);
     Route::get('billing', [Master\BillingController::class, 'index'])->name('billing');
     Route::put('billing/settings', [Master\BillingController::class, 'saveSettings']);
     Route::post('billing/test-razorpay', [Master\BillingController::class, 'testRazorpay'])->middleware('throttle:10,1');

@@ -19,7 +19,7 @@ class LeaveRequest extends Model
 {
     public const KINDS = ['paid' => 'Paid leave', 'unpaid' => 'Unpaid leave'];
 
-    protected $fillable = ['user_id', 'from_date', 'to_date', 'kind', 'reason', 'status', 'decided_by', 'decided_at', 'note'];
+    protected $fillable = ['user_id', 'from_date', 'to_date', 'kind', 'reason', 'status', 'decided_by', 'decided_by_name', 'decided_at', 'note'];
 
     protected function casts(): array
     {
@@ -34,6 +34,12 @@ class LeaveRequest extends Model
     public function decider(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');
+    }
+
+    /** Leave of agents the Admin handles (not those on Softnite's payroll), or only Softnite's. */
+    public function scopePayrollBy(Builder $query, string $by): Builder
+    {
+        return $query->whereHas('user', fn ($u) => $u->where('payroll_by', $by));
     }
 
     /** Approved leave that touches the dates from … to. */
@@ -59,7 +65,7 @@ class LeaveRequest extends Model
             'reason' => $this->reason,
             'status' => $this->status,
             'note' => $this->note,
-            'decided_by' => $this->decider?->name,
+            'decided_by' => $this->decider?->name ?? $this->decided_by_name,
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }

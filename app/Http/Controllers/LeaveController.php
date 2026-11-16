@@ -23,6 +23,8 @@ class LeaveController extends Controller
         $me = $request->user();
         $leaves = LeaveRequest::with(['user:id,name', 'decider:id,name'])
             ->when($me->isAgent(), fn ($q) => $q->where('user_id', $me->id))
+            // Managers see only agents they employ; Softnite-payroll agents' leave goes to the Master Admin.
+            ->when(! $me->isAgent(), fn ($q) => $q->payrollBy(User::PAYROLL_ADMIN))
             ->when(! $me->isAgent() && $request->input('status'), fn ($q, $s) => $q->where('status', $request->input('status')))
             ->latest('id')->paginate(30)->withQueryString();
 
@@ -30,7 +32,7 @@ class LeaveController extends Controller
             'leaves' => $leaves->through(fn (LeaveRequest $l) => $l->toListArray()),
             'kinds' => LeaveRequest::KINDS,
             'filters' => $request->only('status'),
-            'pendingCount' => LeaveRequest::where('status', 'pending')->when($me->isAgent(), fn ($q) => $q->where('user_id', $me->id))->count(),
+            'pendingCount' => LeaveRequest::where('status', 'pending')->when($me->isAgent(), fn ($q) => $q->where('user_id', $me->id), fn ($q) => $q->payrollBy(User::PAYROLL_ADMIN))->count(),
         ]);
     }
 
@@ -73,6 +75,7 @@ class LeaveController extends Controller
             'note' => ['nullable', 'string', 'max:300'],
         ]);
         abort_unless($leave->status === 'pending' || $leave->status === 'approved', 422);
+        abort_if($leave->user?->isSoftnitePayroll(), 403, 'This agent is on Softnite payroll — the Master Admin decides.');
 
         $leave->update([...$data, 'decided_by' => $request->user()->id, 'decided_at' => now()]);
 

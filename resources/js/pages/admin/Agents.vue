@@ -20,7 +20,7 @@ const { t } = useT();
 type Person = {
     id: number; name: string; email: string | null; agent_code: string | null; role: string; agent_kind: string;
     languages: string[] | null; phone_1: string | null; phone_2: string | null; takes_incoming: boolean; takes_outgoing: boolean;
-    locale: string; status: string; is_active: boolean; last_seen_at: string | null; group_ids: number[]; groups: string[];
+    locale: string; status: string; is_active: boolean; payroll_by: string; last_seen_at: string | null; group_ids: number[]; groups: string[];
 };
 
 const props = defineProps<{ people: Person[]; groups: { id: number; name: string }[]; languages: Language[]; agentLimit: number | null; canManageSubAdmins: boolean }>();
@@ -85,6 +85,7 @@ function save() {
                             <div class="flex items-center gap-2">
                                 <Bot v-if="p.agent_kind === 'ai'" class="size-4 text-info" />
                                 <span class="font-medium text-ink">{{ p.name }}</span>
+                                <span v-if="p.payroll_by === 'softnite'" class="pill-blue ml-1" :title="t('Leave and salary are handled by Softnite')">{{ t('Softnite payroll') }}</span>
                                 <span v-if="p.role === 'sub_admin'" class="pill-blue">{{ t('Sub-admin') }}</span>
                                 <span v-if="p.agent_kind === 'ai'" class="pill-blue">{{ t('AI') }}</span>
                             </div>

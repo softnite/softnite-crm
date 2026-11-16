@@ -27,7 +27,7 @@ class AgentController extends Controller
             'people' => User::where('role', '!=', User::ADMIN)->with('groups:id,name')->orderBy('role')->orderBy('name')->get()
                 ->map(fn (User $u) => [
                     ...$u->only(['id', 'name', 'email', 'agent_code', 'role', 'agent_kind', 'languages', 'phone_1', 'phone_2',
-                        'takes_incoming', 'takes_outgoing', 'locale', 'status', 'is_active']),
+                        'takes_incoming', 'takes_outgoing', 'locale', 'status', 'is_active', 'payroll_by']),
                     'last_seen_at' => $u->last_seen_at?->toIso8601String(),
                     'group_ids' => $u->groups->pluck('id'),
                     'groups' => $u->groups->pluck('name'),
