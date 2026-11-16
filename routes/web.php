@@ -38,6 +38,7 @@ Route::middleware(['auth', 'role:master'])->prefix('master')->name('master.')->g
     Route::post('admins/{tenant}/wallet', [Master\WalletController::class, 'addMoney']);
     Route::put('admins/{tenant}/video', [Master\WalletController::class, 'videoSettings']);
     Route::put('admins/{tenant}/minute-rates', [Master\WalletController::class, 'minuteRates']);
+    Route::put('admins/{tenant}/billing-mode', [Master\WalletController::class, 'billingMode']);
     Route::post('admins/{tenant}/bills', [Master\BillingController::class, 'createBill']);
     Route::post('admins/{tenant}/renewal-bills', [Master\BillingController::class, 'createRenewalBill']);
     // Softnite staff: agents on Softnite's own payroll (inside an Admin's account)
@@ -55,6 +56,8 @@ Route::middleware(['auth', 'role:master'])->prefix('master')->name('master.')->g
     Route::get('billing', [Master\BillingController::class, 'index'])->name('billing');
     Route::put('billing/settings', [Master\BillingController::class, 'saveSettings']);
     Route::post('billing/test-razorpay', [Master\BillingController::class, 'testRazorpay'])->middleware('throttle:10,1');
+    Route::post('billing/test-zoho', [Master\BillingController::class, 'testZoho'])->middleware('throttle:10,1');
+    Route::post('billing/sync-zoho', [Master\BillingController::class, 'syncZoho'])->middleware('throttle:10,1');
     Route::post('billing/bills/{invoice}/paid', [Master\BillingController::class, 'markPaid']);
     Route::post('billing/bills/{invoice}/cancel', [Master\BillingController::class, 'cancel']);
     Route::get('billing/bills/{invoice}/pdf', [Master\BillingController::class, 'pdf']);

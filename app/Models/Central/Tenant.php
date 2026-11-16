@@ -46,7 +46,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         return [
             'id', 'company_name', 'contact_person', 'mobile', 'email', 'package_id',
             'expiry_date', 'status', 'webhook_token', 'wallet_balance', 'video_enabled', 'video_rate_per_minute',
-            'billing_name', 'billing_gstin', 'billing_address', 'billing_state', 'billing_pincode', 'wallet_alert_amount', 'logo_path', 'minute_rate_human', 'minute_rate_ai',
+            'billing_name', 'billing_gstin', 'billing_address', 'billing_state', 'billing_pincode', 'wallet_alert_amount', 'logo_path', 'minute_rate_human', 'minute_rate_ai', 'billing_mode',
             'created_at', 'updated_at',
         ];
     }
@@ -94,9 +94,16 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         return $this->logo_path ? asset('storage/'.$this->logo_path).'?v='.$this->updated_at?->timestamp : null;
     }
 
+    /** Agents' monthly fee, call minutes and video are all paid from the prepaid wallet. */
+    public function paysFromWallet(): bool
+    {
+        return $this->billing_mode !== 'invoice';
+    }
+
     public function isUsable(): bool
     {
-        return $this->status === 'active' && (! $this->expiry_date || $this->expiry_date->endOfDay()->isFuture());
+        // Wallet billing: everything is prepaid from the wallet, so "valid till" is not used.
+        return $this->status === 'active' && ($this->paysFromWallet() || ! $this->expiry_date || $this->expiry_date->endOfDay()->isFuture());
     }
 
     /** "Softnite Ltd" → "softniteltd" (letters and digits only). */

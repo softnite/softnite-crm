@@ -17,7 +17,7 @@ import { useT } from '@/lib/i18n';
 import type { Paginated } from '@/types';
 
 const props = defineProps<{
-    admin: { id: string; company_name: string; balance: number; video_enabled: boolean; video_rate_per_minute: number; package_id: number | null; valid_till: string | null; minute_rate_human: number | null; minute_rate_ai: number | null; package_minute_human: number; package_minute_ai: number };
+    admin: { id: string; company_name: string; balance: number; video_enabled: boolean; video_rate_per_minute: number; package_id: number | null; valid_till: string | null; billing_mode: string; minute_rate_human: number | null; minute_rate_ai: number | null; package_minute_human: number; package_minute_ai: number };
     packages: { id: number; name: string; price_per_agent: string; price_per_ai_agent: string; max_agents: number }[];
     agentCounts: { human: number; ai: number };
     transactions: Paginated<WalletRow>;
@@ -27,6 +27,7 @@ const { t } = useT();
 
 const video = useForm({ video_enabled: props.admin.video_enabled, video_rate_per_minute: props.admin.video_rate_per_minute });
 const money = useForm({ amount: '' as number | string, note: '' });
+const mode = useForm({ billing_mode: props.admin.billing_mode });
 const rates = useForm({ minute_rate_human: props.admin.minute_rate_human as number | string | null, minute_rate_ai: props.admin.minute_rate_ai as number | string | null });
 const bill = useForm({ amount: '' as number | string, with_link: true });
 // Renewal: price per agent per month × seats × months, unless an amount is typed.
@@ -71,6 +72,12 @@ function addMoney() {
                 <button class="btn-primary w-full" :disabled="video.processing">{{ t('Save') }}</button>
             </form>
 
+            <form class="card space-y-3 p-5" @submit.prevent="mode.put(`/master/admins/${admin.id}/billing-mode`, { preserveScroll: true })">
+                <p class="font-medium text-ink">{{ t('How this Admin pays') }}</p>
+                <label class="flex items-start gap-2 text-sm"><input v-model="mode.billing_mode" type="radio" value="wallet" class="mt-1 accent-brand" /> <span><b>{{ t('Everything from the wallet') }}</b><br /><span class="text-xs text-muted">{{ t('Agents\' month in advance, call minutes, video — all from the prepaid wallet. GST bill on each recharge. Absent days come back.') }}</span></span></label>
+                <label class="flex items-start gap-2 text-sm"><input v-model="mode.billing_mode" type="radio" value="invoice" class="mt-1 accent-brand" /> <span><b>{{ t('Renewal bill') }}</b><br /><span class="text-xs text-muted">{{ t('A GST bill for the plan with a valid-till date (calls and video still from the wallet).') }}</span></span></label>
+                <button class="btn-light w-full" :disabled="mode.processing || mode.billing_mode === admin.billing_mode">{{ t('Save') }}</button>
+            </form>
             <form class="card space-y-3 p-5" @submit.prevent="rates.transform((d) => ({ minute_rate_human: d.minute_rate_human === '' ? null : d.minute_rate_human, minute_rate_ai: d.minute_rate_ai === '' ? null : d.minute_rate_ai })).put(`/master/admins/${admin.id}/minute-rates`, { preserveScroll: true })">
                 <p class="flex items-center gap-2 font-medium text-ink"><PhoneCall class="size-4 text-brand" /> {{ t('Call price per minute') }}</p>
                 <p class="text-xs text-muted">{{ t('Every started minute of talk is taken from the wallet. Empty = package price.') }}</p>

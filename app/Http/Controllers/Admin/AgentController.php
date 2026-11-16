@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Central\LoginDirectory;
 use App\Models\Group;
 use App\Models\User;
+use App\Services\Billing\AgentBilling;
 use App\Support\Languages;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,18 +40,22 @@ class AgentController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, AgentBilling $billing): RedirectResponse
     {
         $data = $this->validated($request);
         $this->checkAgentLimit($data);
 
         $user = User::create($data + ['status' => 'offline']);
         $user->groups()->sync($data['group_ids'] ?? []);
+        // Wallet billing: the agent's first month is taken from the wallet now (on hold if the wallet cannot pay).
+        $paid = $billing->startMonth($user);
 
-        return back()->with('success', "{$user->name} added. Login ID: ".($user->agent_code ?? $user->email));
+        return back()->with($paid ? 'success' : 'error', $paid
+            ? "{$user->name} added. Login ID: ".($user->agent_code ?? $user->email)
+            : __(':name added, but the wallet balance is too low for the first month — the agent can log in after a recharge.', ['name' => $user->name]));
     }
 
-    public function update(Request $request, User $user): RedirectResponse
+    public function update(Request $request, User $user, AgentBilling $billing): RedirectResponse
     {
         abort_if($user->role === User::ADMIN, 403);
         $data = $this->validated($request, $user);
@@ -61,8 +66,13 @@ class AgentController extends Controller
             $this->checkAgentLimit($data);
         }
 
+        $switchedOn = $data['is_active'] && ! $user->is_active;
         $user->update($data);
         $user->groups()->sync($data['group_ids'] ?? []);
+        // Switched on again → a new month from the wallet (switching off gives unused days back tonight).
+        if ($switchedOn && ! ($user->billed_until && $user->billed_until->gte(today()))) {
+            $billing->startMonth($user);
+        }
 
         return back()->with('success', 'Saved.');
     }

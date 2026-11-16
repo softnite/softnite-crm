@@ -188,7 +188,7 @@ class WalletRecharge
     /** Bill paid → its taxable amount into the wallet. Safe to call twice (webhook + check): money is added once. */
     public function markPaid(WalletInvoice $invoice, string $method, ?string $reference, ?Carbon $paidAt = null, ?string $razorpayPaymentId = null): WalletInvoice
     {
-        return DB::connection($invoice->getConnectionName())->transaction(function () use ($invoice, $method, $reference, $paidAt, $razorpayPaymentId) {
+        $paid = DB::connection($invoice->getConnectionName())->transaction(function () use ($invoice, $method, $reference, $paidAt, $razorpayPaymentId) {
             $invoice = WalletInvoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
             if ($invoice->status === WalletInvoice::PAID) {
                 return $invoice;
@@ -213,6 +213,12 @@ class WalletRecharge
 
             return $invoice;
         });
+        // Money came in: agents waiting for their month can start again.
+        if ($paid->kind === WalletInvoice::KIND_WALLET && $paid->wasChanged('status')) {
+            Tenant::find($paid->tenant_id)?->run(fn () => app(AgentBilling::class)->releaseHolds());
+        }
+
+        return $paid;
     }
 
     public function cancel(WalletInvoice $invoice, ?string $reason): void

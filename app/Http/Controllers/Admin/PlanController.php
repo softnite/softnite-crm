@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Central\Tenant;
 use App\Models\Central\WalletInvoice;
+use App\Models\User;
+use App\Services\Billing\AgentBilling;
 use App\Services\Billing\SoftniteRazorpay;
 use App\Services\Billing\WalletRecharge;
 use App\Support\Qr;
@@ -32,6 +34,13 @@ class PlanController extends Controller
             ->where('status', WalletInvoice::UNPAID)->whereNotNull('razorpay_link_url')->latest('id')->first();
 
         return Inertia::render('admin/Plan', [
+            // Wallet billing: each agent's month is paid from the wallet (no renewal bill, no "valid till").
+            'walletMode' => $tenant->paysFromWallet(),
+            'agents' => User::where('role', User::AGENT)->orderBy('name')->get()->map(fn (User $a) => [
+                'id' => $a->id, 'name' => $a->name, 'kind' => $a->agent_kind, 'active' => $a->is_active, 'hold' => $a->billing_hold,
+                'fee' => AgentBilling::fee($tenant, $a), 'paid_from' => $a->cycle_start?->toDateString(), 'paid_until' => $a->billed_until?->toDateString(),
+            ]),
+            'balance' => (float) $tenant->wallet_balance,
             'plan' => [
                 'package' => $package?->name,
                 'valid_till' => $tenant->expiry_date?->toDateString(),

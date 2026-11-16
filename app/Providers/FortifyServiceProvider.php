@@ -108,6 +108,11 @@ class FortifyServiceProvider extends ServiceProvider
             return null;
         }
 
+        if ($user->billing_hold) {
+            tenancy()->end();
+            throw ValidationException::withMessages([Fortify::username() => __('The wallet balance is too low for your monthly fee. Please ask your Admin to recharge.')]);
+        }
+
         if (! $user->is_active || ! $tenant->isUsable()) {
             tenancy()->end();
             throw ValidationException::withMessages([

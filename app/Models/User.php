@@ -58,6 +58,7 @@ class User extends Authenticatable
     protected $fillable = [
         'name', 'email', 'agent_code', 'partner_id', 'password', 'role', 'agent_kind', 'languages', 'phone_1', 'phone_2',
         'takes_incoming', 'takes_outgoing', 'locale', 'status', 'status_changed_at', 'last_seen_at', 'is_active', 'payroll_by',
+        'cycle_start', 'billed_until', 'monthly_fee', 'billing_hold',
     ];
 
     protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'];
@@ -74,6 +75,9 @@ class User extends Authenticatable
             'status_changed_at' => 'datetime',
             'last_seen_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
+            'cycle_start' => 'date',
+            'billed_until' => 'date',
+            'billing_hold' => 'boolean',
         ];
     }
 

@@ -36,6 +36,7 @@ class WalletInvoice extends Model
         'tenant_id', 'invoice_no', 'invoice_date', 'kind', 'package_id', 'package_name', 'months', 'seats', 'ai_seats', 'period_from', 'period_to', 'status', 'company_name', 'gstin', 'address', 'state', 'email', 'mobile',
         'taxable', 'gst_rate', 'cgst', 'sgst', 'igst', 'total', 'razorpay_link_id', 'razorpay_link_url', 'razorpay_payment_id',
         'payment_method', 'payment_reference', 'paid_at', 'notes', 'asked_by',
+        'zoho_invoice_id', 'zoho_payment_id', 'zoho_status', 'zoho_error', 'zoho_at',
     ];
 
     protected function casts(): array

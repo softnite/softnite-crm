@@ -15,11 +15,12 @@ import { date, number } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import type { Paginated } from '@/types';
 
-type Bill = { id: number; no: string; date: string; what: string; amount: number; total: number; status: string; method: string | null; reference: string | null; admin: string; tenant_id: string };
+type Bill = { zoho: string | null; zoho_error: string | null; id: number; no: string; date: string; what: string; amount: number; total: number; status: string; method: string | null; reference: string | null; admin: string; tenant_id: string };
 type Settings = {
     seller_name: string; seller_gstin: string | null; seller_address: string | null; seller_state: string | null; seller_email: string | null; seller_phone: string | null;
     invoice_prefix: string; sac_code: string; gst_rate: number; min: number; max: number;
     razorpay_key_id: string | null; razorpay_secret_saved: boolean; webhook_secret_saved: boolean; mode: string | null;
+    zoho: { enabled: boolean; data_center: string; organization_id: string; client_id: string; secret_saved: boolean; connected: boolean };
 };
 const props = defineProps<{ settings: Settings; webhookUrl: string; states: string[]; bills: Paginated<Bill>; filters: { status?: string }; methods: Record<string, string> }>();
 const { t } = useT();
@@ -30,6 +31,8 @@ const form = useForm({
     seller_email: s.seller_email ?? '', seller_phone: s.seller_phone ?? '', invoice_prefix: s.invoice_prefix, sac_code: s.sac_code,
     gst_rate: s.gst_rate, recharge_min: s.min, recharge_max: s.max,
     razorpay_key_id: s.razorpay_key_id ?? '', razorpay_key_secret: '', razorpay_webhook_secret: '',
+    zoho_enabled: s.zoho.enabled, zoho_data_center: s.zoho.data_center || 'in', zoho_organization_id: s.zoho.organization_id, zoho_client_id: s.zoho.client_id,
+    zoho_client_secret: '', zoho_refresh_token: '', zoho_grant_code: '',
 });
 const paying = ref<Bill | null>(null);
 const paid = useForm({ method: 'bank', reference: '' });
@@ -56,7 +59,7 @@ function cancel(b: Bill) {
     <PageHeader :title="t('Billing')" :subtitle="t('Softnite\'s GST bills for wallet recharges.')" />
 
     <div class="grid gap-5 xl:grid-cols-[26rem_1fr]">
-        <form class="card h-fit space-y-3 p-5" @submit.prevent="form.put('/master/billing/settings', { preserveScroll: true, onSuccess: () => form.reset('razorpay_key_secret', 'razorpay_webhook_secret') })">
+        <form class="card h-fit space-y-3 p-5" @submit.prevent="form.put('/master/billing/settings', { preserveScroll: true, onSuccess: () => form.reset('razorpay_key_secret', 'razorpay_webhook_secret', 'zoho_client_secret', 'zoho_refresh_token', 'zoho_grant_code') })">
             <p class="font-medium text-ink">{{ t('Seller details (on every bill)') }}</p>
             <Field :label="t('Legal name')" :error="form.errors.seller_name"><input v-model="form.seller_name" class="input" required /></Field>
             <div class="grid grid-cols-2 gap-3">
@@ -86,7 +89,20 @@ function cancel(b: Bill) {
                 <p class="text-muted">{{ t('Razorpay → Webhooks → add this address with the event payment_link.paid:') }}</p>
                 <div class="mt-1 flex items-center gap-2"><code class="flex-1 truncate">{{ webhookUrl }}</code><button type="button" class="btn-ghost btn-sm" @click="copy(webhookUrl)"><Copy class="size-4" /></button></div>
             </div>
+            <p class="border-t pt-3 font-medium text-ink">{{ t('Softnite\'s Zoho Books') }} <span v-if="s.zoho.connected" class="pill-green">{{ t('Connected') }}</span></p>
+            <p class="text-xs text-muted">{{ t('Every GST bill (recharge / renewal) is copied to Zoho Books with the same number, and its payment when paid. Wallet deductions are not bills.') }}</p>
+            <label class="flex items-center gap-2 text-sm"><input v-model="form.zoho_enabled" type="checkbox" class="size-4 accent-brand" /> {{ t('Send bills to Zoho Books') }}</label>
+            <div class="grid grid-cols-2 gap-3">
+                <Field :label="t('Data centre')"><select v-model="form.zoho_data_center" class="input"><option value="in">India (.in)</option><option value="com">US (.com)</option><option value="eu">EU</option><option value="au">Australia</option></select></Field>
+                <Field label="Organization ID" :error="form.errors.zoho_organization_id"><input v-model="form.zoho_organization_id" class="input" /></Field>
+            </div>
+            <Field label="Client ID" :error="form.errors.zoho_client_id"><input v-model="form.zoho_client_id" class="input" /></Field>
+            <Field :label="s.zoho.secret_saved ? t('Client secret (saved — paste only to change)') : t('Client secret')"><input v-model="form.zoho_client_secret" type="password" class="input" autocomplete="off" /></Field>
+            <Field :label="t('Grant code (from api-console.zoho.in → Self Client, scope ZohoBooks.fullaccess.all)')" :hint="t('Paste and Save at once — it is changed into a lasting refresh token.')"><input v-model="form.zoho_grant_code" type="password" class="input" autocomplete="off" /></Field>
             <div class="flex gap-2">
+                <button type="button" class="btn-light btn-sm" :disabled="!s.zoho.secret_saved" @click="router.post('/master/billing/test-zoho', {}, { preserveScroll: true })"><PlugZap class="size-4" /> {{ t('Test Zoho') }}</button>
+                <button type="button" class="btn-light btn-sm" :disabled="!s.zoho.connected" @click="router.post('/master/billing/sync-zoho', {}, { preserveScroll: true })">{{ t('Send to Zoho now') }}</button>
+            </div>            <div class="flex gap-2">
                 <button class="btn-primary flex-1" :disabled="form.processing">{{ t('Save') }}</button>
                 <button type="button" class="btn-light" :disabled="!s.razorpay_secret_saved" @click="router.post('/master/billing/test-razorpay', {}, { preserveScroll: true })"><PlugZap class="size-4" /> {{ t('Test') }}</button>
             </div>
@@ -107,7 +123,7 @@ function cancel(b: Bill) {
                             <td>{{ b.admin }}</td>
                             <td class="text-right tabular-nums">₹{{ number(b.amount) }}</td>
                             <td class="text-right tabular-nums">₹{{ number(b.total) }}</td>
-                            <td><span :class="pills[b.status]">{{ t(labels[b.status] ?? b.status) }}</span><p v-if="b.method" class="text-xs text-muted">{{ b.method }} {{ b.reference }}</p></td>
+                            <td><span :class="pills[b.status]">{{ t(labels[b.status] ?? b.status) }}</span><p v-if="b.method" class="text-xs text-muted">{{ b.method }} {{ b.reference }}</p><p v-if="b.zoho" class="text-xs" :class="b.zoho === 'failed' ? 'text-brand' : 'text-muted'" :title="b.zoho_error ?? ''">Zoho: {{ b.zoho }}</p></td>
                             <td class="text-right whitespace-nowrap">
                                 <a :href="`/master/billing/bills/${b.id}/pdf`" target="_blank" class="btn-ghost btn-sm"><FileText class="size-4" /> PDF</a>
                                 <template v-if="b.status === 'unpaid'">

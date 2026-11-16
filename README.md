@@ -79,6 +79,20 @@ Only `app/Services/Billing/Wallet.php` changes it (row lock + one history line p
   + Test, all bills; a bill paid by bank / UPI / cash is **marked paid** there. Bills are numbered per financial year
   (`SNC/26-27/0001`).
 - Admin sets a **low-balance alert**; below it a strip shows on every Admin screen.
+## Everything from the wallet (default billing)
+
+`tenants.billing_mode = wallet` (Master → Admins → Wallet → "How this Admin pays"):
+- **Agent added / switched on** → one month of that agent's fee is taken from the wallet in advance
+  (human agent: package price per human agent; AI agent: price per AI agent). Each agent has its own month.
+- **Every night** (`php artisan billing:daily`, `Services/Billing/AgentBilling.php`):
+  a human agent absent or on leave on a working day gets that day back the next day (fee ÷ days in the month);
+  Sundays and holidays are not given back (paid days); a switched-off agent gets the unused days back;
+  a finished month is taken again. Not enough money → the agent is **on hold** (cannot log in) until a recharge.
+- **GST** is billed once, on the wallet recharge; wallet deductions have no further GST.
+- **Zoho Books**: every Softnite GST bill (recharge / renewal) and its payment goes to Softnite's Zoho Books
+  (`Services/Billing/SoftniteZoho.php`, `php artisan billing:zoho` every 10 minutes; keys in Master → Billing).
+- `billing_mode = invoice`: the older renewal GST bill with a valid-till date.
+
 ## Prices (set by the Master Admin)
 
 | Price | Where | Paid how |

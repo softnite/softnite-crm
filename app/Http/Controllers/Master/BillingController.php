@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Controller;
+use App\Integrations\ZohoBooks;
 use App\Models\Central\MasterAuditLog;
 use App\Models\Central\Package;
 use App\Models\Central\PlatformSetting;
 use App\Models\Central\Tenant;
 use App\Models\Central\WalletInvoice;
 use App\Services\Billing\SoftniteRazorpay;
+use App\Services\Billing\SoftniteZoho;
 use App\Services\Billing\WalletRecharge;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,10 +26,11 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
  */
 class BillingController extends Controller
 {
-    private const SECRETS = ['razorpay_key_secret', 'razorpay_webhook_secret'];
+    private const SECRETS = ['razorpay_key_secret', 'razorpay_webhook_secret', 'zoho_client_secret', 'zoho_refresh_token', 'zoho_grant_code'];
 
     private const FIELDS = ['seller_name', 'seller_gstin', 'seller_address', 'seller_state', 'seller_email', 'seller_phone',
-        'invoice_prefix', 'sac_code', 'gst_rate', 'recharge_min', 'recharge_max', 'razorpay_key_id'];
+        'invoice_prefix', 'sac_code', 'gst_rate', 'recharge_min', 'recharge_max', 'razorpay_key_id',
+        'zoho_enabled', 'zoho_data_center', 'zoho_organization_id', 'zoho_client_id'];
 
     public function index(Request $request): Response
     {
@@ -39,12 +42,16 @@ class BillingController extends Controller
                 'razorpay_secret_saved' => filled(PlatformSetting::get('razorpay_key_secret')),
                 'webhook_secret_saved' => filled(PlatformSetting::get('razorpay_webhook_secret')),
                 'mode' => SoftniteRazorpay::mode(),
+                'zoho' => SoftniteZoho::settings() + [
+                    'secret_saved' => filled(PlatformSetting::get('zoho_client_secret')),
+                    'connected' => filled(PlatformSetting::get('zoho_refresh_token')),
+                ],
             ],
             'webhookUrl' => url('/hooks/razorpay'),
             'states' => array_values(config('crm.gst_states')),
             'bills' => WalletInvoice::when($request->input('status'), fn ($q, $st) => $q->where('status', $st))
                 ->latest('id')->paginate(30)->withQueryString()
-                ->through(fn (WalletInvoice $i) => $i->toListArray() + ['admin' => $i->company_name, 'tenant_id' => $i->tenant_id]),
+                ->through(fn (WalletInvoice $i) => $i->toListArray() + ['admin' => $i->company_name, 'tenant_id' => $i->tenant_id, 'zoho' => $i->zoho_status, 'zoho_error' => $i->zoho_error]),
             'filters' => $request->only('status'),
             'methods' => WalletInvoice::METHODS,
         ]);
@@ -67,7 +74,15 @@ class BillingController extends Controller
             'razorpay_key_id' => ['nullable', 'string', 'max:60', 'regex:/^rzp_(test|live)_/'],
             'razorpay_key_secret' => ['nullable', 'string', 'max:100'],
             'razorpay_webhook_secret' => ['nullable', 'string', 'max:100'],
+            'zoho_enabled' => ['boolean'],
+            'zoho_data_center' => ['required', Rule::in(array_keys(ZohoBooks::DC))],
+            'zoho_organization_id' => ['nullable', 'string', 'max:30'],
+            'zoho_client_id' => ['nullable', 'string', 'max:100'],
+            'zoho_client_secret' => ['nullable', 'string', 'max:100'],
+            'zoho_refresh_token' => ['nullable', 'string', 'max:200'],
+            'zoho_grant_code' => ['nullable', 'string', 'max:200'],
         ]);
+        $data['zoho_enabled'] = ! empty($data['zoho_enabled']) ? '1' : '0';
         foreach (self::FIELDS as $key) {
             PlatformSetting::put($key, $key === 'seller_gstin' && $data[$key] ? strtoupper($data[$key]) : $data[$key]);
         }
@@ -90,6 +105,29 @@ class BillingController extends Controller
         }
 
         return back()->with($ok ? 'success' : 'error', $message);
+    }
+
+    public function testZoho(SoftniteZoho $zoho): RedirectResponse
+    {
+        try {
+            [$ok, $message] = $zoho->test();
+        } catch (\Throwable $e) {
+            [$ok, $message] = [false, $e->getMessage()];
+        }
+
+        return back()->with($ok ? 'success' : 'error', $message);
+    }
+
+    /** Send every bill that is not in Zoho Books yet, now (it also runs by itself every 10 minutes). */
+    public function syncZoho(SoftniteZoho $zoho): RedirectResponse
+    {
+        try {
+            [$c, $errors] = $zoho->syncPending();
+        } catch (\Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with($errors ? 'error' : 'success', "Zoho: {$c['ok']} sent, {$c['failed']} failed.".($errors ? ' '.$errors[0] : ''));
     }
 
     /** Master makes a recharge bill for an Admin (e.g. they will pay by bank transfer). */

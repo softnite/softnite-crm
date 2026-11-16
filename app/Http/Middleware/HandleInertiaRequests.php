@@ -40,7 +40,7 @@ class HandleInertiaRequests extends Middleware
             'videoEnabled' => tenancy()->initialized && (bool) tenant('video_enabled'),
             // Admin: show a "low balance" strip when the wallet is below the alert amount (only if a paid service is on:
             // video calls, or a per-minute call price).
-            'walletLow' => fn () => tenancy()->initialized && $user?->isAdmin() && (tenant('video_enabled') || tenant()->chargesCalls())
+            'walletLow' => fn () => tenancy()->initialized && $user?->isAdmin() && (tenant('video_enabled') || tenant()->chargesCalls() || tenant()->paysFromWallet())
                 && (float) tenant('wallet_balance') < (float) tenant('wallet_alert_amount') ? (float) tenant('wallet_balance') : null,
             'locale' => $locale,
             'translations' => fn () => $this->translations($locale),
@@ -53,7 +53,7 @@ class HandleInertiaRequests extends Middleware
                 'recoveryCodes' => $request->session()->get('recoveryCodes'),
             ],
             // Admin: plan ends within 10 days → a "renew" strip (days left; 0 = ends today).
-            'planEndsIn' => fn () => tenancy()->initialized && $user?->isAdmin() && tenant('expiry_date')
+            'planEndsIn' => fn () => tenancy()->initialized && $user?->isAdmin() && ! tenant()->paysFromWallet() && tenant('expiry_date')
                 && ($d = (int) today()->diffInDays(tenant()->expiry_date, false)) <= 10 ? max(0, $d) : null,
             // The Admin's own logo (set by the Master Admin) for the Admin, its people and the browser tab.
             'brandLogo' => tenancy()->initialized ? tenant()->logoUrl() : null,

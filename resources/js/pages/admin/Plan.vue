@@ -4,7 +4,7 @@
  * (price per agent per month × agents × months, + GST) with a Razorpay link and QR; when paid, "valid till" moves on.
  * While a renewal waits, the page asks every 5 seconds whether it has been paid.
  */
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { CalendarClock, CheckCircle2, FileText, QrCode } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted } from 'vue';
 import PageHeader from '@/components/PageHeader.vue';
@@ -13,7 +13,9 @@ import { useT } from '@/lib/i18n';
 
 type Quote = { seats: number; ai_seats: number; months: number; amount: number; period: [string, string] };
 type Bill = { id: number; no: string; date: string; what: string; amount: number; total: number; status: string; period_to: string | null; method: string | null };
+type AgentFee = { id: number; name: string; kind: string; active: boolean; hold: boolean; fee: number; paid_from: string | null; paid_until: string | null };
 const props = defineProps<{
+    walletMode: boolean; agents: AgentFee[]; balance: number;
     plan: { package: string | null; valid_till: string | null; days_left: number | null; seats: number | null; price_per_agent: number; price_per_ai_agent: number; minute_human: number; minute_ai: number };
     quotes: Quote[]; gst: number; online: boolean; bills: Bill[];
     pending: { id: number; no: string; amount: number; total: number; months: number; url: string; qr: string } | null;
@@ -51,7 +53,7 @@ onBeforeUnmount(() => clearInterval(poll));
 
     <div class="mb-5 grid gap-4 md:grid-cols-3">
         <div class="card p-5"><p class="text-sm text-muted">{{ t('Package') }}</p><p class="mt-1 text-xl font-medium text-ink">{{ plan.package ?? '—' }}</p><p v-if="plan.seats" class="text-xs text-muted">{{ t(':count agents', { count: plan.seats }) }}</p></div>
-        <div class="card p-5">
+        <div v-if="!walletMode" class="card p-5">
             <p class="text-sm text-muted">{{ t('Valid till') }}</p>
             <p class="mt-1 text-xl font-medium" :class="plan.days_left !== null && plan.days_left <= 10 ? 'text-brand' : 'text-ink'">{{ plan.valid_till ? date(plan.valid_till) : '—' }}</p>
             <p v-if="plan.days_left !== null" class="text-xs text-muted">{{ plan.days_left >= 0 ? t(':count days left', { count: plan.days_left }) : t('Expired') }}</p>
@@ -65,6 +67,34 @@ onBeforeUnmount(() => clearInterval(poll));
         </div>
     </div>
 
+    <!-- Wallet billing: each agent's month from the wallet -->
+    <template v-if="walletMode">
+        <div class="card mb-5 p-5 text-sm text-body">
+            {{ t('Everything is paid from your wallet: each agent\'s month is taken in advance the day the agent is added, call minutes as they happen. A day an agent is absent or on leave (working days) comes back to the wallet the next day.') }}
+            <Link href="/admin/wallet" class="ml-1 font-medium text-brand">{{ t('Wallet') }} ₹{{ number(balance) }} →</Link>
+        </div>
+        <div class="card mb-5 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="table">
+                    <thead><tr><th>{{ t('Agent') }}</th><th class="text-right">{{ t('Monthly fee') }}</th><th>{{ t('Paid month') }}</th><th>{{ t('Status') }}</th></tr></thead>
+                    <tbody>
+                        <tr v-for="a in agents" :key="a.id" :class="!a.active && 'opacity-50'">
+                            <td><p class="font-medium text-ink">{{ a.name }}</p><p class="text-xs text-muted">{{ a.kind === 'ai' ? t('AI agent') : t('Human agent') }}</p></td>
+                            <td class="text-right tabular-nums">₹{{ number(a.fee) }}</td>
+                            <td class="text-xs">{{ a.paid_from && a.paid_until ? `${date(a.paid_from)} – ${date(a.paid_until)}` : '—' }}</td>
+                            <td>
+                                <span v-if="a.hold" class="pill-red">{{ t('On hold — recharge') }}</span>
+                                <span v-else-if="!a.active" class="pill-grey">{{ t('Off') }}</span>
+                                <span v-else class="pill-green">{{ t('Paid') }}</span>
+                            </td>
+                        </tr>
+                        <tr v-if="!agents.length"><td colspan="4" class="py-10 text-center text-muted">{{ t('No agents yet') }}</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </template>
+    <template v-if="!walletMode">
     <!-- Renewal waiting to be paid -->
     <div v-if="pending" class="card mb-5 grid gap-5 p-5 md:grid-cols-[auto_1fr]">
         <div class="mx-auto rounded-2xl border bg-white p-2" v-html="pending.qr" />
@@ -115,4 +145,5 @@ onBeforeUnmount(() => clearInterval(poll));
             </table>
         </div>
     </div>
+    </template>
 </template>

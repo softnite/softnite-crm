@@ -7,6 +7,7 @@ use App\Models\Central\MasterAuditLog;
 use App\Models\Central\Package;
 use App\Models\Central\Tenant;
 use App\Models\Central\WalletInvoice;
+use App\Services\Billing\AgentBilling;
 use App\Services\Billing\Wallet;
 use App\Services\Billing\WalletRecharge;
 use Illuminate\Http\RedirectResponse;
@@ -38,6 +39,7 @@ class WalletController extends Controller
                 'package_minute_human' => (float) ($tenant->package?->price_per_minute_human ?? 0),
                 'package_minute_ai' => (float) ($tenant->package?->price_per_minute_ai ?? 0),
                 'valid_till' => $tenant->expiry_date?->toDateString(),
+                'billing_mode' => $tenant->billing_mode,
             ],
             'packages' => Package::orderBy('name')->get(['id', 'name', 'price_per_agent', 'price_per_ai_agent', 'max_agents']),
             'agentCounts' => WalletRecharge::agentCounts($tenant),
@@ -59,6 +61,9 @@ class WalletController extends Controller
             ? $wallet->credit($tenant, $amount, $data['note'], $request->user()->id)
             : $wallet->adjust($tenant, $amount, $data['note'], $request->user()->id);
         MasterAuditLog::record('wallet_change', $tenant->id, "₹$amount · {$data['note']}");
+        if ($amount > 0) {
+            $tenant->run(fn () => app(AgentBilling::class)->releaseHolds());
+        }
 
         return back()->with('success', __('Wallet updated.'));
     }
@@ -72,6 +77,16 @@ class WalletController extends Controller
         ]);
         $tenant->update(['minute_rate_human' => $data['minute_rate_human'] ?? null, 'minute_rate_ai' => $data['minute_rate_ai'] ?? null]);
         MasterAuditLog::record('minute_rates', $tenant->id, 'human '.($data['minute_rate_human'] ?? 'package').' · AI '.($data['minute_rate_ai'] ?? 'package'));
+
+        return back()->with('success', __('Saved.'));
+    }
+
+    /** wallet = everything from the prepaid wallet (no "valid till"); invoice = renewal GST bill for the plan. */
+    public function billingMode(Request $request, Tenant $tenant): RedirectResponse
+    {
+        $data = $request->validate(['billing_mode' => ['required', 'in:wallet,invoice']]);
+        $tenant->update($data);
+        MasterAuditLog::record('billing_mode', $tenant->id, $data['billing_mode']);
 
         return back()->with('success', __('Saved.'));
     }
