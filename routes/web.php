@@ -29,6 +29,10 @@ Route::post('/language', [HomeController::class, 'language'])->name('language');
 Route::middleware(['auth', 'role:master'])->prefix('master')->name('master.')->group(function () {
     Route::get('/', [Master\DashboardController::class, 'index'])->name('dashboard');
     Route::get('admins', [Master\AdminController::class, 'index'])->name('admins');
+    Route::get('admins/export', [Master\AdminController::class, 'export'])->middleware('throttle:10,1');
+    Route::get('partners', [Master\PartnerController::class, 'index'])->name('partners');
+    Route::post('partners', [Master\PartnerController::class, 'store']);
+    Route::put('partners/{partner}', [Master\PartnerController::class, 'update']);
     Route::post('admins', [Master\AdminController::class, 'store']);
     Route::put('admins/{tenant}', [Master\AdminController::class, 'update']);
     Route::post('admins/{tenant}/login-as', [Master\AdminController::class, 'loginAs']);

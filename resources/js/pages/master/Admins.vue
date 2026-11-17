@@ -1,28 +1,30 @@
 <script setup lang="ts">
 /** Master Admin: add and edit Admins (customer companies). Each new Admin gets its own database. */
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { Building2, ImageUp, KeyRound, LogIn, Pencil, Plus, Wallet } from '@lucide/vue';
-import { ref } from 'vue';
+import { Building2, FileSpreadsheet, ImageUp, KeyRound, LogIn, Pencil, Plus, Wallet } from '@lucide/vue';
+import { computed, ref } from 'vue';
 import EmptyState from '@/components/EmptyState.vue';
 import Field from '@/components/Field.vue';
 import Modal from '@/components/Modal.vue';
 import PageHeader from '@/components/PageHeader.vue';
+import SearchSelect from '@/components/SearchSelect.vue';
 import { date, number, statusPill } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 
 const { t } = useT();
 
 type Admin = { id: string; company_name: string; contact_person: string; mobile: string; email: string; package_id: number | null; package: string | null; expiry_date: string | null; status: string; balance: number; video_enabled: boolean; video_rate: number;
-    address: string | null; pincode: string | null; state: string | null; gstin: string | null; logo: string | null };
+    address: string | null; pincode: string | null; state: string | null; gstin: string | null; logo: string | null; partner_id: number | null; partner: string | null };
 
-defineProps<{ admins: Admin[]; packages: { id: number; name: string }[]; canLoginAs: boolean; states: string[] }>();
+const props = defineProps<{ admins: Admin[]; packages: { id: number; name: string }[]; canLoginAs: boolean; states: string[]; partners: { id: number; name: string; city: string | null }[] }>();
+const partnerOptions = computed(() => props.partners.map((p) => ({ id: p.id, name: p.name, hint: p.city })));
 
 const createOpen = ref(false);
 const editing = ref<Admin | null>(null);
 
 // Address + state + optional GSTIN are printed on Softnite's GST bills to this Admin (wallet recharge, renewal).
-const createForm = useForm({ code: '', company_name: '', contact_person: '', mobile: '', email: '', package_id: null as number | null, expiry_date: '', password: '', address: '', pincode: '', state: '', gstin: '' });
-const editForm = useForm({ company_name: '', contact_person: '', mobile: '', package_id: null as number | null, expiry_date: '', status: 'active', address: '', pincode: '', state: '', gstin: '' });
+const createForm = useForm({ code: '', company_name: '', contact_person: '', mobile: '', email: '', package_id: null as number | null, expiry_date: '', password: '', address: '', pincode: '', state: '', gstin: '', softnite_partner_id: null as number | null });
+const editForm = useForm({ company_name: '', contact_person: '', mobile: '', package_id: null as number | null, expiry_date: '', status: 'active', address: '', pincode: '', state: '', gstin: '', softnite_partner_id: null as number | null });
 const passwordForm = useForm({ password: '', password_confirmation: '', disable_two_factor: false });
 const logoForm = useForm({ logo: null as File | null });
 
@@ -39,7 +41,7 @@ function create() {
 function edit(a: Admin) {
     editing.value = a;
     editForm.defaults({ company_name: a.company_name, contact_person: a.contact_person, mobile: a.mobile, package_id: a.package_id, expiry_date: a.expiry_date ?? '', status: a.status,
-        address: a.address ?? '', pincode: a.pincode ?? '', state: a.state ?? '', gstin: a.gstin ?? '' });
+        address: a.address ?? '', pincode: a.pincode ?? '', state: a.state ?? '', gstin: a.gstin ?? '', softnite_partner_id: a.partner_id });
     passwordForm.reset();
     editForm.reset();
 }
@@ -69,6 +71,7 @@ function loginAs(a: Admin) {
 <template>
     <Head :title="t('Admins')" />
     <PageHeader :title="t('Admins')" :subtitle="t('Companies using Softnite CRM. Softnite itself is the first one.')">
+        <a href="/master/admins/export" class="btn-light"><FileSpreadsheet class="size-4" /> {{ t('Export to Excel') }}</a>
         <button class="btn-primary" @click="createOpen = true"><Plus class="size-4" /> {{ t('Add Admin') }}</button>
     </PageHeader>
 
@@ -79,7 +82,7 @@ function loginAs(a: Admin) {
                 <thead><tr><th>{{ t('Company') }}</th><th>{{ t('Contact') }}</th><th>{{ t('Package') }}</th><th>{{ t('Valid till') }}</th><th>{{ t('Status') }}</th><th class="text-right">{{ t('Wallet') }}</th><th>{{ t('Video calls') }}</th><th></th></tr></thead>
                 <tbody>
                     <tr v-for="a in admins" :key="a.id">
-                        <td><div class="flex items-center gap-2"><img v-if="a.logo" :src="a.logo" alt="" class="size-8 rounded-lg border object-contain" /><div><p class="font-medium text-ink">{{ a.company_name }}</p><p class="text-xs text-muted">code: {{ a.id }}<span v-if="a.state"> · {{ a.state }}</span></p></div></div></td>
+                        <td><div class="flex items-center gap-2"><img v-if="a.logo" :src="a.logo" alt="" class="size-8 rounded-lg border object-contain" /><div><p class="font-medium text-ink">{{ a.company_name }}</p><p class="text-xs text-muted">code: {{ a.id }}<span v-if="a.state"> · {{ a.state }}</span><span v-if="a.partner"> · {{ t('Partner') }}: {{ a.partner }}</span></p></div></div></td>
                         <td><p>{{ a.contact_person }}</p><p class="text-xs text-muted">{{ a.email }} · {{ a.mobile }}</p></td>
                         <td>{{ a.package ?? '—' }}</td>
                         <td>{{ date(a.expiry_date) }}</td>
@@ -113,6 +116,9 @@ function loginAs(a: Admin) {
             <Field :label="t('Admin login email')" :error="createForm.errors.email"><input v-model="createForm.email" type="email" class="input" required /></Field>
             <Field :label="t('Password')" :error="createForm.errors.password"><input v-model="createForm.password" type="password" class="input" minlength="8" required /></Field>
             <Field :label="t('Valid till')" :error="createForm.errors.expiry_date"><input v-model="createForm.expiry_date" type="date" class="input" /></Field>
+            <Field class="sm:col-span-2" :label="t('Partner (who brought this Admin)')" :hint="t('Add partners once in Master → Partners.')" :error="createForm.errors.softnite_partner_id">
+                <SearchSelect v-model="createForm.softnite_partner_id" :options="partnerOptions" :placeholder="t('No partner')" />
+            </Field>
             <Field class="sm:col-span-2" :label="t('Full address')" :error="createForm.errors.address"><textarea v-model="createForm.address" rows="2" class="input" required maxlength="300" /></Field>
             <Field :label="t('PIN code')" :error="createForm.errors.pincode"><input v-model="createForm.pincode" class="input" inputmode="numeric" maxlength="6" required /></Field>
             <Field :label="t('State')" :error="createForm.errors.state"><select v-model="createForm.state" class="input" required><option value="" disabled>—</option><option v-for="s in states" :key="s" :value="s">{{ s }}</option></select></Field>
@@ -135,6 +141,9 @@ function loginAs(a: Admin) {
             <Field :label="t('Valid till')"><input v-model="editForm.expiry_date" type="date" class="input" /></Field>
             <Field :label="t('Status')">
                 <select v-model="editForm.status" class="input"><option value="active">{{ t('Active') }}</option><option value="suspended">{{ t('Suspended') }}</option></select>
+            </Field>
+            <Field class="sm:col-span-2" :label="t('Partner (who brought this Admin)')" :hint="t('Add partners once in Master → Partners.')" :error="editForm.errors.softnite_partner_id">
+                <SearchSelect v-model="editForm.softnite_partner_id" :options="partnerOptions" :placeholder="t('No partner')" />
             </Field>
             <Field class="sm:col-span-2" :label="t('Full address')" :error="editForm.errors.address"><textarea v-model="editForm.address" rows="2" class="input" required maxlength="300" /></Field>
             <Field :label="t('PIN code')" :error="editForm.errors.pincode"><input v-model="editForm.pincode" class="input" inputmode="numeric" maxlength="6" required /></Field>

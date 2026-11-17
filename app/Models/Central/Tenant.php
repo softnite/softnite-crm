@@ -46,7 +46,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         return [
             'id', 'company_name', 'contact_person', 'mobile', 'email', 'package_id',
             'expiry_date', 'status', 'webhook_token', 'wallet_balance', 'video_enabled', 'video_rate_per_minute',
-            'billing_name', 'billing_gstin', 'billing_address', 'billing_state', 'billing_pincode', 'wallet_alert_amount', 'logo_path', 'minute_rate_human', 'minute_rate_ai', 'billing_mode',
+            'billing_name', 'billing_gstin', 'billing_address', 'billing_state', 'billing_pincode', 'wallet_alert_amount', 'logo_path', 'minute_rate_human', 'minute_rate_ai', 'billing_mode', 'softnite_partner_id',
             'created_at', 'updated_at',
         ];
     }
@@ -59,6 +59,12 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public function package(): BelongsTo
     {
         return $this->belongsTo(Package::class);
+    }
+
+    /** The Softnite partner who brought this Admin (if any). */
+    public function softnitePartner(): BelongsTo
+    {
+        return $this->belongsTo(SoftnitePartner::class, 'softnite_partner_id');
     }
 
     public function walletInvoices(): HasMany

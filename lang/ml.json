@@ -857,5 +857,17 @@
     "Test Zoho": "Zoho പരിശോധിക്കുക",
     "The wallet balance is too low for your monthly fee. Please ask your Admin to recharge.": "നിങ്ങളുടെ മാസ ഫീസിന് വാലറ്റ് ബാലൻസ് കുറവാണ്. നിങ്ങളുടെ Admin-നോട് റീചാർജ് ചെയ്യാൻ പറയുക.",
     "Agent month": "ഏജന്റ് മാസം",
-    "Agent day(s) back": "ഏജന്റ് ദിവസങ്ങൾ തിരികെ"
+    "Agent day(s) back": "ഏജന്റ് ദിവസങ്ങൾ തിരികെ",
+    "Active (shown in the Admin form)": "സജീവം (Admin ഫോമിൽ കാണും)",
+    "Add partners once in Master → Partners.": "പാർട്ണർമാരെ ഒരിക്കൽ Master → Partners-ൽ ചേർക്കുക.",
+    "Choose…": "തിരഞ്ഞെടുക്കുക…",
+    "Clear": "മായ്ക്കുക",
+    "Export to Excel": "Excel-ലേക്ക് export ചെയ്യുക",
+    "No partner": "പാർട്ണർ ഇല്ല",
+    "Nothing found": "ഒന്നും കണ്ടെത്തിയില്ല",
+    "Partner (who brought this Admin)": "പാർട്ണർ (ഈ Admin-നെ കൊണ്ടുവന്നത്)",
+    "Partner :name added.": "പാർട്ണർ :name ചേർത്തു.",
+    "Partner name": "പാർട്ണറുടെ പേര്",
+    "Softnite's partners who bring Admins. Add a partner once, then choose it on the Admin.": "Admin-മാരെ കൊണ്ടുവരുന്ന Softnite പാർട്ണർമാർ. ഒരിക്കൽ ചേർത്ത്, പിന്നെ Admin-ൽ തിരഞ്ഞെടുക്കുക.",
+    "Type to search": "തിരയാൻ എഴുതുക"
 }

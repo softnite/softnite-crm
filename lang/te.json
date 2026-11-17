@@ -857,5 +857,17 @@
     "Test Zoho": "Zoho పరీక్షించండి",
     "The wallet balance is too low for your monthly fee. Please ask your Admin to recharge.": "మీ నెల ఫీజుకు వాలెట్ బ్యాలెన్స్ తక్కువ. మీ Admin ని రీఛార్జ్ చేయమని అడగండి.",
     "Agent month": "ఏజెంట్ నెల",
-    "Agent day(s) back": "ఏజెంట్ రోజులు తిరిగి"
+    "Agent day(s) back": "ఏజెంట్ రోజులు తిరిగి",
+    "Active (shown in the Admin form)": "యాక్టివ్ (Admin ఫారంలో కనిపిస్తుంది)",
+    "Add partners once in Master → Partners.": "పార్ట్‌నర్లను ఒకసారి Master → Partners లో జోడించండి.",
+    "Choose…": "ఎంచుకోండి…",
+    "Clear": "క్లియర్",
+    "Export to Excel": "Excel కు export చేయండి",
+    "No partner": "పార్ట్‌నర్ లేరు",
+    "Nothing found": "ఏమీ దొరకలేదు",
+    "Partner (who brought this Admin)": "పార్ట్‌నర్ (ఈ Admin ని తీసుకొచ్చినవారు)",
+    "Partner :name added.": "పార్ట్‌నర్ :name జోడించబడ్డారు.",
+    "Partner name": "పార్ట్‌నర్ పేరు",
+    "Softnite's partners who bring Admins. Add a partner once, then choose it on the Admin.": "Admin లను తీసుకొచ్చే Softnite పార్ట్‌నర్లు. ఒకసారి జోడించి, తర్వాత Admin లో ఎంచుకోండి.",
+    "Type to search": "వెతకడానికి రాయండి"
 }

@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Master;
 
+use App\Exports\AdminsExport;
 use App\Http\Controllers\Controller;
 use App\Models\Central\MasterAuditLog;
 use App\Models\Central\Package;
+use App\Models\Central\SoftnitePartner;
 use App\Models\Central\Tenant;
 use App\Models\User;
 use App\Services\Tenants\CreateAdmin;
@@ -18,6 +20,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /** Master Admin: add / edit Admins (customer companies), and "Login as Admin" for support. */
 class AdminController extends Controller
@@ -25,7 +29,9 @@ class AdminController extends Controller
     public function index(): Response
     {
         return Inertia::render('master/Admins', [
-            'admins' => Tenant::with('package:id,name')->orderBy('company_name')->get()->map(fn (Tenant $t) => [
+            'admins' => Tenant::with(['package:id,name', 'softnitePartner:id,name'])->orderBy('company_name')->get()->map(fn (Tenant $t) => [
+                'partner_id' => $t->softnite_partner_id,
+                'partner' => $t->softnitePartner?->name,
                 'id' => $t->id,
                 'company_name' => $t->company_name,
                 'contact_person' => $t->contact_person,
@@ -47,6 +53,7 @@ class AdminController extends Controller
             'packages' => Package::where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'canLoginAs' => (bool) config('crm.master_login_as'),
             'states' => array_values(config('crm.gst_states')),
+            'partners' => SoftnitePartner::where('is_active', true)->orderBy('name')->get(['id', 'name', 'city']),
         ]);
     }
 
@@ -58,6 +65,7 @@ class AdminController extends Controller
             'pincode' => ['required', 'digits:6'],
             'state' => ['required', Rule::in(array_values(config('crm.gst_states')))],
             'gstin' => ['nullable', 'string', 'size:15', 'regex:/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/i'],
+            'softnite_partner_id' => ['nullable', 'exists:softnite_partners,id'],
         ];
     }
 
@@ -69,7 +77,7 @@ class AdminController extends Controller
             throw ValidationException::withMessages(['gstin' => __('This GSTIN belongs to another state.')]);
         }
 
-        return ['billing_name' => $data['company_name'], 'billing_address' => $data['address'], 'billing_pincode' => $data['pincode'],
+        return ['softnite_partner_id' => $data['softnite_partner_id'] ?? null, 'billing_name' => $data['company_name'], 'billing_address' => $data['address'], 'billing_pincode' => $data['pincode'],
             'billing_state' => $data['state'], 'billing_gstin' => $gstin];
     }
 
@@ -110,6 +118,14 @@ class AdminController extends Controller
         MasterAuditLog::record('admin_updated', $tenant->id, "status {$data['status']}");
 
         return back()->with('success', 'Saved.');
+    }
+
+    /** All Admins with their details as an Excel file (agents counted in each Admin's own database). */
+    public function export(): BinaryFileResponse
+    {
+        MasterAuditLog::record('admins_exported', null, 'Admins exported to Excel');
+
+        return Excel::download(new AdminsExport, 'softnite-crm-admins-'.now()->format('Y-m-d').'.xlsx');
     }
 
     /** Logo of the Admin: shown on every screen of that Admin, its agents' app and the browser tab. PNG / JPG / WebP. */
