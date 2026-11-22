@@ -3,6 +3,7 @@
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { Bot, PhoneIncoming, PhoneMissed, PhoneOutgoing, Star } from '@lucide/vue';
 import { computed, reactive, ref } from 'vue';
+import CallSteps from '@/components/CallSteps.vue';
 import Modal from '@/components/Modal.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Pagination from '@/components/Pagination.vue';
@@ -22,6 +23,7 @@ const props = defineProps<{
 }>();
 
 const filter = reactive({ ...props.filters, direction: props.filters.direction ?? '', agent_id: props.filters.agent_id ?? '', missed: props.filters.missed ?? '' });
+const stepsOf = ref<number | null>(null);
 const scoring = ref<CallRow | null>(null);
 const score = useForm({ marks: {} as Record<string, number>, remarks: '' });
 const total = computed(() => Object.values(score.marks).reduce((a, b) => a + (Number(b) || 0), 0));
@@ -72,7 +74,9 @@ function saveScore() {
                             <PhoneOutgoing v-else class="size-4 text-ok" />
                         </td>
                         <td><p class="text-ink">{{ c.customer }}</p><p class="text-xs text-muted tabular-nums">{{ c.phone }}</p></td>
-                        <td>{{ c.agent ?? '—' }}</td>
+                        <td>
+                            <button class="text-left hover:text-brand" @click="stepsOf = c.id">{{ c.agent ?? '—' }} <span v-if="c.transfers" class="pill-blue">{{ t('transferred :count×', { count: c.transfers }) }}</span><br /><span class="text-xs text-brand">{{ t('Details') }}</span></button>
+                        </td>
                         <td class="text-xs tabular-nums">{{ c.dni ?? '—' }}<span v-if="c.dtmf" class="pill-grey ml-1">key {{ c.dtmf }}</span></td>
                         <td><span :class="c.is_missed ? 'pill-red' : statusPill(c.status)">{{ c.is_missed ? t('Missed') : c.status }}</span></td>
                         <td class="text-right tabular-nums">{{ duration(c.talk_seconds) }}<p v-if="c.charged" class="text-xs text-muted">₹{{ c.charged }}</p></td>
@@ -91,6 +95,8 @@ function saveScore() {
         </div>
         <Pagination :page="calls" />
     </div>
+
+    <CallSteps :call-id="stepsOf" @close="stepsOf = null" />
 
     <Modal :open="!!scoring" :title="t('Score call — :agent', { agent: scoring?.agent ?? '' })" @close="scoring = null">
         <form class="space-y-5" @submit.prevent="saveScore">

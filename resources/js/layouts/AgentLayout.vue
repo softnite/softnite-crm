@@ -10,6 +10,8 @@
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { Bell, BellRing, CalendarOff, Coffee, Contact, Globe, History, KeyRound, LogOut, Menu, MessageCircle, PhoneIncoming, Wallet, Zap } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import LiveCallBar from '@/components/LiveCallBar.vue';
+import type { LiveCall } from '@/components/LiveCallBar.vue';
 import FlashMessages from '@/components/FlashMessages.vue';
 import TrustComputerDialog from '@/components/TrustComputerDialog.vue';
 import Logo from '@/components/Logo.vue';
@@ -23,6 +25,7 @@ const page = usePage();
 const user = computed(() => page.props.auth.user);
 const status = ref(user.value?.status ?? 'offline');
 const ringing = ref<{ call_id: number; event: string; lead: AgentLead | null; dtmf: string | null } | null>(null);
+const call = ref<LiveCall | null>(null);
 const dismissedCall = ref<number | null>(null);
 const dueCount = ref(0);
 const chatUnread = ref(0);
@@ -39,6 +42,7 @@ async function checkLive() {
         }
         const data = await res.json();
         status.value = data.status;
+        call.value = data.call ?? null;
         dueCount.value = data.dueCount;
         chatUnread.value = data.chatUnread ?? 0;
         noticeUnread.value = data.noticeUnread ?? 0;
@@ -120,6 +124,8 @@ onBeforeUnmount(() => clearInterval(poll));
         <main class="mx-auto max-w-xl px-4 py-5">
             <slot />
         </main>
+
+        <LiveCallBar v-if="call" :call="call" @changed="checkLive" />
 
         <!-- Bottom tabs -->
         <nav class="fixed inset-x-0 bottom-0 z-20 border-t bg-white/95 backdrop-blur" style="padding-bottom: env(safe-area-inset-bottom)">

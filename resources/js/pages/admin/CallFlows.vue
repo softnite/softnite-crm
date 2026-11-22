@@ -4,13 +4,14 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import { Headphones, PhoneIncoming, Plus, Workflow } from '@lucide/vue';
 import { ref } from 'vue';
 import Field from '@/components/Field.vue';
+import HoldMusic from '@/components/HoldMusic.vue';
 import Modal from '@/components/Modal.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { useT } from '@/lib/i18n';
 
 defineProps<{
     flows: { id: number; name: string; is_active: boolean; numbers: string[]; keys: string[] }[];
-    freeNumbers: string[]; incomingCount: number; departmentCount: number;
+    freeNumbers: string[]; incomingCount: number; departmentCount: number; holdAudio: string | null; audioBase: string;
 }>();
 const { t } = useT();
 const open = ref(false);
@@ -29,6 +30,8 @@ const form = useForm({ name: '' });
         <Link href="/admin/groups" class="card flex gap-3 p-4 hover:border-brand/40"><Headphones class="size-5 shrink-0 text-brand" /><div><p class="font-medium text-ink">2. {{ t('Departments and their agents') }}</p><p class="text-xs text-muted">{{ departmentCount ? t(':count departments', { count: departmentCount }) : t('Make one first, e.g. Sales.') }}</p></div></Link>
         <div class="card flex gap-3 p-4"><Workflow class="size-5 shrink-0 text-brand" /><div><p class="font-medium text-ink">3. {{ t('Call flow') }}</p><p class="text-xs text-muted">{{ t('Welcome message, languages, keys, working hours.') }}</p></div></div>
     </div>
+
+    <HoldMusic :path="holdAudio" class="mb-5" />
 
     <p v-if="freeNumbers.length" class="mb-4 rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn">{{ t('Without a call flow: :numbers', { numbers: freeNumbers.join(', ') }) }}</p>
 

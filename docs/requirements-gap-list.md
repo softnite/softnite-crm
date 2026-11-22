@@ -79,10 +79,12 @@ Still open:
    that day's money back.
 2. 2-step verification can be set up again without the password.
 3. No tests yet for: agent fees, GST bill PDF numbers, masked numbers, payroll, leads, campaigns, partner portal.
-4. 248 new sentences (numbers, departments, call flow, billing) are in English only; the 11 other languages are missing.
-5. The IVR answers the operator at /hooks/ivr/{token}, but no operator has connected to it yet: no real call was tried.
+4. Master screens (numbers, billing) and the newest sentences (hold, transfer, call details) are in English only.
 6. Razorpay links, Zoho and email were tested with fake answers only; no real key has been used.
-7. Operator voicemail and call transfer need the operator's API.
+7. Hold, transfer and voicemail: the software side is ready, but they work only when the operator gives an API; tested
+   with pretend answers only.
+8. Later (owner, 22 Nov): several operators (Airtel, Vodafone Idea ...) with a switch, when their APIs are integrated.
+   Place for it: app/Telephony/Operators + config/crm.php; today one operator per Admin (Settings).
 
 ## The owner's bug file of 22 Nov (10 points)
 
@@ -98,3 +100,11 @@ Still open:
 | 8 Admin form: several incoming / outgoing numbers, exclusive | built, tested, used by hand |
 | 9 Add-on price per extra number at renewal | built, tested, used by hand |
 | 10 Users only get the Admin's numbers | built and tested |
+## Asked on 22 Nov after the bug file
+
+| Asked | State |
+|---|---|
+| Audio file for the welcome | built, tested |
+| Hold music (incoming, outgoing, transfer) | built, tested, uploaded by hand |
+| Agent to agent transfer of a live call | built, tested; waits for the operator's API |
+| Admin sees each agent, time, talk and hold of a call | built, tested, used by hand |

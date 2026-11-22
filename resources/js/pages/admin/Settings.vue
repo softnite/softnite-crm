@@ -12,7 +12,7 @@ const { t } = useT();
 
 const props = defineProps<{
     settings: { operator: string; work_start: string; work_end: string; lunch_minutes: number; facebook_verify_token: string | null; facebook_campaign_id: number | null; facebook_token_saved: boolean; facebook_secret_saved: boolean; pt_amount: number; pt_from: number;
-        indiamart_key_saved: boolean; indiamart_campaign_id: number | null; justdial_campaign_id: number | null; webhook_campaign_id: number | null; google_campaign_id: number | null; google_key_saved: boolean; click_to_call_saved: boolean; click_to_call_method: string;
+        indiamart_key_saved: boolean; indiamart_campaign_id: number | null; justdial_campaign_id: number | null; webhook_campaign_id: number | null; google_campaign_id: number | null; google_key_saved: boolean; call_control_saved: boolean; call_control_method: string; click_to_call_saved: boolean; click_to_call_method: string;
         ai_scoring_enabled: boolean; deepgram_key_saved: boolean; anthropic_key_saved: boolean };
     justdialWebhook: string;
     leadsWebhook: string;
@@ -26,7 +26,7 @@ const props = defineProps<{
     holidays: { id: number; date: string; name: string }[];
 }>();
 
-const form = useForm({ ...props.settings, facebook_page_token: '', facebook_app_secret: '', indiamart_crm_key: '', google_lead_key: '', click_to_call_url: '', click_to_call_clear: false, deepgram_api_key: '', anthropic_api_key: '' });
+const form = useForm({ ...props.settings, facebook_page_token: '', facebook_app_secret: '', indiamart_crm_key: '', google_lead_key: '', click_to_call_url: '', click_to_call_clear: false, call_control_url: '', call_control_clear: false, deepgram_api_key: '', anthropic_api_key: '' });
 const dnd = useForm({ numbers: '' });
 const holiday = useForm({ date: '', name: '' });
 const copied = ref('');
@@ -80,6 +80,22 @@ const eventLabels: Record<string, string> = { dial: 'Dial call (agent ringing)',
                     <Field :label="t('Method')"><select v-model="form.click_to_call_method" class="input"><option>GET</option><option>POST</option></select></Field>
                     <div class="flex items-end gap-2">
                         <label v-if="settings.click_to_call_saved" class="flex items-center gap-1.5 pb-2.5 text-xs"><input v-model="form.click_to_call_clear" type="checkbox" class="accent-brand" /> {{ t('Switch off') }}</label>
+                        <button class="btn-primary" :disabled="form.processing">{{ t('Save') }}</button>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Hold and transfer of a live call -->
+            <form class="mt-5 space-y-3 border-t pt-5" @submit.prevent="form.put('/admin/settings', { preserveScroll: true, onSuccess: () => form.reset('call_control_url', 'call_control_clear') })">
+                <h3 class="font-medium text-ink">{{ t('Hold and transfer') }} <span :class="settings.call_control_saved ? 'pill-green' : 'pill-grey'">{{ settings.call_control_saved ? t('Connected') : t('Off') }}</span></h3>
+                <p class="text-xs text-muted">{{ t('Web address from your operator. Place-holders: {action} = hold / resume / transfer, {callid}, {agent} = next agent\'s phone, {audio} = hold music.') }}</p>
+                <div class="grid gap-3 md:grid-cols-[1fr_8rem_auto]">
+                    <Field :label="settings.call_control_saved ? t('Address (saved — paste only to change)') : t('Address')" :error="form.errors.call_control_url">
+                        <input v-model="form.call_control_url" type="password" class="input" autocomplete="off" placeholder="https://…?do={action}&call={callid}&to={agent}&music={audio}" />
+                    </Field>
+                    <Field :label="t('Method')"><select v-model="form.call_control_method" class="input"><option>GET</option><option>POST</option></select></Field>
+                    <div class="flex items-end gap-2">
+                        <label v-if="settings.call_control_saved" class="flex items-center gap-1.5 pb-2.5 text-xs"><input v-model="form.call_control_clear" type="checkbox" class="accent-brand" /> {{ t('Switch off') }}</label>
                         <button class="btn-primary" :disabled="form.processing">{{ t('Save') }}</button>
                     </div>
                 </div>

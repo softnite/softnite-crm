@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Agents\AgentPresence;
 use App\Services\Calls\CallControl;
 use App\Support\Languages;
+use App\Telephony\CallEvent;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,7 +47,7 @@ class HomeController extends Controller
 
     /**
      * Polled every few seconds by the app:
-     *   ringing   a call the operator is putting through to me right now (show the lead)
+     *   ringing   a call that rings on my phone right now (pop-up with the lead)
      *   call      the call I am talking on (or that is being transferred to me), for the hold / transfer buttons
      *   dueCount  call-backs that are due now
      */
@@ -55,7 +56,7 @@ class HomeController extends Controller
         $me = $request->user();
         $ringing = CallLog::with('lead.campaign')
             ->where('agent_id', $me->id)
-            ->whereIn('last_event', ['dial', 'attended'])
+            ->where('last_event', CallEvent::DIAL)
             ->where('updated_at', '>=', now()->subMinutes(2))
             ->latest('updated_at')->first();
 

@@ -58,7 +58,7 @@ export interface AgentLead {
     extra: Record<string, string> | null;
 }
 
-export interface CallRow {
+export interface CallRow { transfers: number;
     id: number;
     direction: 'in' | 'out';
     customer: string;

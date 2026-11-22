@@ -90,6 +90,7 @@ function remove() {
             <section class="card space-y-3 p-5">
                 <p class="flex items-center gap-2 font-medium text-ink"><Volume2 class="size-4 text-brand" /> 2. {{ t('Welcome message') }}</p>
                 <textarea v-model="form.welcome_text" rows="2" class="input" maxlength="1000" :placeholder="t('e.g. Welcome to our company.')" />
+                <p class="text-xs text-muted">{{ t('Type the message, or upload an audio file: the file plays instead of the text.') }}</p>
                 <div class="flex flex-wrap items-center gap-4">
                     <label class="flex items-center gap-2 text-xs text-muted">{{ t('Spoken in') }} <select v-model="form.welcome_language" class="input w-auto py-1.5 text-sm"><option v-for="l in languages" :key="l.code" :value="l.code">{{ l.name }}</option></select></label>
                     <FlowAudio v-model="form.welcome_audio" />

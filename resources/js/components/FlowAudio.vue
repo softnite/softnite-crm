@@ -1,7 +1,7 @@
 <script setup lang="ts">
-/** A recorded message (mp3 / wav) instead of the spoken text. v-model = stored path or null. */
+/** An audio file (mp3 / wav): it plays instead of the typed text. v-model = stored path or null. */
 import { usePage } from '@inertiajs/vue3';
-import { Mic, Trash2 } from '@lucide/vue';
+import { Trash2, Upload } from '@lucide/vue';
 import { ref } from 'vue';
 import { useT } from '@/lib/i18n';
 
@@ -42,9 +42,9 @@ async function upload(e: Event) {
     <div class="flex flex-wrap items-center gap-2 text-xs">
         <template v-if="model">
             <audio :src="url()" controls class="h-8 max-w-56" />
-            <button type="button" class="btn-ghost btn-sm" @click="model = null"><Trash2 class="size-3.5" /> {{ t('Remove recording') }}</button>
+            <button type="button" class="btn-ghost btn-sm" @click="model = null"><Trash2 class="size-3.5" /> {{ t('Remove audio') }}</button>
         </template>
-        <label v-else class="flex cursor-pointer items-center gap-1 text-muted hover:text-brand"><Mic class="size-3.5" /> {{ busy ? t('Uploading…') : t('Use a recording (mp3 / wav)') }}<input type="file" accept=".mp3,.wav,.ogg" class="hidden" @change="upload" /></label>
+        <label v-else class="btn-light btn-sm cursor-pointer"><Upload class="size-4" /> {{ busy ? t('Uploading…') : t('Upload audio file (mp3 / wav)') }}<input type="file" accept=".mp3,.wav,.ogg" class="hidden" @change="upload" /></label>
         <span v-if="problem" class="text-brand">{{ problem }}</span>
     </div>
 </template>
