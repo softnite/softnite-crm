@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Support\Languages;
+use App\Support\TrustedDevices;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Inertia\Middleware;
@@ -37,6 +38,8 @@ class HandleInertiaRequests extends Middleware
             ],
             'company' => tenancy()->initialized ? tenant('company_name') : 'Softnite',
             // Video calls are a paid add-on the Master Admin switches on per Admin.
+            // "Trust this computer for 30 days?", right after a correct 2-step code.
+            'trustOffer' => $user ? TrustedDevices::pendingOffer() : null,
             'videoEnabled' => tenancy()->initialized && (bool) tenant('video_enabled'),
             // Admin: show a "low balance" strip when the wallet is below the alert amount (only if a paid service is on:
             // video calls, or a per-minute call price).

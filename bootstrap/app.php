@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureMayUseApp;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureTwoFactorPassed;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -40,6 +41,7 @@ return Application::configure(basePath: dirname(__DIR__))
             ShareErrorsFromSession::class,
             ValidateCsrfToken::class,
             SubstituteBindings::class,
+            EnsureMayUseApp::class,
             EnsureTwoFactorPassed::class,
             SetLocale::class,
             HandleInertiaRequests::class,

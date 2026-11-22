@@ -12,6 +12,7 @@ import {
 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import FlashMessages from '@/components/FlashMessages.vue';
+import TrustComputerDialog from '@/components/TrustComputerDialog.vue';
 import VideoCallHost from '@/components/VideoCallHost.vue';
 import Logo from '@/components/Logo.vue';
 import { number } from '@/lib/format';
@@ -207,6 +208,7 @@ router.on('navigate', () => (menuOpen.value = false));
         </div>
 
         <VideoCallHost v-if="user?.role === 'admin' || user?.role === 'sub_admin'" />
+        <TrustComputerDialog />
         <FlashMessages />
     </div>
 </template>

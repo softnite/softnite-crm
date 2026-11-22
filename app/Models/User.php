@@ -155,6 +155,12 @@ class User extends Authenticatable
         return $this->payroll_by === self::PAYROLL_SOFTNITE;
     }
 
+    /** Switched on, and (agents) not on hold because the wallet could not pay their month. */
+    public function mayUseApp(): bool
+    {
+        return $this->is_active && ! $this->billing_hold;
+    }
+
     public function partner(): BelongsTo
     {
         return $this->belongsTo(Partner::class);

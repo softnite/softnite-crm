@@ -29,6 +29,7 @@ Route::post('/language', [HomeController::class, 'language'])->name('language');
 Route::middleware(['auth', 'role:master'])->prefix('master')->name('master.')->group(function () {
     Route::get('/', [Master\DashboardController::class, 'index'])->name('dashboard');
     Route::get('admins', [Master\AdminController::class, 'index'])->name('admins');
+    Route::get('pincode/{pincode}', [Master\AdminController::class, 'pincode'])->where('pincode', '[0-9]{6}')->middleware('throttle:60,1');
     Route::get('admins/export', [Master\AdminController::class, 'export'])->middleware('throttle:10,1');
     Route::get('partners', [Master\PartnerController::class, 'index'])->name('partners');
     Route::post('partners', [Master\PartnerController::class, 'store']);
@@ -80,6 +81,7 @@ Route::middleware('auth')->group(function () {
     // 2-step verification and trusted computers
     Route::get('/two-factor', [TwoFactorController::class, 'challenge']);
     Route::post('/two-factor', [TwoFactorController::class, 'verify'])->middleware('throttle:6,1');
+    Route::post('/trusted-computer', [TwoFactorController::class, 'answerTrust'])->middleware('throttle:10,1');
     Route::post('/account/two-factor', [TwoFactorController::class, 'start']);
     Route::post('/account/two-factor/confirm', [TwoFactorController::class, 'confirm'])->middleware('throttle:6,1');
     Route::delete('/account/two-factor', [TwoFactorController::class, 'disable'])->middleware('throttle:6,1');

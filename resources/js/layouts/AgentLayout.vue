@@ -11,6 +11,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { Bell, BellRing, CalendarOff, Coffee, Contact, Globe, History, KeyRound, LogOut, Menu, MessageCircle, PhoneIncoming, Wallet, Zap } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import FlashMessages from '@/components/FlashMessages.vue';
+import TrustComputerDialog from '@/components/TrustComputerDialog.vue';
 import Logo from '@/components/Logo.vue';
 import Modal from '@/components/Modal.vue';
 import VideoCallHost from '@/components/VideoCallHost.vue';
@@ -204,6 +205,7 @@ onBeforeUnmount(() => clearInterval(poll));
         </Modal>
 
         <VideoCallHost />
+        <TrustComputerDialog />
         <FlashMessages />
     </div>
 </template>

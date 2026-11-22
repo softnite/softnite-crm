@@ -31,23 +31,19 @@ class FortifyServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // After the password: 2-step code if switched on (not on a trusted computer), then each role's home page.
-        // "Trust this computer" (trust_device) keeps this computer logged in for 30 days.
+        // After the password: the 2-step code if switched on, then each role's home page.
+        // "Trust this computer?" is asked only after a correct code (TwoFactorController, TrustedDevices).
         $this->app->instance(LoginResponse::class, new class implements LoginResponse
         {
             public function toResponse($request)
             {
                 $user = $request->user();
-                $trust = $request->boolean('trust_device');
                 if (TwoFactor::enabled($user) && ! TrustedDevices::trusts($request, $user->scope(), $user->id)) {
-                    $request->session()->put(['two_factor_passed' => false, 'two_factor_trust' => $trust]);
+                    $request->session()->put('two_factor_passed', false);
 
                     return redirect('/two-factor');
                 }
                 $request->session()->put('two_factor_passed', true);
-                if ($trust && ! TrustedDevices::trusts($request, $user->scope(), $user->id)) {
-                    TrustedDevices::remember($request, $user->scope(), $user->id);
-                }
 
                 return redirect()->intended($user->homeUrl());
             }

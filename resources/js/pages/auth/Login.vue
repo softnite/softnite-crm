@@ -11,8 +11,7 @@ defineProps<{ status?: string }>();
 const { t } = useT();
 const page = usePage();
 const showPassword = ref(false);
-// trust_device: stay logged in on this computer for 30 days and skip the 2-step code here (App\Support\TrustedDevices).
-const form = useForm({ login: '', password: '', trust_device: false });
+const form = useForm({ login: '', password: '' });
 
 function submit() {
     form.post('/login', { onFinish: () => form.reset('password') });
@@ -25,7 +24,7 @@ function pickLanguage(e: Event) {
 
 <template>
     <Head :title="t('Log in')" />
-    <div class="wash relative min-h-screen overflow-hidden">
+    <div class="wash relative min-h-screen overflow-clip">
         <!-- soft red glow, like the landing page -->
         <div class="pointer-events-none absolute -top-40 -right-40 size-[520px] rounded-full bg-brand/10 blur-3xl" />
         <div class="pointer-events-none absolute top-1/2 -left-48 size-[420px] rounded-full bg-[#c9b8ff]/30 blur-3xl" />
@@ -79,10 +78,6 @@ function pickLanguage(e: Event) {
                             </div>
                             <p v-if="form.errors.password" class="mt-1 text-xs text-brand">{{ form.errors.password }}</p>
                         </div>
-                        <label class="flex items-center gap-2 text-sm">
-                            <input v-model="form.trust_device" type="checkbox" class="size-4 rounded accent-brand" />
-                            {{ t('Trust this computer for 30 days') }}
-                        </label>
                         <button type="submit" class="btn-primary w-full py-3 text-[15px]" :disabled="form.processing">
                             {{ form.processing ? t('Logging in…') : t('Log in') }}
                         </button>

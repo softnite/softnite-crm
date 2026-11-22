@@ -21,6 +21,7 @@ const partnerOptions = computed(() => props.partners.map((p) => ({ id: p.id, nam
 
 const createOpen = ref(false);
 const editing = ref<Admin | null>(null);
+const resetting = ref<Admin | null>(null);
 
 // Address + state + optional GSTIN are printed on Softnite's GST bills to this Admin (wallet recharge, renewal).
 const createForm = useForm({ code: '', company_name: '', contact_person: '', mobile: '', email: '', package_id: null as number | null, expiry_date: '', password: '', address: '', pincode: '', state: '', gstin: '', softnite_partner_id: null as number | null });
@@ -28,6 +29,25 @@ const editForm = useForm({ company_name: '', contact_person: '', mobile: '', pac
 const passwordForm = useForm({ password: '', password_confirmation: '', disable_two_factor: false });
 const logoForm = useForm({ logo: null as File | null });
 
+// PIN code → state, looked up only while typing (opening Edit never changes a saved state).
+const pinNote = ref('');
+async function lookUpPin(form: typeof createForm | typeof editForm) {
+    pinNote.value = '';
+    if (!/^\d{6}$/.test(form.pincode)) {
+        return;
+    }
+    pinNote.value = t('Looking up…');
+    try {
+        const res = await fetch(`/master/pincode/${form.pincode}`, { headers: { Accept: 'application/json' } });
+        const found = res.ok ? await res.json() : null;
+        if (found && props.states.includes(found.state)) {
+            form.state = found.state;
+        }
+        pinNote.value = found ? `${found.district}, ${found.state}` : t('PIN code not found — choose the state.');
+    } catch {
+        pinNote.value = t('Lookup not available — choose the state.');
+    }
+}
 function suggestCode() {
     if (!createForm.code) {
         createForm.code = createForm.company_name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20);
@@ -40,6 +60,7 @@ function create() {
 
 function edit(a: Admin) {
     editing.value = a;
+    pinNote.value = '';
     editForm.defaults({ company_name: a.company_name, contact_person: a.contact_person, mobile: a.mobile, package_id: a.package_id, expiry_date: a.expiry_date ?? '', status: a.status,
         address: a.address ?? '', pincode: a.pincode ?? '', state: a.state ?? '', gstin: a.gstin ?? '', softnite_partner_id: a.partner_id });
     passwordForm.reset();
@@ -50,8 +71,14 @@ function save() {
     editForm.put(`/master/admins/${editing.value?.id}`, { onSuccess: () => (editing.value = null) });
 }
 
+function openReset(a: Admin) {
+    resetting.value = a;
+    passwordForm.reset();
+    passwordForm.clearErrors();
+}
+
 function resetPassword() {
-    passwordForm.put(`/master/admins/${editing.value?.id}/password`, { preserveScroll: true, onSuccess: () => passwordForm.reset() });
+    passwordForm.put(`/master/admins/${resetting.value?.id}/password`, { preserveScroll: true, onSuccess: () => (resetting.value = null) });
 }
 
 function uploadLogo(e: Event) {
@@ -79,20 +106,32 @@ function loginAs(a: Admin) {
         <EmptyState v-if="!admins.length" :title="t('No Admins yet')" :icon="Building2" />
         <div v-else class="overflow-x-auto">
             <table class="table">
-                <thead><tr><th>{{ t('Company') }}</th><th>{{ t('Contact') }}</th><th>{{ t('Package') }}</th><th>{{ t('Valid till') }}</th><th>{{ t('Status') }}</th><th class="text-right">{{ t('Wallet') }}</th><th>{{ t('Video calls') }}</th><th></th></tr></thead>
+                <thead><tr><th>{{ t('Company') }}</th><th>{{ t('Contact') }}</th><th>{{ t('Package') }}</th><th class="text-right">{{ t('Wallet') }}</th><th></th></tr></thead>
                 <tbody>
                     <tr v-for="a in admins" :key="a.id">
-                        <td><div class="flex items-center gap-2"><img v-if="a.logo" :src="a.logo" alt="" class="size-8 rounded-lg border object-contain" /><div><p class="font-medium text-ink">{{ a.company_name }}</p><p class="text-xs text-muted">code: {{ a.id }}<span v-if="a.state"> · {{ a.state }}</span><span v-if="a.partner"> · {{ t('Partner') }}: {{ a.partner }}</span></p></div></div></td>
-                        <td><p>{{ a.contact_person }}</p><p class="text-xs text-muted">{{ a.email }} · {{ a.mobile }}</p></td>
-                        <td>{{ a.package ?? '—' }}</td>
-                        <td>{{ date(a.expiry_date) }}</td>
-                        <td><span :class="statusPill(a.status)">{{ a.status }}</span></td>
-                        <td class="text-right font-medium tabular-nums" :class="a.balance < 0 ? 'text-brand' : 'text-ink'">₹{{ number(a.balance) }}</td>
-                        <td><span v-if="a.video_enabled" class="pill-green">₹{{ a.video_rate }}/{{ t('min') }}</span><span v-else class="pill-grey">{{ t('Off') }}</span></td>
-                        <td class="text-right whitespace-nowrap">
-                            <Link :href="`/master/admins/${a.id}/wallet`" class="btn-ghost btn-sm"><Wallet class="size-4" /> {{ t('Wallet') }}</Link>
-                            <button class="btn-ghost btn-sm" @click="edit(a)"><Pencil class="size-4" /> {{ t('Edit') }}</button>
-                            <button v-if="canLoginAs" class="btn-ghost btn-sm" :title="t('Open this account for support (logged)')" @click="loginAs(a)"><LogIn class="size-4" /> {{ t('Login as') }}</button>
+                        <td>
+                            <div class="flex items-center gap-2">
+                                <img v-if="a.logo" :src="a.logo" alt="" class="size-8 rounded-lg border object-contain" />
+                                <div>
+                                    <p class="font-medium text-ink">{{ a.company_name }} <span :class="statusPill(a.status)">{{ a.status }}</span></p>
+                                    <p class="text-xs text-muted">{{ [a.id, a.state, a.partner && `${t('Partner')}: ${a.partner}`].filter(Boolean).join(' · ') }}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td><p>{{ a.contact_person }}</p><p class="text-xs text-muted">{{ a.email }}<br />{{ a.mobile }}</p></td>
+                        <td><p>{{ a.package ?? '—' }}</p><p class="text-xs whitespace-nowrap text-muted">{{ a.expiry_date ? date(a.expiry_date) : '' }}</p></td>
+                        <td class="text-right">
+                            <p class="font-medium tabular-nums" :class="a.balance < 0 ? 'text-brand' : 'text-ink'">₹{{ number(a.balance) }}</p>
+                            <p v-if="a.video_enabled" class="text-xs whitespace-nowrap text-muted">{{ t('Video calls') }} ₹{{ a.video_rate }}/{{ t('min') }}</p>
+                        </td>
+                        <td>
+                            <!-- Always in view: the buttons wrap instead of sliding out on small screens -->
+                            <div class="flex max-w-64 flex-wrap justify-end gap-1">
+                                <button class="btn-ghost btn-sm" @click="edit(a)"><Pencil class="size-4" /> {{ t('Edit') }}</button>
+                                <button class="btn-ghost btn-sm" @click="openReset(a)"><KeyRound class="size-4" /> {{ t('Reset password') }}</button>
+                                <Link :href="`/master/admins/${a.id}/wallet`" class="btn-ghost btn-sm"><Wallet class="size-4" /> {{ t('Wallet') }}</Link>
+                                <button v-if="canLoginAs" class="btn-ghost btn-sm" :title="t('Open this account for support (logged)')" @click="loginAs(a)"><LogIn class="size-4" /> {{ t('Login as') }}</button>
+                            </div>
                         </td>
                     </tr>
                 </tbody>
@@ -120,7 +159,7 @@ function loginAs(a: Admin) {
                 <SearchSelect v-model="createForm.softnite_partner_id" :options="partnerOptions" :placeholder="t('No partner')" />
             </Field>
             <Field class="sm:col-span-2" :label="t('Full address')" :error="createForm.errors.address"><textarea v-model="createForm.address" rows="2" class="input" required maxlength="300" /></Field>
-            <Field :label="t('PIN code')" :error="createForm.errors.pincode"><input v-model="createForm.pincode" class="input" inputmode="numeric" maxlength="6" required /></Field>
+            <Field :label="t('PIN code')" :hint="pinNote" :error="createForm.errors.pincode"><input v-model="createForm.pincode" class="input" @input="lookUpPin(createForm)" inputmode="numeric" maxlength="6" required /></Field>
             <Field :label="t('State')" :error="createForm.errors.state"><select v-model="createForm.state" class="input" required><option value="" disabled>—</option><option v-for="s in states" :key="s" :value="s">{{ s }}</option></select></Field>
             <Field class="sm:col-span-2" :label="t('GSTIN (optional)')" :hint="t('Printed on Softnite\'s GST bills to this Admin.')" :error="createForm.errors.gstin"><input v-model="createForm.gstin" class="input uppercase" maxlength="15" /></Field>
             <div class="flex justify-end gap-2 sm:col-span-2">
@@ -146,7 +185,7 @@ function loginAs(a: Admin) {
                 <SearchSelect v-model="editForm.softnite_partner_id" :options="partnerOptions" :placeholder="t('No partner')" />
             </Field>
             <Field class="sm:col-span-2" :label="t('Full address')" :error="editForm.errors.address"><textarea v-model="editForm.address" rows="2" class="input" required maxlength="300" /></Field>
-            <Field :label="t('PIN code')" :error="editForm.errors.pincode"><input v-model="editForm.pincode" class="input" inputmode="numeric" maxlength="6" required /></Field>
+            <Field :label="t('PIN code')" :hint="pinNote" :error="editForm.errors.pincode"><input v-model="editForm.pincode" class="input" @input="lookUpPin(editForm)" inputmode="numeric" maxlength="6" required /></Field>
             <Field :label="t('State')" :error="editForm.errors.state"><select v-model="editForm.state" class="input" required><option value="" disabled>—</option><option v-for="s in states" :key="s" :value="s">{{ s }}</option></select></Field>
             <Field class="sm:col-span-2" :label="t('GSTIN (optional)')" :hint="t('Printed on Softnite\'s GST bills to this Admin.')" :error="editForm.errors.gstin"><input v-model="editForm.gstin" class="input uppercase" maxlength="15" /></Field>
             <div class="flex justify-end gap-2 sm:col-span-2">
@@ -163,10 +202,12 @@ function loginAs(a: Admin) {
             <button v-if="editing?.logo" type="button" class="btn-ghost btn-sm" @click="removeLogo">{{ t('Remove') }}</button>
             <p v-if="logoForm.errors.logo" class="w-full text-xs text-brand">{{ logoForm.errors.logo }}</p>
         </div>
+    </Modal>
 
-        <!-- Password reset for the Admin's main login -->
-        <form class="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-2" @submit.prevent="resetPassword">
-            <p class="flex items-center gap-2 font-medium text-ink sm:col-span-2"><KeyRound class="size-4 text-brand" /> {{ t('Reset the Admin\'s password') }}</p>
+    <!-- Password reset for the Admin's main login -->
+    <Modal :open="!!resetting" :title="t('Reset password · :name', { name: resetting?.company_name ?? '' })" @close="resetting = null">
+        <p class="mb-3 text-sm text-muted">{{ t('Login: :email. Trusted computers of this Admin will have to log in again.', { email: resetting?.email ?? '' }) }}</p>
+        <form class="grid gap-3 sm:grid-cols-2" @submit.prevent="resetPassword">
             <Field :label="t('New password')" :error="passwordForm.errors.password"><input v-model="passwordForm.password" type="password" class="input" minlength="8" required autocomplete="new-password" /></Field>
             <Field :label="t('Type it again')"><input v-model="passwordForm.password_confirmation" type="password" class="input" minlength="8" required autocomplete="new-password" /></Field>
             <label class="flex items-center gap-2 text-sm sm:col-span-2"><input v-model="passwordForm.disable_two_factor" type="checkbox" class="size-4 accent-brand" /> {{ t('Also switch off 2-step verification (lost phone)') }}</label>

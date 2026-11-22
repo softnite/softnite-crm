@@ -10,7 +10,9 @@ use App\Models\Central\SoftnitePartner;
 use App\Models\Central\Tenant;
 use App\Models\User;
 use App\Services\Tenants\CreateAdmin;
+use App\Support\Pincode;
 use App\Support\TrustedDevices;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -118,6 +120,14 @@ class AdminController extends Controller
         MasterAuditLog::record('admin_updated', $tenant->id, "status {$data['status']}");
 
         return back()->with('success', 'Saved.');
+    }
+
+    /** State (and district) of a PIN code, filled in while the Master Admin types it. */
+    public function pincode(string $pincode): JsonResponse
+    {
+        $found = Pincode::find($pincode);
+
+        return $found ? response()->json($found) : response()->json(['message' => __('PIN code not found.')], 404);
     }
 
     /** All Admins with their details as an Excel file (agents counted in each Admin's own database). */

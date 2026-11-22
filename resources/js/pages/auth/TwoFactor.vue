@@ -5,9 +5,8 @@ import { KeyRound, LogOut } from '@lucide/vue';
 import Logo from '@/components/Logo.vue';
 import { useT } from '@/lib/i18n';
 
-const props = defineProps<{ trust: boolean }>();
 const { t } = useT();
-const form = useForm({ code: '', trust_device: props.trust });
+const form = useForm({ code: '' });
 </script>
 
 <template>
@@ -27,7 +26,6 @@ const form = useForm({ code: '', trust_device: props.trust });
                     <input v-model="form.code" class="input text-center text-2xl tracking-[0.4em] tabular-nums" inputmode="numeric" autocomplete="one-time-code" autofocus required maxlength="20" placeholder="••••••" />
                     <p v-if="form.errors.code" class="mt-1 text-xs text-brand">{{ form.errors.code }}</p>
                 </div>
-                <label class="flex items-center gap-2 text-sm"><input v-model="form.trust_device" type="checkbox" class="size-4 rounded accent-brand" /> {{ t('Trust this computer for 30 days') }}</label>
                 <button class="btn-primary w-full" :disabled="form.processing">{{ t('Verify') }}</button>
                 <button type="button" class="btn-ghost w-full" @click="router.post('/logout')"><LogOut class="size-4" /> {{ t('Log out') }}</button>
             </form>

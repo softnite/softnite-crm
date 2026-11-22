@@ -13,6 +13,7 @@ use Inertia\Response;
 /**
  * 2-step verification.
  *   challenge / verify   after the password: type the 6-digit code from the phone (or a recovery code)
+ *   answerTrust          the question after the code: trust this computer for 30 days?
  *   start / confirm      My account → switch on: scan the QR, type one code to prove it works, keep the recovery codes
  *   disable              My account → switch off (needs the password)
  *   forgetDevices        My account → every trusted computer must log in again
@@ -25,23 +26,34 @@ class TwoFactorController extends Controller
             return redirect($request->user()->homeUrl());
         }
 
-        return Inertia::render('auth/TwoFactor', ['trust' => (bool) $request->session()->get('two_factor_trust')]);
+        return Inertia::render('auth/TwoFactor');
     }
 
     public function verify(Request $request): RedirectResponse
     {
-        $data = $request->validate(['code' => ['required', 'string', 'max:20'], 'trust_device' => ['boolean']]);
+        $data = $request->validate(['code' => ['required', 'string', 'max:20']]);
         $user = $request->user();
         if (! TwoFactor::verify($user, $data['code'])) {
             throw ValidationException::withMessages(['code' => __('This code is not right. Try the newest code from your app.')]);
         }
         $request->session()->put('two_factor_passed', true);
-        $request->session()->forget('two_factor_trust');
-        if (! empty($data['trust_device'])) {
-            TrustedDevices::remember($request, $user->scope(), $user->id);
-        }
+        TrustedDevices::offer();
 
         return redirect()->intended($user->homeUrl());
+    }
+
+    /** Answer to "Trust this computer?" — only possible right after a correct code. */
+    public function answerTrust(Request $request): RedirectResponse
+    {
+        abort_unless(TrustedDevices::pendingOffer() !== null, 403);
+        TrustedDevices::answered();
+        if ($request->boolean('trust')) {
+            TrustedDevices::remember($request, $request->user()->scope(), $request->user()->id);
+
+            return back()->with('success', __('This computer is trusted for 30 days.'));
+        }
+
+        return back();
     }
 
     /** Step 1 of switching on: a new secret (kept in the session until confirmed) and its QR. */
