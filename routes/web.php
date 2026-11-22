@@ -177,6 +177,9 @@ Route::middleware(['auth', 'role:manager', 'menu'])
         Route::post('calls/{call}/score', [Admin\CallController::class, 'score']);
 
         Route::get('reports/calls', [Admin\ReportController::class, 'calls'])->name('reports.calls');
+        Route::get('reports/quality/export', [Admin\ReportController::class, 'exportQuality']);
+        Route::get('reports/productivity/export', [Admin\ReportController::class, 'exportProductivity']);
+        Route::get('reports/attendance/export', [Admin\ReportController::class, 'exportAttendance']);
         Route::get('reports/quality', [Admin\ReportController::class, 'quality'])->name('reports.quality');
         Route::get('reports/productivity', [Admin\ReportController::class, 'productivity'])->name('reports.productivity');
         Route::get('reports/attendance', [Admin\ReportController::class, 'attendance'])->name('reports.attendance');
@@ -271,6 +274,24 @@ Route::middleware(['auth', 'role:partner'])
         Route::get('tickets', [TicketController::class, 'index'])->name('tickets');
         Route::post('tickets', [TicketController::class, 'store']);
         Route::get('tickets/export', [TicketController::class, 'export'])->middleware('throttle:10,1');
+        Route::get('campaigns', [Partner\CampaignController::class, 'index'])->name('campaigns');
+        Route::post('campaigns', [Partner\CampaignController::class, 'store']);
+        Route::get('campaigns/{campaign}', [Partner\CampaignController::class, 'show']);
+        Route::put('campaigns/{campaign}', [Partner\CampaignController::class, 'update']);
+        Route::put('campaigns/{campaign}/scripts/{language}', [Partner\CampaignController::class, 'saveScript']);
+        Route::get('leads', [Partner\LeadController::class, 'index'])->name('leads');
+        Route::get('leads/template', [Partner\LeadController::class, 'template']);
+        Route::post('leads/upload', [Partner\LeadController::class, 'upload'])->middleware('throttle:20,1');
+        Route::post('leads/transfer', [Partner\LeadController::class, 'transfer']);
+        Route::get('reports/leads/{direction}', [Partner\ReportController::class, 'leads'])->whereIn('direction', ['out', 'in']);
+        Route::get('reports/leads/{direction}/export', [Partner\ReportController::class, 'exportLeads'])->whereIn('direction', ['out', 'in']);
+        Route::get('reports/quality', [Partner\ReportController::class, 'quality']);
+        Route::get('reports/quality/export', [Partner\ReportController::class, 'exportQuality']);
+        Route::get('reports/productivity', [Partner\ReportController::class, 'productivity']);
+        Route::get('reports/productivity/export', [Partner\ReportController::class, 'exportProductivity']);
+        Route::get('reports/attendance', [Partner\ReportController::class, 'attendance']);
+        Route::get('reports/attendance/export', [Partner\ReportController::class, 'exportAttendance']);
+        Route::post('calls/{call}/score', [Partner\ReportController::class, 'score']);
         Route::get('remittances', [Partner\MoneyController::class, 'remittances'])->name('remittances');
         Route::post('remittances', [Partner\MoneyController::class, 'storeRemittance']);
         Route::get('remittances/{remittance}/slip', [Partner\MoneyController::class, 'remittanceSlip']);

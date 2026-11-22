@@ -78,6 +78,7 @@ export interface CallRow {
     charged?: number;
     ai_total?: number | null;
     ai_summary?: string | null;
+    points: string[];
     marks?: Record<string, number> | null;
     remarks?: string | null;
 }

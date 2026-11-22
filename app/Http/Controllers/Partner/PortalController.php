@@ -78,7 +78,10 @@ class PortalController extends Controller
     /** A partner can listen only to calls of its own campaigns. */
     public function recording(Request $request, CallLog $call): StreamedResponse
     {
-        abort_unless($call->safeRecordingUrl() && $call->lead?->campaign?->partner_id === $request->user()->partner_id, 403);
+        abort_unless(
+            $call->safeRecordingUrl() && Lead::forPartner($request->user()->partner)->whereKey($call->lead_id)->exists(),
+            403,
+        );
 
         return response()->stream(
             function () use ($call) {

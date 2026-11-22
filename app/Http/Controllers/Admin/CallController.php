@@ -8,6 +8,7 @@ use App\Models\CallLog;
 use App\Models\Group;
 use App\Models\User;
 use App\Services\Reports\CallReport;
+use App\Services\Reports\CallScore;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,7 +37,7 @@ class CallController extends Controller
             ->paginate(50)
             ->withQueryString()
             ->through(
-                fn (CallLog $c) => [...$c->toListArray(), 'marks' => $c->quality?->marks, 'remarks' => $c->quality?->remarks],
+                fn (CallLog $c) => [...$c->toListArray(), 'marks' => $c->quality?->marks, 'points' => CallScore::points($c), 'remarks' => $c->quality?->remarks],
             );
 
         return Inertia::render('admin/Calls', [
@@ -98,23 +99,8 @@ class CallController extends Controller
 
     public function score(Request $request, CallLog $call): RedirectResponse
     {
-        $points = array_keys(config('crm.quality_points'));
-        $rules = ['remarks' => ['nullable', 'string', 'max:1000']];
-        foreach ($points as $p) {
-            $rules["marks.$p"] = ['required', 'integer', 'min:0', 'max:20'];
-        }
-        $data = $request->validate($rules);
+        $score = CallScore::save($call, $request->user(), $request->validate(CallScore::rules($call)));
 
-        $call->quality()->updateOrCreate(
-            [],
-            [
-                'scored_by' => $request->user()->id,
-                'marks' => $data['marks'],
-                'total' => array_sum($data['marks']),
-                'remarks' => $data['remarks'] ?? null,
-            ],
-        );
-
-        return back()->with('success', 'Score saved: '.array_sum($data['marks']).' / 100');
+        return back()->with('success', __('Score saved: :total / 100', ['total' => $score->total]));
     }
 }

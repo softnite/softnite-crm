@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exports\ReportFiles;
 use App\Http\Controllers\Controller;
 use App\Services\Reports\AttendanceReport;
 use App\Services\Reports\CallReport;
@@ -11,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /** The four reports: calls (incoming / outgoing), quality, productivity & idle time, attendance. */
 class ReportController extends Controller
@@ -35,6 +37,27 @@ class ReportController extends Controller
             'points' => config('crm.quality_points'),
             'filters' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
         ]);
+    }
+
+    public function exportQuality(Request $request, QualityReport $report): BinaryFileResponse
+    {
+        [$from, $to] = $this->range($request, 29);
+
+        return ReportFiles::quality($report->forRange($from, $to));
+    }
+
+    public function exportProductivity(Request $request, ProductivityReport $report): BinaryFileResponse
+    {
+        $day = Carbon::parse($request->input('date', today()->toDateString()));
+
+        return ReportFiles::productivity($report->forDay($day), $day);
+    }
+
+    public function exportAttendance(Request $request, AttendanceReport $report): BinaryFileResponse
+    {
+        $month = Carbon::parse(($request->input('month') ?: today()->format('Y-m')).'-01');
+
+        return ReportFiles::attendance($report->forMonth($month));
     }
 
     public function productivity(Request $request, ProductivityReport $report): Response

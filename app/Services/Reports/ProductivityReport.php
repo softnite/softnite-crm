@@ -20,13 +20,15 @@ use Illuminate\Support\Carbon;
  */
 class ProductivityReport
 {
-    public function forDay(Carbon $day): array
+    /** $partnerId = only the agents of this partner. */
+    public function forDay(Carbon $day, ?int $partnerId = null): array
     {
         [$start, $end] = $this->officeHours($day);
         $workSeconds = max(0, $end->diffInSeconds($start, true) - (int) Setting::get('lunch_minutes', 30) * 60);
 
         $rows = User::where('role', User::AGENT)
             ->where('is_active', true)
+            ->when($partnerId, fn ($q) => $q->where('partner_id', $partnerId))
             ->orderBy('name')
             ->get()
             ->map(function (User $agent) use ($start, $end, $workSeconds) {

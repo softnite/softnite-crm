@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /** Call log with recordings and the 5 × 20 quality score. */
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import { Bot, PhoneIncoming, PhoneMissed, PhoneOutgoing, Star } from '@lucide/vue';
-import { computed, reactive, ref } from 'vue';
+import { reactive, ref } from 'vue';
 import CallSteps from '@/components/CallSteps.vue';
-import Modal from '@/components/Modal.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Pagination from '@/components/Pagination.vue';
+import ScoreCall from '@/components/ScoreCall.vue';
 import StatCard from '@/components/StatCard.vue';
 import { dateTime, duration, number, statusPill } from '@/lib/format';
 import type { CallRow, Paginated } from '@/types';
@@ -38,26 +38,11 @@ const filter = reactive({
 });
 const stepsOf = ref<number | null>(null);
 const scoring = ref<CallRow | null>(null);
-const score = useForm({ marks: {} as Record<string, number>, remarks: '' });
-const total = computed(() => Object.values(score.marks).reduce((a, b) => a + (Number(b) || 0), 0));
 
 function apply() {
     router.get('/admin/calls', Object.fromEntries(Object.entries(filter).filter(([, v]) => v !== '' && v !== null)), {
         preserveState: true,
         replace: true,
-    });
-}
-
-function openScore(c: CallRow) {
-    scoring.value = c;
-    score.marks = Object.fromEntries(Object.keys(props.qualityPoints).map((k) => [k, c.marks?.[k] ?? 15]));
-    score.remarks = c.remarks ?? '';
-}
-
-function saveScore() {
-    score.post(`/admin/calls/${scoring.value?.id}/score`, {
-        preserveScroll: true,
-        onSuccess: () => (scoring.value = null),
     });
 }
 </script>
@@ -160,7 +145,7 @@ function saveScore() {
                             /><span v-else class="text-xs text-muted">—</span>
                         </td>
                         <td>
-                            <button v-if="!c.is_missed" class="btn-ghost btn-sm" @click="openScore(c)">
+                            <button v-if="!c.is_missed" class="btn-ghost btn-sm" @click="scoring = c">
                                 <Star class="size-4" :class="c.quality !== null && 'fill-warn text-warn'" />
                                 {{ c.quality ?? t('Score') }}
                             </button>
@@ -187,26 +172,11 @@ function saveScore() {
 
     <CallSteps :call-id="stepsOf" @close="stepsOf = null" />
 
-    <Modal :open="!!scoring" :title="t('Score call — :agent', { agent: scoring?.agent ?? '' })" @close="scoring = null">
-        <form class="space-y-5" @submit.prevent="saveScore">
-            <audio
-                v-if="scoring?.has_recording"
-                :src="`/admin/calls/${scoring?.id}/recording`"
-                controls
-                class="w-full"
-            />
-            <div v-for="(label, key) in qualityPoints" :key="key">
-                <div class="mb-1 flex justify-between text-sm">
-                    <span class="text-ink">{{ label }}</span
-                    ><span class="font-medium text-brand tabular-nums">{{ score.marks[key] }} / 20</span>
-                </div>
-                <input v-model.number="score.marks[key]" type="range" min="0" max="20" class="w-full accent-brand" />
-            </div>
-            <textarea v-model="score.remarks" class="input" rows="2" :placeholder="t('Remarks for the agent')" />
-            <div class="flex items-center justify-between">
-                <p class="text-2xl font-medium text-ink">{{ total }} <span class="text-sm text-muted">/ 100</span></p>
-                <button class="btn-primary" :disabled="score.processing">{{ t('Save score') }}</button>
-            </div>
-        </form>
-    </Modal>
+    <ScoreCall
+        :call="scoring"
+        base="/admin/calls"
+        :title="t('Score call — :agent', { agent: scoring?.agent ?? '' })"
+        :names="qualityPoints"
+        @close="scoring = null"
+    />
 </template>

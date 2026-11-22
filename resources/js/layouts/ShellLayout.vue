@@ -85,11 +85,23 @@ const sections = computed<Section[]>(() => {
             {
                 items: [
                     { label: 'Dashboard', href: '/partner', icon: Gauge },
+                    { label: 'Campaigns', href: '/partner/campaigns', icon: Megaphone },
+                    { label: 'Leads', href: '/partner/leads', icon: Contact },
                     { label: 'Calls', href: '/partner/calls', icon: PhoneCall },
                     { label: 'Service requests', href: '/partner/tickets', icon: LifeBuoy },
                     { label: 'Bills & documents', href: '/partner/billing', icon: Receipt },
                     { label: 'Bank remittance', href: '/partner/remittances', icon: Landmark },
                     { label: 'TDS certificates', href: '/partner/tds', icon: FileBadge },
+                ],
+            },
+            {
+                title: 'Reports',
+                items: [
+                    { label: 'Outgoing leads', href: '/partner/reports/leads/out', icon: BarChart3 },
+                    { label: 'Incoming leads', href: '/partner/reports/leads/in', icon: BarChart3 },
+                    { label: 'Quality', href: '/partner/reports/quality', icon: Star },
+                    { label: 'Productivity', href: '/partner/reports/productivity', icon: Timer },
+                    { label: 'Attendance', href: '/partner/reports/attendance', icon: CalendarCheck },
                 ],
             },
             { items: [{ label: 'My account', href: '/account', icon: KeyRound }] },

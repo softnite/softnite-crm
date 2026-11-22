@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** A supervisor's marks for one recorded call: 5 points (config crm.quality_points) × 20 = 100. */
 class QualityScore extends Model
 {
-    protected $fillable = ['call_log_id', 'scored_by', 'marks', 'total', 'remarks'];
+    protected $fillable = ['call_log_id', 'direction', 'scored_by', 'marks', 'total', 'remarks'];
 
     protected function casts(): array
     {

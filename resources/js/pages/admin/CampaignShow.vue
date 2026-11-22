@@ -26,7 +26,10 @@ const props = defineProps<{
     groups: { id: number; name: string }[];
     languages: Language[];
     outcomes: Record<string, number>;
+    base?: string; // the partner portal uses this page too
 }>();
+const base = props.base ?? '/admin/campaigns';
+const isAdmin = base.startsWith('/admin');
 
 const details = useForm({
     name: props.campaign.name,
@@ -49,11 +52,11 @@ watch(
 );
 
 function saveDetails() {
-    details.put(`/admin/campaigns/${props.campaign.id}`, { preserveScroll: true });
+    details.put(`${base}/${props.campaign.id}`, { preserveScroll: true });
 }
 
 function saveScript() {
-    scriptForm.put(`/admin/campaigns/${props.campaign.id}/scripts/${lang.value}`, { preserveScroll: true });
+    scriptForm.put(`${base}/${props.campaign.id}/scripts/${lang.value}`, { preserveScroll: true });
 }
 
 const hasScript = (code: string) => props.campaign.scripts.some((s) => s.language === code);
@@ -61,14 +64,16 @@ const hasScript = (code: string) => props.campaign.scripts.some((s) => s.languag
 
 <template>
     <Head :title="campaign.name" />
-    <Link href="/admin/campaigns" class="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-brand"
+    <Link :href="base" class="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-brand"
         ><ArrowLeft class="size-4" /> {{ t('Campaigns') }}</Link
     >
     <PageHeader
         :title="campaign.name"
         :subtitle="t('Write what agents should say. Agents see the script in their own language.')"
     >
-        <Link :href="`/admin/leads?campaign_id=${campaign.id}`" class="btn-light">{{ t('See leads') }}</Link>
+        <Link v-if="isAdmin" :href="`/admin/leads?campaign_id=${campaign.id}`" class="btn-light">{{
+            t('See leads')
+        }}</Link>
     </PageHeader>
 
     <div class="grid gap-6 lg:grid-cols-3">
@@ -84,7 +89,7 @@ const hasScript = (code: string) => props.campaign.scripts.some((s) => s.languag
                         <option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }}</option>
                     </select>
                 </Field>
-                <Field :label="t('For partner (client)')">
+                <Field v-if="isAdmin" :label="t('For partner (client)')">
                     <select v-model="details.partner_id" class="input">
                         <option :value="null">{{ t('None') }}</option>
                         <option v-for="p in partners" :key="p.id" :value="p.id">{{ p.name }}</option>

@@ -16,7 +16,7 @@ use Maatwebsite\Excel\Facades\Excel;
  * Reads an Excel / CSV file of leads.
  *
  * Columns (first row = headings, any order, case does not matter):
- *   name, mobile (or phone), email, state, city, language
+ *   name, mobile (or phone), email, state, city, language, agent_id
  * Any other column is kept in the lead's "extra" details.
  *
  * Each row is checked:
@@ -27,9 +27,12 @@ use Maatwebsite\Excel\Facades\Excel;
  */
 class LeadImporter
 {
+    private const AGENT_COLUMNS = ['agent_id', 'agent_code', 'agent'];
+
     public const PHONE_COLUMNS = ['mobile', 'phone', 'mobile_no', 'phone_number', 'mobile_number', 'contact', 'number'];
 
-    public function import(UploadedFile $file, ?int $campaignId, string $source = 'excel'): LeadImport
+    /** $agentsByCode = agent ID => user id: a row with one of these agent IDs goes to that agent. @param array<string, int> $agentsByCode */
+    public function import(UploadedFile $file, ?int $campaignId, string $source = 'excel', array $agentsByCode = []): LeadImport
     {
         $rows = Excel::toArray(new PlainRows, $file)[0] ?? [];
         $headings = array_map(fn ($h) => Str::snake(trim((string) $h)), array_shift($rows) ?? []);
@@ -74,6 +77,7 @@ class LeadImporter
                 'language' => Languages::find($this->first($data, ['language', 'lang'])) ?? Languages::forState($state),
                 'source' => $source,
                 'source_ref' => $file->getClientOriginalName(),
+                'assigned_to' => $isInvalid || $isDnd ? null : $agentsByCode[strtoupper($this->first($data, self::AGENT_COLUMNS))] ?? null,
                 'is_invalid' => $isInvalid,
                 'is_dnd' => $isDnd,
                 'extra' => $this->extraColumns($data) ?: null,
@@ -101,7 +105,7 @@ class LeadImporter
 
     private function extraColumns(array $data): array
     {
-        $known = array_merge(self::PHONE_COLUMNS, [
+        $known = array_merge(self::PHONE_COLUMNS, self::AGENT_COLUMNS, [
             'name',
             'customer_name',
             'full_name',

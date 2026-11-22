@@ -32,9 +32,12 @@ class Lead extends Model
         'campaign_id',
         'name',
         'phone',
+        'phone_2',
         'email',
         'state',
         'city',
+        'address',
+        'product',
         'language',
         'source',
         'source_ref',
@@ -88,6 +91,25 @@ class Lead extends Model
     public function scopeWorkable(Builder $query): Builder
     {
         return $query->where('is_dnd', false)->where('is_invalid', false)->whereIn('status', self::OPEN_STATUSES);
+    }
+
+    /** Leads of a partner's campaigns, and callers who reached one of the partner's agents or numbers. */
+    public function scopeForPartner(Builder $query, Partner $partner): void
+    {
+        $query->where(
+            fn ($q) => $q
+                ->whereHas('campaign', fn ($c) => $c->where('partner_id', $partner->id))
+                ->orWhere(
+                    fn ($w) => $w
+                        ->whereNull('campaign_id')
+                        ->where('source', 'incoming')
+                        ->where(
+                            fn ($x) => $x
+                                ->whereIn('source_ref', $partner->numbers()->pluck('number'))
+                                ->orWhereHas('agent', fn ($a) => $a->where('partner_id', $partner->id)),
+                        ),
+                ),
+        );
     }
 
     public function maskedPhone(): string

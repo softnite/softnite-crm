@@ -52,6 +52,8 @@ class LeadAssigner
         $agents = User::where('role', User::AGENT)
             ->where('is_active', true)
             ->where('takes_outgoing', true)
+            // A partner's campaign is worked by the partner's own agents, when it has any
+            ->when($this->partnerWithAgents($lead), fn ($q, $partnerId) => $q->where('partner_id', $partnerId))
             ->when($lead->campaign?->group_id, fn ($q, $groupId) => $q->whereHas('groups', fn ($g) => $g->whereKey($groupId)))
             ->get();
 
@@ -59,6 +61,13 @@ class LeadAssigner
         $pool = $speakers->isNotEmpty() ? $speakers : $agents;
 
         return $pool->sortBy(fn (User $a) => [$this->load[$a->id] ?? 0, $a->id])->first();
+    }
+
+    private function partnerWithAgents(Lead $lead): ?int
+    {
+        $partnerId = $lead->campaign?->partner_id;
+
+        return $partnerId && User::where('role', User::AGENT)->where('partner_id', $partnerId)->exists() ? $partnerId : null;
     }
 
     /** Move leads to another agent (or several leads at once). */

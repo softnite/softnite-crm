@@ -53,13 +53,16 @@ return [
         'not_answered' => 'Not answered',
     ],
 
-    /* Call quality: 5 points, each out of 20 → total out of 100. */
+    /*
+     * Call quality: 5 points, each 1 to 20 marks → total out of 100.
+     * Incoming calls have "call missing" (counted by the software) in place of "script".
+     */
     'quality_points' => [
-        'opening' => 'Opening & greeting',
-        'script' => 'Script & product knowledge',
-        'language' => 'Language & tone',
-        'objection' => 'Handling questions',
-        'closing' => 'Closing & correct outcome',
+        'pronunciation' => 'Pronunciation',
+        'script' => 'Following the script',
+        'qa' => 'Following the Q&A',
+        'heard' => 'Heard properly',
+        'closing' => 'Lead closing',
     ],
 
     /* Office hours used for productivity / idle time (Admin can change them in Settings). */

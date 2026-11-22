@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** One day: each agent's available, break, talk and idle time inside office hours. */
 import { Head, router } from '@inertiajs/vue3';
-import { Bot } from '@lucide/vue';
+import { Bot, FileSpreadsheet } from '@lucide/vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { duration } from '@/lib/format';
 import { useT } from '@/lib/i18n';
@@ -23,13 +23,17 @@ const props = defineProps<{
         }[];
     };
     date: string;
+    base?: string;
 }>();
+const url = props.base ?? '/admin/reports/productivity';
 
 function pick(e: Event) {
-    router.get('/admin/reports/productivity', { date: (e.target as HTMLInputElement).value }, { preserveState: true });
+    router.get(url, { date: (e.target as HTMLInputElement).value }, { preserveState: true });
 }
 
-const pct = (s: number) => `${Math.min(100, (s * 100) / Math.max(1, props.report.office.work_seconds))}%`;
+/** Share of the office's working time, e.g. "38%". */
+const pct = (seconds: number) =>
+    `${Math.min(100, Math.round((seconds * 100) / Math.max(1, props.report.office.work_seconds)))}%`;
 </script>
 
 <template>
@@ -44,6 +48,9 @@ const pct = (s: number) => `${Math.min(100, (s * 100) / Math.max(1, props.report
             })
         "
     >
+        <a :href="`${url}/export?date=${date}`" class="btn-light">
+            <FileSpreadsheet class="size-4" /> {{ t('Export to Excel') }}
+        </a>
         <input :value="date" type="date" class="input py-2" @change="pick" />
     </PageHeader>
 
@@ -76,7 +83,10 @@ const pct = (s: number) => `${Math.min(100, (s * 100) / Math.max(1, props.report
                         </td>
                         <td class="text-right tabular-nums">{{ duration(r.available_seconds) }}</td>
                         <td class="text-right text-ok tabular-nums">{{ duration(r.talk_seconds) }}</td>
-                        <td class="text-right tabular-nums">{{ duration(r.idle_seconds) }}</td>
+                        <td class="text-right tabular-nums">
+                            {{ duration(r.idle_seconds) }}
+                            <p class="text-xs text-muted">{{ pct(r.idle_seconds) }}</p>
+                        </td>
                         <td class="text-right text-warn tabular-nums">{{ duration(r.break_seconds) }}</td>
                         <td class="text-right tabular-nums">{{ r.calls }}</td>
                         <td class="text-right font-medium tabular-nums">{{ r.used_pct }}%</td>
