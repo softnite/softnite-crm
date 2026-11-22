@@ -5,6 +5,10 @@ namespace App\Services\Ai;
 use App\Models\CallLog;
 use App\Models\CallTranscript;
 use App\Models\CallVoice;
+use App\Models\Central\Tenant;
+use App\Services\Billing\ServicePrices;
+use App\Services\Billing\Wallet;
+use DomainException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -17,14 +21,31 @@ use Throwable;
  *
  *   1. send the recording to be written down     2. fetch the text
  *   3. translate it                              4. read it aloud (if the language has a voice)
+ * Each language of a call is paid from the Admin's wallet once, when it is ready.
  */
 class RecordingVoice
 {
-    public function __construct(private Sarvam $sarvam) {}
+    public function __construct(private Sarvam $sarvam, private Wallet $wallet) {}
+
+    /** ₹ for one language of this call: every started minute at the Admin's price. */
+    public function price(CallLog $call): float
+    {
+        $seconds = $call->talk_seconds ?: $call->total_seconds;
+        $minutes = max(1, (int) ceil($seconds / 60));
+
+        return round($minutes * ServicePrices::of($this->tenant(), ServicePrices::RECORDING), 2);
+    }
 
     /** Starts it, or gives what is already there; a failed one starts again. */
     public function ask(CallLog $call, string $language): CallVoice
     {
+        $ready = CallVoice::where('call_log_id', $call->id)->where('language', $language)->where('status', 'done')->first();
+        if ($ready) {
+            return $ready; // paid already
+        }
+        if ((float) $this->tenant()->wallet_balance < $this->price($call)) {
+            throw new DomainException('The wallet balance is too low. Please ask your Admin to recharge.');
+        }
         $voice = CallVoice::firstOrCreate(['call_log_id' => $call->id, 'language' => $language], ['status' => 'working']);
         if ($voice->status === 'failed') {
             $voice->update(['status' => 'working', 'error' => null]);
@@ -116,8 +137,30 @@ class RecordingVoice
     private function finishWithoutAudio(CallVoice $voice, string $from): void
     {
         if ($from === $voice->language || ! Sarvam::canSpeak($voice->language)) {
-            $voice->update(['status' => 'done']);
+            $this->done($voice);
         }
+    }
+
+    /** Ready: paid from the wallet now, once; a failed one costs nothing. */
+    private function done(CallVoice $voice, ?string $audioPath = null): void
+    {
+        $voice->update(['status' => 'done', 'audio_path' => $audioPath]);
+        $price = $this->price($voice->call);
+        if ($price > 0) {
+            $language = config("crm.languages.{$voice->language}.english");
+            $this->wallet->debit(
+                $this->tenant(),
+                $price,
+                'recording_voice',
+                "voice:{$voice->call_log_id}:{$voice->language}",
+                "Recording of call {$voice->call_log_id} in $language",
+            );
+        }
+    }
+
+    private function tenant(): Tenant
+    {
+        return Tenant::findOrFail(tenant('id'));
     }
 
     private function speak(CallVoice $voice): void
@@ -125,6 +168,6 @@ class RecordingVoice
         $path = 'call-voices/'.tenant('id')."/{$voice->call_log_id}-{$voice->language}.mp3";
         $text = implode("\n", array_column($voice->lines, 'text'));
         Storage::disk('local')->put($path, $this->sarvam->speak($text, $voice->language));
-        $voice->update(['status' => 'done', 'audio_path' => $path]);
+        $this->done($voice, $path);
     }
 }

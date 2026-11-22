@@ -47,6 +47,7 @@ import {
 import { computed, onMounted, ref } from 'vue';
 import FlashMessages from '@/components/FlashMessages.vue';
 import TrustComputerDialog from '@/components/TrustComputerDialog.vue';
+import GroupCallHost from '@/components/GroupCallHost.vue';
 import VideoCallHost from '@/components/VideoCallHost.vue';
 import Logo from '@/components/Logo.vue';
 import { number } from '@/lib/format';
@@ -78,6 +79,7 @@ const sections = computed<Section[]>(() => {
                     { label: 'Packages', href: '/master/packages', icon: Package },
                     { label: 'Billing', href: '/master/billing', icon: Receipt },
                     { label: 'Softnite staff', href: '/master/staff', icon: Headphones },
+                    { label: 'Paid services', href: '/master/paid-services', icon: Video },
                 ],
             },
             { items: [{ label: 'My account', href: '/account', icon: KeyRound }] },
@@ -379,7 +381,10 @@ onMounted(() => {
             </main>
         </div>
 
-        <VideoCallHost v-if="user && user.role !== 'master' && !page.props.planExpired" />
+        <template v-if="user && user.role !== 'master' && !page.props.planExpired">
+            <VideoCallHost />
+            <GroupCallHost />
+        </template>
         <TrustComputerDialog />
         <FlashMessages />
     </div>

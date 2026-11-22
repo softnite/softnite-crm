@@ -25,6 +25,10 @@ const props = defineProps<{
         package_id: number | null;
         valid_till: string | null;
         billing_mode: string;
+        price_group_video: number | null;
+        price_recording: number | null;
+        general_group_video: number;
+        general_recording: number;
         maintenance_fee: number;
         maintenance_until: string | null;
         minute_rate_human: number | null;
@@ -52,6 +56,10 @@ const video = useForm({
 });
 const money = useForm({ amount: '' as number | string, note: '' });
 const mode = useForm({ billing_mode: props.admin.billing_mode });
+const prices = useForm({
+    price_group_video: props.admin.price_group_video as number | string | null,
+    price_recording: props.admin.price_recording as number | string | null,
+});
 const maintenance = useForm({ maintenance_until: props.admin.maintenance_until ?? '' });
 const rates = useForm({
     minute_rate_human: props.admin.minute_rate_human as number | string | null,
@@ -138,6 +146,43 @@ function addMoney() {
                 >
                     {{ t('Save') }}
                 </button>
+            </form>
+            <form
+                class="space-y-3 card p-5"
+                @submit.prevent="
+                    prices
+                        .transform((d) => ({
+                            price_group_video: d.price_group_video === '' ? null : d.price_group_video,
+                            price_recording: d.price_recording === '' ? null : d.price_recording,
+                        }))
+                        .put(`/master/admins/${admin.id}/service-prices`, { preserveScroll: true })
+                "
+            >
+                <p class="font-medium text-ink">{{ t('Prices of paid services') }}</p>
+                <p class="text-xs text-muted">{{ t('Only for this Admin. Empty = the price in Paid services.') }}</p>
+                <div class="grid grid-cols-2 gap-3">
+                    <Field :label="t('Group video (₹ per person and minute)')" :error="prices.errors.price_group_video">
+                        <input
+                            v-model="prices.price_group_video"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            class="input"
+                            :placeholder="String(admin.general_group_video)"
+                        />
+                    </Field>
+                    <Field :label="t('Recording (₹ per minute)')" :error="prices.errors.price_recording">
+                        <input
+                            v-model="prices.price_recording"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            class="input"
+                            :placeholder="String(admin.general_recording)"
+                        />
+                    </Field>
+                </div>
+                <button class="btn-light w-full" :disabled="prices.processing">{{ t('Save') }}</button>
             </form>
             <form
                 v-if="admin.maintenance_fee"

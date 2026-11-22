@@ -10,6 +10,7 @@ use App\Models\Central\WalletTransaction;
 use App\Models\User;
 use App\Services\Billing\BillingMode;
 use App\Services\Billing\WalletRecharge;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Tests\AdminTestCase;
@@ -180,17 +181,25 @@ class RenewTest extends AdminTestCase
         $this->signIn($this->admin)->get('/admin/leads')->assertOk();
     }
 
-    public function test_the_first_year_is_free_and_never_ends_without_notice(): void
+    public function test_the_first_year_is_billed_at_once_with_15_days_to_pay(): void
     {
         $this->package->update(['maintenance_fee' => 12000]);
-        $this->state(['maintenance_until' => null]);
+        $this->state(['maintenance_until' => null, 'maintenance_grace_until' => null, 'billing_mode' => BillingMode::WALLET]);
         $this->nightly();
-        $this->assertTrue(Tenant::findOrFail(self::ADMIN)->maintenance_until->gte(today()->addDays(15)));
+        $this->nightly();
+        $bill = WalletInvoice::firstOrFail();
+        $this->assertSame(1, WalletInvoice::count());
+        $this->assertSame(today()->addDays(15)->toDateString(), $bill->due_date->toDateString());
+        $this->assertFalse(Tenant::findOrFail(self::ADMIN)->isExpired(), 'time to pay');
 
-        // An Admin made long ago: the price came later, so 15 days from now
-        Tenant::whereKey(self::ADMIN)->update(['created_at' => now()->subYears(3), 'maintenance_until' => null]);
-        $this->nightly();
-        $this->assertSame(today()->addDays(15)->toDateString(), Tenant::findOrFail(self::ADMIN)->maintenance_until->toDateString());
+        Carbon::setTestNow(now()->addDays(16));
+        $this->assertTrue(Tenant::findOrFail(self::ADMIN)->isExpired(), 'not paid');
+        app(WalletRecharge::class)->markPaid($bill, 'upi', 'UTR1');
+        $tenant = Tenant::findOrFail(self::ADMIN);
+        $this->assertFalse($tenant->isExpired());
+        // The paid year starts on the day of payment
+        $this->assertSame(today()->addYear()->subDay()->toDateString(), $tenant->maintenance_until->toDateString());
+        Carbon::setTestNow();
     }
 
     public function test_nothing_is_taken_from_the_wallet_while_the_services_are_stopped(): void

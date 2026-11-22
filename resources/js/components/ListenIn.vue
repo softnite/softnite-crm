@@ -22,6 +22,8 @@ const open = ref(false);
 const language = ref(page.props.locale);
 const voice = ref<Voice | null>(null);
 const message = ref('');
+const info = ref<{ ready: string[]; price: number | null }>({ ready: [], price: null });
+const isReady = computed(() => info.value.ready.includes(language.value));
 const working = computed(() => voice.value?.status === 'working');
 let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -29,10 +31,14 @@ function stop() {
     clearTimeout(timer);
 }
 
-function show() {
+async function show() {
     voice.value = null;
     message.value = '';
     open.value = true;
+    const answer = await requestJson<{ ready: string[]; price: number | null }>(`/call-voices/${props.callId}`);
+    if (answer.ok) {
+        info.value = answer.data;
+    }
 }
 
 function close() {
@@ -93,6 +99,13 @@ onBeforeUnmount(stop);
                 <button class="btn-primary" :disabled="working">{{ t('Listen') }}</button>
             </form>
 
+            <p v-if="!voice && info.price" class="mt-2 text-xs text-muted">
+                {{
+                    isReady
+                        ? t('Ready in this language. Hearing it again is free.')
+                        : t('₹:price is taken from the wallet, once for this language.', { price: info.price })
+                }}
+            </p>
             <p v-if="message || voice?.error" class="mt-4 rounded-2xl bg-brand-soft px-4 py-3 text-sm text-brand">
                 {{ message || voice?.error }}
             </p>

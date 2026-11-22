@@ -1298,5 +1298,22 @@
     "transferred :count×": ":count× ट्रांसफर",
     "whole call :time": "पूरी कॉल :time",
     "Notifications from your own WhatsApp number. Meta bills you directly.": "आपके अपने WhatsApp नंबर से सूचनाएँ। Meta का बिल सीधे आपको आता है।",
-    "New training for you: :title": "आपके लिए नई ट्रेनिंग: :title"
+    "New training for you: :title": "आपके लिए नई ट्रेनिंग: :title",
+    "Group video call": "ग्रुप वीडियो कॉल",
+    "Group video calls": "ग्रुप वीडियो कॉल",
+    "Join": "जुड़ें",
+    "You": "आप",
+    "Waiting for the others…": "बाकी लोगों का इंतज़ार…",
+    "Choose people…": "लोग चुनें…",
+    "People": "लोग",
+    "Could not start the call.": "कॉल शुरू नहीं हो सकी।",
+    "The call is full.": "कॉल भर गई है।",
+    "Choose 1 to :count people.": "1 से :count लोग चुनें।",
+    "Group video is not set up yet. Please contact Softnite.": "ग्रुप वीडियो अभी सेट नहीं है। Softnite से संपर्क करें।",
+    "The group video minutes of this month are used up. Please contact Softnite.": "इस महीने के ग्रुप वीडियो मिनट खत्म हो गए। Softnite से संपर्क करें।",
+    "₹:price is taken from the wallet, once for this language.": "वॉलेट से ₹:price कटेंगे, इस भाषा के लिए एक ही बार।",
+    "Ready in this language. Hearing it again is free.": "इस भाषा में तैयार है। दोबारा सुनना मुफ़्त है।",
+    "This service is not set up yet. Please contact Softnite.": "यह सेवा अभी सेट नहीं है। Softnite से संपर्क करें।",
+    "The wallet balance is too low. Please ask your Admin to recharge.": "वॉलेट में पैसा कम है। अपने Admin से रिचार्ज करने को कहें।",
+    "Plan renewal": "प्लान रिन्यू"
 }

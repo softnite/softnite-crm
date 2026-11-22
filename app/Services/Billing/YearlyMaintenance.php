@@ -10,7 +10,8 @@ use Throwable;
 
 /**
  * Yearly maintenance of an Admin: one GST bill a year (price in the package). Everything else is paid from the wallet.
- *   15 days before "paid till" the bill is made and emailed with its payment link.
+ *   First bill: the day the Admin is made (or its package gets a price), 15 days to pay. The first year is not free.
+ *   Later: 15 days before "paid till" the bill is made and emailed with its payment link.
  *   Paid → "paid till" moves one year. Not paid by then → services stop, the Admin sees only the Renew screen.
  */
 class YearlyMaintenance
@@ -25,9 +26,15 @@ class YearlyMaintenance
         if ($this->fee($tenant) <= 0) {
             return null;
         }
-        $this->startCounting($tenant);
+        $this->giveTimeForFirstBill($tenant);
 
-        return $tenant->maintenance_until->lte(today()->addDays(self::DAYS_BEFORE)) ? $this->bill($tenant) : null;
+        return self::isNear($tenant) ? $this->bill($tenant) : null;
+    }
+
+    /** Nothing paid yet, or the paid year ends within 15 days. */
+    public static function isNear(Tenant $tenant): bool
+    {
+        return ! $tenant->maintenance_until || $tenant->maintenance_until->lte(today()->addDays(self::DAYS_BEFORE));
     }
 
     /** The unpaid bill of this Admin; made, with its payment link and email, when there is none. */
@@ -64,7 +71,7 @@ class YearlyMaintenance
             'months' => 12,
             'period_from' => $from,
             'period_to' => $to,
-            'due_date' => $tenant->maintenance_until?->gte(today()) ? $tenant->maintenance_until : today(),
+            'due_date' => self::dueOn($tenant),
             'lines' => [
                 [
                     'label' => 'Softnite CRM — yearly maintenance',
@@ -87,7 +94,7 @@ class YearlyMaintenance
             ->first();
     }
 
-    /** The year a payment covers: after "paid till", or from today when that day is over. @return array{0: Carbon, 1: Carbon} */
+    /** The year a payment covers: after "paid till", or from the day of payment (first bill, or that day is over). @return array{0: Carbon, 1: Carbon} */
     public static function nextYear(Tenant $tenant): array
     {
         $until = $tenant->maintenance_until;
@@ -96,15 +103,20 @@ class YearlyMaintenance
         return [$from, $from->copy()->addYearNoOverflow()->subDay()];
     }
 
-    /** The first year is in the price: it counts from the day the Admin was made, and never ends without 15 days' notice. */
-    private function startCounting(Tenant $tenant): void
+    /** Nothing paid yet: 15 days to pay the first bill. */
+    private function giveTimeForFirstBill(Tenant $tenant): void
     {
-        if (! $tenant->maintenance_until) {
-            $firstYear = ($tenant->created_at ?? now())->copy()->startOfDay()->addYearNoOverflow()->subDay();
-            $earliest = today()->addDays(self::DAYS_BEFORE);
-            $tenant->update(['maintenance_until' => $firstYear->gt($earliest) ? $firstYear : $earliest]);
-            $tenant->refresh();
+        if (! $tenant->maintenance_until && ! $tenant->maintenance_grace_until) {
+            $tenant->update(['maintenance_grace_until' => today()->addDays(self::DAYS_BEFORE)]);
         }
+    }
+
+    /** The bill is due on the last day of the paid year, or at the end of the time for the first bill. */
+    private static function dueOn(Tenant $tenant): Carbon
+    {
+        $end = $tenant->maintenance_until ?? $tenant->maintenance_grace_until;
+
+        return $end?->gte(today()) ? $end : today();
     }
 
     private function fee(Tenant $tenant): float

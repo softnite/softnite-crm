@@ -10,6 +10,7 @@ import { ArrowLeft, Send, Video } from '@lucide/vue';
 import { usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { dateTime } from '@/lib/format';
+import { startGroupCall } from '@/lib/groupCall';
 import { xsrf } from '@/lib/http';
 import { useT } from '@/lib/i18n';
 import { startCall } from '@/lib/videoCall';
@@ -29,6 +30,9 @@ type ChatMessage = { id: number; mine: boolean; from?: string; body: string; at:
 const props = defineProps<{ base: string; contacts: ChatContact[]; openWith: number | null }>();
 const { t } = useT();
 const videoEnabled = computed(() => Boolean(usePage().props.videoEnabled)); // paid add-on, switched on by Softnite
+
+const canCallGroups = computed(() => usePage().props.auth.user?.role === 'partner');
+const callError = ref<string | null>(null);
 
 const people = ref<ChatContact[]>(props.contacts);
 /** A person and a group can have the same id, so the open chat is remembered as "u5" or "g5". */
@@ -66,6 +70,7 @@ async function scrollDown() {
 async function open(key: string) {
     activeKey.value = key;
     messages.value = [];
+    callError.value = null;
     const data = await getJson<{ messages: ChatMessage[] }>(threadUrl.value);
     messages.value = data?.messages ?? [];
     if (active.value) {
@@ -110,6 +115,19 @@ async function send() {
         }
     } finally {
         sending.value = false;
+    }
+}
+
+/** A person is called directly; a group (only by the partner) through a group video call. */
+async function callActive() {
+    if (!active.value) {
+        return;
+    }
+    callError.value = null;
+    if (active.value.group) {
+        callError.value = await startGroupCall({ group_id: active.value.id });
+    } else {
+        void startCall(active.value.id, active.value.name);
     }
 }
 
@@ -169,14 +187,15 @@ onBeforeUnmount(() => clearInterval(poll));
                         <p class="text-xs text-muted">{{ roleLabel(active) }}</p>
                     </div>
                     <button
-                        v-if="videoEnabled && !active.group"
+                        v-if="videoEnabled && (!active.group || canCallGroups)"
                         class="btn-light btn-sm"
                         :title="t('Video call')"
-                        @click="startCall(active.id, active.name)"
+                        @click="callActive"
                     >
                         <Video class="size-4" /> {{ t('Video call') }}
                     </button>
                 </header>
+                <p v-if="callError" class="bg-brand-soft px-4 py-2 text-sm text-brand">{{ t(callError) }}</p>
                 <div ref="list" class="flex-1 space-y-2 overflow-y-auto bg-gray-50/60 p-4">
                     <div
                         v-for="m in messages"

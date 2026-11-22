@@ -4,13 +4,14 @@ namespace App\Console\Commands;
 
 use App\Models\Central\Tenant;
 use App\Models\VideoCall;
+use App\Services\Video\GroupCalls;
 use App\Services\Video\RecordingStore;
 use Illuminate\Console\Command;
 use Throwable;
 
 /**
  * Every 5 minutes, for every Admin:
- *   1. a call left "active" for 4 hours (someone closed the browser) is marked ended,
+ *   1. calls left open (someone closed the browser) are ended; group calls after a minute, others after 4 hours,
  *   2. finished recordings are moved from this server to Cloudflare R2,
  *   3. recordings older than crm.video.keep_days (15) are deleted.
  */
@@ -20,12 +21,13 @@ class CleanVideoRecordings extends Command
 
     protected $description = 'Move finished video call recordings to R2 and delete old ones';
 
-    public function handle(RecordingStore $store): int
+    public function handle(RecordingStore $store, GroupCalls $groupCalls): int
     {
         $days = (int) config('crm.video.keep_days');
 
         Tenant::all()->each(
-            fn (Tenant $tenant) => $tenant->run(function () use ($tenant, $store, $days) {
+            fn (Tenant $tenant) => $tenant->run(function () use ($tenant, $store, $groupCalls, $days) {
+                $groupCalls->closeForgotten();
                 VideoCall::where('status', 'active')
                     ->where('answered_at', '<', now()->subHours(4))
                     ->update(['status' => 'ended', 'ended_at' => now()]);

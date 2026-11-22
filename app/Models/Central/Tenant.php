@@ -21,6 +21,7 @@ use Stancl\Tenancy\Database\Models\Tenant as BaseTenant;
  * @property ?int $package_id
  * @property ?Carbon $expiry_date valid till (only when the plan is renewed for some months)
  * @property ?Carbon $maintenance_until yearly maintenance is paid till this day
+ * @property ?Carbon $maintenance_grace_until time to pay the first maintenance bill
  * @property string $status active | suspended
  * @property string $webhook_token secret used in the operator / Facebook webhook URLs
  * @property string $wallet_balance prepaid money left (change it only through App\Services\Billing\Wallet)
@@ -53,6 +54,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
             'package_id',
             'expiry_date',
             'maintenance_until',
+            'maintenance_grace_until',
             'numbers_billed_until',
             'status',
             'webhook_token',
@@ -68,6 +70,8 @@ class Tenant extends BaseTenant implements TenantWithDatabase
             'logo_path',
             'minute_rate_human',
             'minute_rate_ai',
+            'price_group_video',
+            'price_recording',
             'billing_mode',
             'softnite_partner_id',
             'created_at',
@@ -80,6 +84,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         return [
             'expiry_date' => 'date',
             'maintenance_until' => 'date',
+            'maintenance_grace_until' => 'date',
             'numbers_billed_until' => 'date',
             'wallet_balance' => 'decimal:2',
             'video_enabled' => 'boolean',
@@ -180,7 +185,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     {
         $ends = [
             $this->paysFromWallet() ? null : $this->expiry_date,
-            (float) ($this->package->maintenance_fee ?? 0) > 0 ? $this->maintenance_until : null,
+            (float) ($this->package->maintenance_fee ?? 0) > 0 ? $this->maintenance_until ?? $this->maintenance_grace_until : null,
         ];
 
         return collect($ends)->filter()->sort()->first();

@@ -8,6 +8,7 @@ use App\Models\Central\Tenant;
 use App\Models\Central\WalletInvoice;
 use App\Services\Billing\AgentBilling;
 use App\Services\Billing\BillingMode;
+use App\Services\Billing\ServicePrices;
 use App\Services\Billing\Wallet;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,6 +40,10 @@ class WalletController extends Controller
                 'package_minute_ai' => (float) ($tenant->package?->price_per_minute_ai ?? 0),
                 'valid_till' => $tenant->expiry_date?->toDateString(),
                 'billing_mode' => $tenant->billing_mode,
+                'price_group_video' => $tenant->price_group_video !== null ? (float) $tenant->price_group_video : null,
+                'price_recording' => $tenant->price_recording !== null ? (float) $tenant->price_recording : null,
+                'general_group_video' => ServicePrices::general(ServicePrices::GROUP_VIDEO),
+                'general_recording' => ServicePrices::general(ServicePrices::RECORDING),
                 'maintenance_fee' => (float) ($tenant->package->maintenance_fee ?? 0),
                 'maintenance_until' => $tenant->maintenance_until?->toDateString(),
             ],

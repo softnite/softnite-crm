@@ -37,6 +37,7 @@ import FlashMessages from '@/components/FlashMessages.vue';
 import TrustComputerDialog from '@/components/TrustComputerDialog.vue';
 import Logo from '@/components/Logo.vue';
 import Modal from '@/components/Modal.vue';
+import GroupCallHost from '@/components/GroupCallHost.vue';
 import VideoCallHost from '@/components/VideoCallHost.vue';
 import { useT } from '@/lib/i18n';
 import { forgetPush, syncPush } from '@/lib/push';
@@ -328,6 +329,7 @@ onBeforeUnmount(() => clearInterval(poll));
         </Modal>
 
         <VideoCallHost />
+        <GroupCallHost />
         <TrustComputerDialog />
         <FlashMessages />
     </div>

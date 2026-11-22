@@ -33,10 +33,10 @@ wallet billing).
 | Campaign, script, Q&A per language | built; the partner types each language |
 | Lead upload with agent ID, transfer | built |
 | Outgoing / incoming lead report | built |
-| "Listen in the desired language" | built with Sarvam AI (each Admin's own key, no key yet): tested with pretend answers only |
+| "Listen in the desired language" | built with Sarvam AI (Softnite's key and price in Master -> Paid services, no key yet; paid from the wallet once for each language): tested with pretend answers only |
 | Scores: 5 points, call-missing counted by the software | built |
 | Quality, productivity, attendance reports | built |
-| Chat, video call, group chat | built; GROUP VIDEO CALL is not built (needs a media server) |
+| Chat, video call, group chat | built, group video call (LiveKit) |
 | Training videos, revoke, 90 days | built |
 | Remittance, TDS, documents by month | built |
 | Alerts: leave, idle 20 min, missed call, missed call-back | built in the app, on the phone (push), by email and on WhatsApp (each Admin's own Meta account) |
@@ -110,6 +110,6 @@ Still open:
 | Admin training: PDF, audio, video, chosen agents, several languages | built, tested, used by hand. One file per language is uploaded; there is no automatic translation of a file |
 | Expired Admin logs in and sees only Renew | built, tested, used by hand |
 | Renewal from the wallet | built, tested, used by hand |
-| Yearly maintenance bill | built, tested; price in Master -> Packages, the first year is in the price |
-| Group video call | not built: waits for the media server |
+| Yearly maintenance bill | built, tested; price in Master -> Packages; the first year is billed too, 15 days to pay |
+| Group video call | built with LiveKit (keys and price in Master -> Paid services; free plan 5,000 minutes; every person's minutes are paid from the wallet), tested with a pretend server only; not recorded |
 | Airtel / Vodafone switch | later, with the operator APIs |

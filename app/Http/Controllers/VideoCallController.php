@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\GroupCall;
 use App\Models\User;
 use App\Models\VideoCall;
 use App\Services\Alerts\Push;
 use App\Services\Billing\VideoCallBilling;
+use App\Services\Video\GroupCalls;
 use App\Services\Video\RecordingStore;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -58,9 +60,13 @@ class VideoCallController extends Controller
         return response()->json(['id' => $call->id, 'record' => $me->isManager()]);
     }
 
-    /** Is someone calling me right now? (asked every few seconds by every screen) */
-    public function incoming(Request $request): JsonResponse
+    /** Is someone calling me, or inviting me to a group call? (asked every few seconds by every screen) */
+    public function incoming(Request $request, GroupCalls $groupCalls): JsonResponse
     {
+        $invitation = $groupCalls->invitationFor($request->user());
+        $group = $invitation
+            ? ['id' => $invitation->id, 'title' => $invitation->title, 'from' => $invitation->starter?->name]
+            : null;
         $call = VideoCall::with('caller:id,name,role,agent_code')
             ->where('callee_id', $request->user()->id)
             ->where('status', 'ringing')
@@ -69,10 +75,11 @@ class VideoCallController extends Controller
         $call?->expireIfUnanswered();
 
         if (! $call || $call->status !== 'ringing') {
-            return response()->json(['call' => null]);
+            return response()->json(['call' => null, 'group' => $group]);
         }
 
         return response()->json([
+            'group' => $group,
             'call' => [
                 'id' => $call->id,
                 'from' => $call->caller->name,
@@ -180,6 +187,23 @@ class VideoCallController extends Controller
                     'amount' => (float) $c->charged_amount,
                 ],
             ),
+            'groupCalls' => GroupCall::with('starter:id,name')
+                ->withCount(['people as joined_count' => fn ($q) => $q->whereNotNull('joined_at')])
+                ->latest('id')
+                ->limit(30)
+                ->get()
+                ->map(
+                    fn (GroupCall $c) => [
+                        'id' => $c->id,
+                        'title' => $c->title,
+                        'starter' => $c->starter?->name,
+                        'people' => $c->joined_count,
+                        'open' => $c->isOpen(),
+                        'at' => $c->created_at?->toIso8601String(),
+                        'minutes' => $c->charged_minutes,
+                        'amount' => (float) $c->charged_amount,
+                    ],
+                ),
             'keepDays' => config('crm.video.keep_days'),
             'rate' => $billing->rate(),
             'balance' => (float) $billing->tenant()->wallet_balance,

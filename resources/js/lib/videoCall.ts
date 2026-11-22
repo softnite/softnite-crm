@@ -9,6 +9,8 @@
  * The manager's browser records both voices + the other person's video in 5-second pieces and uploads them.
  */
 import { reactive } from 'vue';
+import { group, inGroupCall } from '@/lib/groupCall';
+import { xsrf } from '@/lib/http';
 
 type Phase = 'idle' | 'calling' | 'ringing' | 'connecting' | 'live' | 'ended';
 
@@ -33,15 +35,6 @@ let audioContext: AudioContext | null = null;
 let iceServers: RTCIceServer[] | null = null;
 let seq = 0;
 let uploadQueue: Promise<void> = Promise.resolve();
-
-function xsrf(): string {
-    return decodeURIComponent(
-        document.cookie
-            .split('; ')
-            .find((c) => c.startsWith('XSRF-TOKEN='))
-            ?.split('=')[1] ?? '',
-    );
-}
 
 async function api<T>(url: string, body?: object | FormData): Promise<T> {
     const isForm = body instanceof FormData;
@@ -110,7 +103,7 @@ async function makeConnection(): Promise<RTCPeerConnection> {
 }
 
 export async function startCall(userId: number, name: string): Promise<void> {
-    if (video.phase !== 'idle' && video.phase !== 'ended') {
+    if ((video.phase !== 'idle' && video.phase !== 'ended') || inGroupCall()) {
         return;
     }
     Object.assign(video, {
@@ -290,14 +283,16 @@ export function toggleCamera() {
 /** Ask every few seconds whether someone is calling this user (only while not already in a call). */
 export function listenForCalls(): () => void {
     const timer = setInterval(async () => {
-        if (video.phase !== 'idle' && video.phase !== 'ended') {
+        if ((video.phase !== 'idle' && video.phase !== 'ended') || inGroupCall()) {
             return;
         }
         try {
-            const data = await api<{ call: { id: number; from: string; offer: string; record: boolean } | null }>(
-                '/video/incoming',
-            );
+            const data = await api<{
+                call: { id: number; from: string; offer: string; record: boolean } | null;
+                group: { id: number; title: string; from: string } | null;
+            }>('/video/incoming');
             video.incoming = data.call;
+            group.invitation = data.group;
         } catch {
             // offline for a moment
         }

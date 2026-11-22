@@ -8,6 +8,7 @@ use App\Http\Controllers\CallVoiceController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\ChatGroupController;
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\GroupCallController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LeaveController;
 use App\Http\Controllers\Master;
@@ -100,6 +101,11 @@ Route::middleware(['auth', 'role:master'])
         Route::post('billing/{invoice}/email', [Master\BillingController::class, 'email'])->middleware('throttle:20,1');
         Route::post('billing/{invoice}/zoho', [Master\BillingController::class, 'zoho'])->middleware('throttle:20,1');
         Route::post('billing/{invoice}/cancel', [Master\BillingController::class, 'cancel']);
+        Route::get('paid-services', [Master\PaidServiceController::class, 'index'])->name('paid-services');
+        Route::put('paid-services/group-video', [Master\PaidServiceController::class, 'saveGroupVideo']);
+        Route::put('paid-services/recording', [Master\PaidServiceController::class, 'saveRecording']);
+        Route::post('paid-services/test-livekit', [Master\PaidServiceController::class, 'testLiveKit'])->middleware('throttle:10,1');
+        Route::put('admins/{tenant}/service-prices', [Master\PaidServiceController::class, 'ownPrices']);
         Route::get('packages', [Master\PackageController::class, 'index'])->name('packages');
         Route::post('packages', [Master\PackageController::class, 'store']);
         Route::put('packages/{package}', [Master\PackageController::class, 'update']);
@@ -365,12 +371,19 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'role:tenant'])->group(function () {
     Route::get('/group-chat/{group}', [ChatGroupController::class, 'thread']);
     Route::post('/group-chat/{group}', [ChatGroupController::class, 'send'])->middleware('throttle:60,1');
+    // Group video calls (LiveKit)
+    Route::post('/group-video', [GroupCallController::class, 'start'])->middleware('throttle:20,1');
+    Route::post('/group-video/{call}/join', [GroupCallController::class, 'join'])->middleware('throttle:30,1');
+    Route::post('/group-video/{call}/seen', [GroupCallController::class, 'seen']);
+    Route::post('/group-video/{call}/leave', [GroupCallController::class, 'leave']);
+    Route::post('/group-video/{call}/decline', [GroupCallController::class, 'decline']);
     // Notifications on the phone when the app is closed
     Route::get('/push/key', [PushController::class, 'key']);
     Route::post('/push', [PushController::class, 'store'])->middleware('throttle:30,1');
     Route::delete('/push', [PushController::class, 'destroy']);
     // A call recording in another language
     Route::post('/call-voices/{call}', [CallVoiceController::class, 'ask'])->middleware('throttle:20,1');
+    Route::get('/call-voices/{call}', [CallVoiceController::class, 'price']);
     Route::get('/call-voices/{call}/{language}', [CallVoiceController::class, 'show'])->middleware('throttle:60,1');
     Route::get('/call-voices/{call}/{language}/audio', [CallVoiceController::class, 'audio']);
     Route::get('/training-files/{file}', [TrainingController::class, 'file']);

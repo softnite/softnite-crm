@@ -21,7 +21,24 @@ type Row = {
     minutes: number;
     amount: number;
 };
-defineProps<{ calls: Paginated<Row>; keepDays: number; rate: number; balance: number; enabled: boolean }>();
+type GroupRow = {
+    id: number;
+    title: string;
+    starter: string | null;
+    people: number;
+    open: boolean;
+    at: string;
+    minutes: number;
+    amount: number;
+};
+defineProps<{
+    calls: Paginated<Row>;
+    groupCalls: GroupRow[];
+    keepDays: number;
+    rate: number;
+    balance: number;
+    enabled: boolean;
+}>();
 const { t } = useT();
 const pills: Record<string, string> = {
     ended: 'pill-green',
@@ -101,5 +118,40 @@ const labels: Record<string, string> = {
             </table>
         </div>
         <Pagination :page="calls" />
+    </div>
+
+    <div v-if="groupCalls.length" class="mt-6 overflow-hidden card">
+        <h2 class="border-b px-5 py-4 text-lg">{{ t('Group video calls') }}</h2>
+        <div class="overflow-x-auto">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>{{ t('Call') }}</th>
+                        <th>{{ t('Time') }}</th>
+                        <th class="text-right">{{ t('People') }}</th>
+                        <th class="text-right">{{ t('Minutes') }}</th>
+                        <th class="text-right">{{ t('Amount') }}</th>
+                        <th>{{ t('Status') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="call in groupCalls" :key="call.id">
+                        <td>
+                            <p class="font-medium text-ink">{{ call.title }}</p>
+                            <p class="text-xs text-muted">{{ call.starter }}</p>
+                        </td>
+                        <td class="text-xs">{{ dateTime(call.at) }}</td>
+                        <td class="text-right tabular-nums">{{ call.people }}</td>
+                        <td class="text-right tabular-nums">{{ call.minutes }}</td>
+                        <td class="text-right tabular-nums">₹{{ number(call.amount) }}</td>
+                        <td>
+                            <span :class="call.open ? 'pill-blue' : 'pill-green'">
+                                {{ call.open ? t('Live now') : t('Ended') }}
+                            </span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 </template>

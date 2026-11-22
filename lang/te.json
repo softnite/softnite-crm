@@ -1298,5 +1298,22 @@
     "Service requests": "సేవా అభ్యర్థనలు",
     "Services": "సేవలు",
     "Services and prices": "సేవలు మరియు ధరలు",
-    "Shown": "కనిపిస్తోంది"
+    "Shown": "కనిపిస్తోంది",
+    "Group video call": "గ్రూప్ వీడియో కాల్",
+    "Group video calls": "గ్రూప్ వీడియో కాల్‌లు",
+    "Join": "చేరండి",
+    "You": "మీరు",
+    "Waiting for the others…": "ఇతరుల కోసం వేచి ఉంది…",
+    "Choose people…": "వ్యక్తులను ఎంచుకోండి…",
+    "People": "వ్యక్తులు",
+    "Could not start the call.": "కాల్ ప్రారంభం కాలేదు.",
+    "The call is full.": "కాల్ నిండింది.",
+    "Choose 1 to :count people.": "1 నుండి :count మందిని ఎంచుకోండి.",
+    "Group video is not set up yet. Please contact Softnite.": "గ్రూప్ వీడియో ఇంకా సెట్ కాలేదు. Softnite ను సంప్రదించండి.",
+    "The group video minutes of this month are used up. Please contact Softnite.": "ఈ నెల గ్రూప్ వీడియో నిమిషాలు అయిపోయాయి. Softnite ను సంప్రదించండి.",
+    "₹:price is taken from the wallet, once for this language.": "వాలెట్ నుండి ₹:price తీసుకుంటారు, ఈ భాషకు ఒకసారి మాత్రమే.",
+    "Ready in this language. Hearing it again is free.": "ఈ భాషలో సిద్ధంగా ఉంది. మళ్లీ వినడం ఉచితం.",
+    "This service is not set up yet. Please contact Softnite.": "ఈ సేవ ఇంకా సెట్ కాలేదు. Softnite ను సంప్రదించండి.",
+    "The wallet balance is too low. Please ask your Admin to recharge.": "వాలెట్‌లో డబ్బు తక్కువగా ఉంది. రీఛార్జ్ చేయమని మీ Admin కు చెప్పండి.",
+    "Plan renewal": "ప్లాన్ రెన్యువల్"
 }

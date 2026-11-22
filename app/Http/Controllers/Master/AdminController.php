@@ -10,6 +10,7 @@ use App\Models\Central\PhoneNumber;
 use App\Models\Central\SoftnitePartner;
 use App\Models\Central\Tenant;
 use App\Models\User;
+use App\Services\Billing\YearlyMaintenance;
 use App\Services\Numbers\NumberAssigner;
 use App\Services\Tenants\CreateAdmin;
 use App\Support\Pincode;
@@ -116,8 +117,12 @@ class AdminController extends Controller
         $numbers->sync($tenant, PhoneNumber::OUT, $data['outgoing_ids']);
     }
 
-    public function store(Request $request, CreateAdmin $creator, NumberAssigner $numbers): RedirectResponse
-    {
+    public function store(
+        Request $request,
+        CreateAdmin $creator,
+        NumberAssigner $numbers,
+        YearlyMaintenance $maintenance,
+    ): RedirectResponse {
         $data = $request->validate([
             'code' => ['required', 'alpha_num:ascii', 'lowercase', 'max:20', 'unique:tenants,id'],
             'company_name' => ['required', 'string', 'max:150'],
@@ -136,6 +141,7 @@ class AdminController extends Controller
         $tenant = $creator->create($data, $data['password']);
         $tenant->update($billing);
         $this->giveNumbers($tenant, $data, $numbers);
+        rescue(fn () => $maintenance->daily(Tenant::findOrFail($tenant->id))); // the first bill; else the nightly run makes it
         MasterAuditLog::record('admin_created', $tenant->id, $tenant->company_name);
 
         return back()->with('success', "Admin {$tenant->company_name} created. Login: {$tenant->email}");

@@ -6,6 +6,7 @@ import { ref } from 'vue';
 import ChatBox from '@/components/ChatBox.vue';
 import type { ChatContact } from '@/components/ChatBox.vue';
 import Field from '@/components/Field.vue';
+import GroupCallPicker from '@/components/GroupCallPicker.vue';
 import Modal from '@/components/Modal.vue';
 import MultiSelect from '@/components/MultiSelect.vue';
 import PageHeader from '@/components/PageHeader.vue';
@@ -50,6 +51,7 @@ function remove(group: Group) {
 <template>
     <Head :title="t('Chat')" />
     <PageHeader :title="t('Chat')" :subtitle="t('Messages and video calls with your agents.')">
+        <GroupCallPicker :contacts="contacts" />
         <button
             class="btn-light"
             @click="

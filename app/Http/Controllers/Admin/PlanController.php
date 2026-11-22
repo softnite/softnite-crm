@@ -103,8 +103,7 @@ class PlanController extends Controller
     public function maintenance(Request $request, YearlyMaintenance $maintenance): RedirectResponse
     {
         $tenant = Tenant::with('package')->findOrFail(tenant('id'));
-        $isNear = $tenant->maintenance_until?->lte(today()->addDays(YearlyMaintenance::DAYS_BEFORE));
-        $bill = $isNear ? $maintenance->bill($tenant, $request->user()->name) : null;
+        $bill = YearlyMaintenance::isNear($tenant) ? $maintenance->bill($tenant, $request->user()->name) : null;
 
         return $bill
             ? back()->with('success', __('Bill :no is ready.', ['no' => $bill->invoice_no]))
@@ -124,7 +123,7 @@ class PlanController extends Controller
             'fee' => $fee,
             'until' => $tenant->maintenance_until?->toDateString(),
             'days_left' => $tenant->maintenance_until ? (int) today()->diffInDays($tenant->maintenance_until, false) : null,
-            'near' => (bool) $tenant->maintenance_until?->lte(today()->addDays(YearlyMaintenance::DAYS_BEFORE)),
+            'near' => YearlyMaintenance::isNear($tenant),
             'bill' => $open
                 ? [
                     'id' => $open->id,

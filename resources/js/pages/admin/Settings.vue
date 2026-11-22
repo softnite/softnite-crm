@@ -34,7 +34,6 @@ const props = defineProps<{
         click_to_call_method: string;
         ai_scoring_enabled: boolean;
         deepgram_key_saved: boolean;
-        sarvam_key_saved: boolean;
         anthropic_key_saved: boolean;
     };
     justdialWebhook: string;
@@ -60,7 +59,6 @@ const form = useForm({
     call_control_url: '',
     call_control_clear: false,
     deepgram_api_key: '',
-    sarvam_api_key: '',
     anthropic_api_key: '',
 });
 const dnd = useForm({ numbers: '' });
@@ -355,15 +353,6 @@ const eventLabels: Record<string, string> = {
                     "
                     ><input v-model="form.deepgram_api_key" type="password" class="input" autocomplete="off"
                 /></Field>
-                <Field
-                    :label="
-                        settings.sarvam_key_saved
-                            ? t('Sarvam key (saved — paste only to change)')
-                            : t('Sarvam key (recordings in another language)')
-                    "
-                >
-                    <input v-model="form.sarvam_api_key" type="password" class="input" autocomplete="off" />
-                </Field>
                 <Field
                     :label="
                         settings.anthropic_key_saved

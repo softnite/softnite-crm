@@ -10,6 +10,7 @@ use App\Services\Ai\RecordingVoice;
 use App\Services\Ai\Sarvam;
 use App\Support\Languages;
 use App\Support\Menus;
+use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -27,10 +28,24 @@ class CallVoiceController extends Controller
         $this->authorizeCall($request->user(), $call);
         $data = $request->validate(['language' => ['required', Rule::in(Languages::codes())]]);
         if (! Sarvam::isReady()) {
-            return response()->json(['message' => __('This needs a Sarvam key in Settings → AI. Ask your Admin.')], 422);
+            return response()->json(['message' => __('This service is not set up yet. Please contact Softnite.')], 422);
         }
+        try {
+            return $this->answer($recordings->ask($call, $data['language']));
+        } catch (DomainException $e) {
+            return response()->json(['message' => __($e->getMessage())], 402);
+        }
+    }
 
-        return $this->answer($recordings->ask($call, $data['language']));
+    /** Languages that are ready (free), and for the Admin the price of one more. */
+    public function price(Request $request, CallLog $call, RecordingVoice $recordings): JsonResponse
+    {
+        $this->authorizeCall($request->user(), $call);
+
+        return response()->json([
+            'ready' => CallVoice::where('call_log_id', $call->id)->where('status', 'done')->pluck('language'),
+            'price' => $request->user()->isManager() ? $recordings->price($call) : null,
+        ]);
     }
 
     public function show(Request $request, CallLog $call, string $language, RecordingVoice $recordings): JsonResponse

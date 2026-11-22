@@ -6,9 +6,10 @@ use App\Models\CallLog;
 use App\Models\CallTranscript;
 use App\Models\CallVoice;
 use App\Models\Campaign;
+use App\Models\Central\PlatformSetting;
+use App\Models\Central\Tenant;
 use App\Models\Lead;
 use App\Models\Partner;
-use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -37,9 +38,11 @@ class CallVoiceTest extends AdminTestCase
             'lead_id' => $lead->id,
             'is_missed' => false,
             'started_at' => now(),
+            'talk_seconds' => 130, // 3 started minutes
             'recording_url' => 'https://operator.test/c1.wav',
         ]);
-        Setting::putSecret('sarvam_api_key', 'test-key');
+        PlatformSetting::put('sarvam_api_key', 'test-key', secret: true);
+        $this->tenant->update(['price_recording' => 3, 'wallet_balance' => 100]);
     }
 
     private function person(string $email, string $role, ?Partner $partner = null): User
@@ -203,7 +206,52 @@ class CallVoiceTest extends AdminTestCase
         $this->askAs($this->person('agent@qa.test', User::AGENT), 'kn')->assertForbidden();
         $this->askAs($this->admin, 'xx')->assertUnprocessable();
 
-        Setting::put('sarvam_api_key', null);
-        $this->askAs($this->admin, 'kn')->assertUnprocessable()->assertJsonPath('message', 'This needs a Sarvam key in Settings → AI. Ask your Admin.');
+        PlatformSetting::put('sarvam_api_key', null, secret: true);
+        $this->askAs($this->admin, 'kn')->assertUnprocessable()->assertJsonPath('message', 'This service is not set up yet. Please contact Softnite.');
+    }
+
+    private function balance(): float
+    {
+        return (float) Tenant::findOrFail(self::ADMIN)->wallet_balance;
+    }
+
+    public function test_each_language_is_paid_from_the_wallet_once_when_it_is_ready(): void
+    {
+        $this->pretendSarvam();
+        $this->signIn($this->admin)->getJson("/call-voices/{$this->call->id}")->assertJsonPath('price', 9)->assertJsonPath('ready', []);
+        $this->signIn($this->partner)->getJson("/call-voices/{$this->call->id}")->assertJsonPath('price', null);
+        $this->askAs($this->admin, 'kn');
+        $this->assertSame(100.0, $this->balance(), 'not ready yet');
+        $this->steps('kn');
+        $this->assertSame(91.0, $this->balance(), '3 minutes × ₹3');
+
+        $this->askAs($this->partner, 'kn')->assertJsonPath('status', 'done');
+        $this->steps('kn', 2);
+        $this->assertSame(91.0, $this->balance(), 'hearing it again is free');
+        $this->askAs($this->admin, 'hi');
+        $this->steps('hi');
+        $this->assertSame(82.0, $this->balance());
+    }
+
+    public function test_a_failed_one_costs_nothing_and_an_empty_wallet_starts_nothing(): void
+    {
+        $this->pretendSarvam(['api.sarvam.ai/translate' => Http::response([], 500)]);
+        $this->askAs($this->admin, 'kn');
+        $this->assertSame('failed', $this->steps('kn')->status);
+        $this->assertSame(100.0, $this->balance());
+
+        $this->tenant->update(['wallet_balance' => 8]);
+        $this->askAs($this->admin, 'ta')->assertStatus(402);
+        $this->assertSame(0, CallVoice::where('language', 'ta')->count());
+    }
+
+    public function test_master_sets_key_and_price(): void
+    {
+        $this->signInMaster()
+            ->put('/master/paid-services/recording', ['sarvam_api_key' => '', 'price_recording' => 5])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('test-key', PlatformSetting::get('sarvam_api_key'), 'an empty box keeps the key');
+        $this->assertSame('5', (string) PlatformSetting::get('price_recording'));
+        $this->signInMaster()->get('/master/paid-services')->assertOk()->assertDontSee('test-key');
     }
 }

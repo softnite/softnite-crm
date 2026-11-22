@@ -1298,5 +1298,22 @@
     "transferred :count×": ":count× ট্ৰান্সফাৰ",
     "whole call :time": "গোটেই কল :time",
     "Notifications from your own WhatsApp number. Meta bills you directly.": "আপোনাৰ নিজৰ WhatsApp নম্বৰৰ পৰা জাননী। Meta এ পোনে পোনে আপোনাক বিল কৰে।",
-    "New training for you: :title": "আপোনাৰ বাবে নতুন প্ৰশিক্ষণ: :title"
+    "New training for you: :title": "আপোনাৰ বাবে নতুন প্ৰশিক্ষণ: :title",
+    "Group video call": "গোট ভিডিঅ' কল",
+    "Group video calls": "গোট ভিডিঅ' কল",
+    "Join": "যোগ দিয়ক",
+    "You": "আপুনি",
+    "Waiting for the others…": "আনলৈ অপেক্ষা…",
+    "Choose people…": "মানুহ বাছক…",
+    "People": "মানুহ",
+    "Could not start the call.": "কল আৰম্ভ কৰিব পৰা নগ'ল।",
+    "The call is full.": "কল ভৰি গ'ল।",
+    "Choose 1 to :count people.": "1 ৰ পৰা :count জন বাছক।",
+    "Group video is not set up yet. Please contact Softnite.": "গোট ভিডিঅ' এতিয়ালৈ ছেট কৰা হোৱা নাই। Softnite ৰ সৈতে যোগাযোগ কৰক।",
+    "The group video minutes of this month are used up. Please contact Softnite.": "এই মাহৰ গোট ভিডিঅ' মিনিট শেষ। Softnite ৰ সৈতে যোগাযোগ কৰক।",
+    "₹:price is taken from the wallet, once for this language.": "ৱালেটৰ পৰা ₹:price কটা হ'ব, এই ভাষাৰ বাবে এবাৰেই।",
+    "Ready in this language. Hearing it again is free.": "এই ভাষাত সাজু। আকৌ শুনা বিনামূলীয়া।",
+    "This service is not set up yet. Please contact Softnite.": "এই সেৱা এতিয়ালৈ ছেট কৰা হোৱা নাই। Softnite ৰ সৈতে যোগাযোগ কৰক।",
+    "The wallet balance is too low. Please ask your Admin to recharge.": "ৱালেটত টকা কম। ৰিচাৰ্জ কৰিবলৈ আপোনাৰ Admin ক কওক।",
+    "Plan renewal": "প্লেন নবীকৰণ"
 }

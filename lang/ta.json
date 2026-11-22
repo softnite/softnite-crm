@@ -1298,5 +1298,22 @@
     "Service requests": "சேவை கோரிக்கைகள்",
     "Services": "சேவைகள்",
     "Services and prices": "சேவைகள் மற்றும் விலைகள்",
-    "Shown": "காட்டப்படுகிறது"
+    "Shown": "காட்டப்படுகிறது",
+    "Group video call": "குழு வீடியோ அழைப்பு",
+    "Group video calls": "குழு வீடியோ அழைப்புகள்",
+    "Join": "சேர்",
+    "You": "நீங்கள்",
+    "Waiting for the others…": "மற்றவர்களுக்காகக் காத்திருக்கிறது…",
+    "Choose people…": "நபர்களைத் தேர்வு செய்…",
+    "People": "நபர்கள்",
+    "Could not start the call.": "அழைப்பைத் தொடங்க முடியவில்லை.",
+    "The call is full.": "அழைப்பு நிரம்பியது.",
+    "Choose 1 to :count people.": "1 முதல் :count நபர்களைத் தேர்வு செய்யவும்.",
+    "Group video is not set up yet. Please contact Softnite.": "குழு வீடியோ இன்னும் அமைக்கப்படவில்லை. Softnite ஐத் தொடர்பு கொள்ளவும்.",
+    "The group video minutes of this month are used up. Please contact Softnite.": "இந்த மாத குழு வீடியோ நிமிடங்கள் முடிந்தன. Softnite ஐத் தொடர்பு கொள்ளவும்.",
+    "₹:price is taken from the wallet, once for this language.": "வாலெட்டிலிருந்து ₹:price எடுக்கப்படும், இந்த மொழிக்கு ஒரு முறை மட்டும்.",
+    "Ready in this language. Hearing it again is free.": "இந்த மொழியில் தயார். மீண்டும் கேட்பது இலவசம்.",
+    "This service is not set up yet. Please contact Softnite.": "இந்தச் சேவை இன்னும் அமைக்கப்படவில்லை. Softnite ஐத் தொடர்பு கொள்ளவும்.",
+    "The wallet balance is too low. Please ask your Admin to recharge.": "வாலெட்டில் பணம் குறைவு. ரீசார்ஜ் செய்ய உங்கள் Admin இடம் சொல்லவும்.",
+    "Plan renewal": "திட்டப் புதுப்பிப்பு"
 }

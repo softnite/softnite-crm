@@ -2,7 +2,7 @@
 
 namespace App\Services\Ai;
 
-use App\Models\Setting;
+use App\Models\Central\PlatformSetting;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -11,7 +11,7 @@ use RuntimeException;
 /**
  * Sarvam AI (Indian languages): recording → text, text → another language, text → spoken audio.
  * Docs: https://docs.sarvam.ai (batch speech-to-text, /translate, /text-to-speech), read on 22 Nov 2026.
- * Key: Settings → AI → Sarvam key of the Admin (stored encrypted). Paid per use; no monthly fee.
+ * Key: Softnite's own, Master → Paid services (stored encrypted). Sarvam bills per use; Admins pay from the wallet.
  */
 class Sarvam
 {
@@ -29,7 +29,7 @@ class Sarvam
 
     public static function isReady(): bool
     {
-        return (bool) Setting::get('sarvam_api_key');
+        return filled(PlatformSetting::get('sarvam_api_key'));
     }
 
     public static function canSpeak(string $language): bool
@@ -221,9 +221,9 @@ class Sarvam
 
     private function api(): PendingRequest
     {
-        $key = Setting::secret('sarvam_api_key');
+        $key = PlatformSetting::get('sarvam_api_key');
         if (! $key) {
-            throw new RuntimeException('The Sarvam key is not saved in Settings.');
+            throw new RuntimeException('This service is not set up yet. Please contact Softnite.');
         }
 
         return Http::baseUrl(self::URL)
@@ -237,8 +237,8 @@ class Sarvam
     {
         if (! $response->successful()) {
             throw new RuntimeException(match ($response->status()) {
-                401, 403 => 'Sarvam did not accept the key. Check it in Settings.',
-                402 => 'The Sarvam credits are used up. Add credits in the Sarvam account.',
+                401, 403 => 'Sarvam did not accept the key. Please contact Softnite.',
+                402 => 'The Sarvam credits are used up. Please contact Softnite.',
                 429 => 'Sarvam is busy. Try again in a minute.',
                 default => "Sarvam answered with an error (HTTP {$response->status()}).",
             });

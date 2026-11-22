@@ -1298,5 +1298,22 @@
     "transferred :count×": ":count× ವರ್ಗಾವಣೆ",
     "whole call :time": "ಪೂರ್ತಿ ಕರೆ :time",
     "Notifications from your own WhatsApp number. Meta bills you directly.": "ನಿಮ್ಮದೇ WhatsApp ಸಂಖ್ಯೆಯಿಂದ ಸೂಚನೆಗಳು. Meta ನೇರವಾಗಿ ನಿಮಗೆ ಬಿಲ್ ಮಾಡುತ್ತದೆ.",
-    "New training for you: :title": "ನಿಮಗೆ ಹೊಸ ತರಬೇತಿ: :title"
+    "New training for you: :title": "ನಿಮಗೆ ಹೊಸ ತರಬೇತಿ: :title",
+    "Group video call": "ಗುಂಪು ವೀಡಿಯೊ ಕರೆ",
+    "Group video calls": "ಗುಂಪು ವೀಡಿಯೊ ಕರೆಗಳು",
+    "Join": "ಸೇರಿ",
+    "You": "ನೀವು",
+    "Waiting for the others…": "ಇತರರಿಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ…",
+    "Choose people…": "ಜನರನ್ನು ಆರಿಸಿ…",
+    "People": "ಜನರು",
+    "Could not start the call.": "ಕರೆ ಪ್ರಾರಂಭವಾಗಲಿಲ್ಲ.",
+    "The call is full.": "ಕರೆ ತುಂಬಿದೆ.",
+    "Choose 1 to :count people.": "1 ರಿಂದ :count ಜನರನ್ನು ಆರಿಸಿ.",
+    "Group video is not set up yet. Please contact Softnite.": "ಗುಂಪು ವೀಡಿಯೊ ಇನ್ನೂ ಸಿದ್ಧವಿಲ್ಲ. Softnite ಸಂಪರ್ಕಿಸಿ.",
+    "The group video minutes of this month are used up. Please contact Softnite.": "ಈ ತಿಂಗಳ ಗುಂಪು ವೀಡಿಯೊ ನಿಮಿಷಗಳು ಮುಗಿದಿವೆ. Softnite ಸಂಪರ್ಕಿಸಿ.",
+    "₹:price is taken from the wallet, once for this language.": "ವಾಲೆಟ್‌ನಿಂದ ₹:price ಕಡಿತವಾಗುತ್ತದೆ, ಈ ಭಾಷೆಗೆ ಒಮ್ಮೆ ಮಾತ್ರ.",
+    "Ready in this language. Hearing it again is free.": "ಈ ಭಾಷೆಯಲ್ಲಿ ಸಿದ್ಧವಿದೆ. ಮತ್ತೆ ಕೇಳುವುದು ಉಚಿತ.",
+    "This service is not set up yet. Please contact Softnite.": "ಈ ಸೇವೆ ಇನ್ನೂ ಸಿದ್ಧವಿಲ್ಲ. Softnite ಸಂಪರ್ಕಿಸಿ.",
+    "The wallet balance is too low. Please ask your Admin to recharge.": "ವಾಲೆಟ್‌ನಲ್ಲಿ ಹಣ ಕಡಿಮೆ ಇದೆ. ರೀಚಾರ್ಜ್ ಮಾಡಲು ನಿಮ್ಮ Admin ಗೆ ಹೇಳಿ.",
+    "Plan renewal": "ಯೋಜನೆ ನವೀಕರಣ"
 }

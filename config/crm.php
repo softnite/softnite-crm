@@ -110,6 +110,7 @@ return [
      * to Cloudflare R2 (disk "r2", config/filesystems.php) and deleted after keep_days (php artisan video:clean).
      */
     'video' => [
+        'group_max' => 10, // people in one group video call (LiveKit)
         'keep_days' => (int) env('CRM_VIDEO_KEEP_DAYS', 15),
         'disk' => env('R2_BUCKET') ? 'r2' : 'local', // where finished recordings live
         'max_recording_mb' => (int) env('CRM_VIDEO_MAX_MB', 500),
