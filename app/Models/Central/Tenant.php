@@ -19,7 +19,8 @@ use Stancl\Tenancy\Database\Models\Tenant as BaseTenant;
  * @property string $mobile
  * @property string $email
  * @property ?int $package_id
- * @property ?Carbon $expiry_date
+ * @property ?Carbon $expiry_date valid till (only when the plan is renewed for some months)
+ * @property ?Carbon $maintenance_until yearly maintenance is paid till this day
  * @property string $status active | suspended
  * @property string $webhook_token secret used in the operator / Facebook webhook URLs
  * @property string $wallet_balance prepaid money left (change it only through App\Services\Billing\Wallet)
@@ -51,6 +52,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
             'email',
             'package_id',
             'expiry_date',
+            'maintenance_until',
             'numbers_billed_until',
             'status',
             'webhook_token',
@@ -77,6 +79,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     {
         return [
             'expiry_date' => 'date',
+            'maintenance_until' => 'date',
             'numbers_billed_until' => 'date',
             'wallet_balance' => 'decimal:2',
             'video_enabled' => 'boolean',
@@ -151,11 +154,36 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         return $this->billing_mode !== 'invoice';
     }
 
+    /** Not switched off by the Master Admin. */
+    public function isActive(): bool
+    {
+        return $this->status === 'active';
+    }
+
+    /** The services work: active, and neither the plan nor the yearly maintenance is over. */
     public function isUsable(): bool
     {
-        // Wallet billing: everything is prepaid from the wallet, so "valid till" is not used.
-        return $this->status === 'active' &&
-            ($this->paysFromWallet() || ! $this->expiry_date || $this->expiry_date->endOfDay()->isFuture());
+        return $this->isActive() && ! $this->isExpired();
+    }
+
+    /** The plan or the yearly maintenance is over: the Admin can only renew, nothing else works. */
+    public function isExpired(): bool
+    {
+        return ($end = $this->servicesEndOn()) !== null && $end->lt(today());
+    }
+
+    /**
+     * Last day of service: the end of the plan (only when it is renewed for some months; with wallet billing each
+     * agent's month is taken from the wallet) or of the yearly maintenance (only when the package has a price for it).
+     */
+    public function servicesEndOn(): ?Carbon
+    {
+        $ends = [
+            $this->paysFromWallet() ? null : $this->expiry_date,
+            (float) ($this->package->maintenance_fee ?? 0) > 0 ? $this->maintenance_until : null,
+        ];
+
+        return collect($ends)->filter()->sort()->first();
     }
 
     /** "Softnite Ltd" → "softniteltd" (letters and digits only). */

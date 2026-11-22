@@ -17,6 +17,7 @@ import {
     Coffee,
     Contact,
     Globe,
+    GraduationCap,
     History,
     KeyRound,
     LogOut,
@@ -38,6 +39,7 @@ import Logo from '@/components/Logo.vue';
 import Modal from '@/components/Modal.vue';
 import VideoCallHost from '@/components/VideoCallHost.vue';
 import { useT } from '@/lib/i18n';
+import { forgetPush, syncPush } from '@/lib/push';
 import type { AgentLead } from '@/types';
 
 const { t } = useT();
@@ -79,6 +81,7 @@ const moreItems = computed(() => [
     { label: 'Incoming leads', href: '/agent/incoming', icon: PhoneIncoming },
     { label: 'Campaigns', href: '/agent/campaigns', icon: Megaphone },
     { label: 'Attendance', href: '/agent/attendance', icon: CalendarCheck },
+    { label: 'Training', href: '/agent/training', icon: GraduationCap },
     { label: 'Videos', href: '/agent/videos', icon: Video },
     { label: 'Profile', href: '/agent/profile', icon: UserRound },
 ]);
@@ -93,6 +96,11 @@ function setLanguage(code: string) {
     router.post('/agent/language', { locale: code });
 }
 
+async function logout() {
+    await forgetPush();
+    router.post('/logout');
+}
+
 function closePopup() {
     dismissedCall.value = ringing.value?.call_id ?? null;
     ringing.value = null;
@@ -103,6 +111,7 @@ function isActive(href: string): boolean {
 }
 
 onMounted(() => {
+    void syncPush();
     void checkLive();
     poll = setInterval(checkLive, 5000);
 });
@@ -292,7 +301,7 @@ onBeforeUnmount(() => clearInterval(poll));
                 <Link href="/account" class="flex items-center gap-3 py-3" @click="moreOpen = false"
                     ><KeyRound class="size-5 text-brand" /> {{ t('My account') }}</Link
                 >
-                <button class="flex w-full items-center gap-3 py-3 text-brand" @click="router.post('/logout')">
+                <button class="flex w-full items-center gap-3 py-3 text-brand" @click="logout">
                     <LogOut class="size-5" /> {{ t('Log out') }}
                 </button>
             </div>

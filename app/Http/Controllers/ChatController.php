@@ -6,9 +6,11 @@ use App\Models\ChatGroup;
 use App\Models\ChatMessage;
 use App\Models\Partner;
 use App\Models\User;
+use App\Services\Alerts\Push;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -68,13 +70,14 @@ class ChatController extends Controller
         return response()->json(['messages' => $messages->map(fn (ChatMessage $m) => $m->toChatArray($me->id))]);
     }
 
-    public function send(Request $request, User $user): JsonResponse
+    public function send(Request $request, User $user, Push $push): JsonResponse
     {
         $me = $request->user();
         abort_unless($me->canTalkTo($user), 403);
         $data = $request->validate(['body' => ['required', 'string', 'max:2000']]);
 
         $message = ChatMessage::create(['from_id' => $me->id, 'to_id' => $user->id, 'body' => trim($data['body'])]);
+        $push->later($user, $me->name, Str::limit($message->body, 120), $user->homeUrl()."/chat?with={$me->id}");
 
         return response()->json(['message' => $message->toChatArray($me->id)]);
     }

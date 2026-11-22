@@ -199,7 +199,7 @@ class SoftniteZoho
         $s = WalletRecharge::settings();
         $igst = (float) $inv->igst > 0;
         $taxId = (float) $inv->gst_rate > 0 ? $this->taxId((float) $inv->gst_rate, $igst) : null;
-        $period = $inv->isRenewal() ? " · {$inv->period_from?->format('d M Y')} to {$inv->period_to?->format('d M Y')}" : '';
+        $period = $inv->period_from ? " · {$inv->period_from?->format('d M Y')} to {$inv->period_to?->format('d M Y')}" : '';
 
         return [
             'customer_id' => $this->contact($inv),

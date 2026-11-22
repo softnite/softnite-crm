@@ -20,6 +20,7 @@ class Menus
         'chat' => ['Calling', 'Chat', ['chat']],
         'leaves' => ['Calling', 'Leave', ['leaves']],
         'notices' => ['Calling', 'Notices', ['notices']],
+        'training' => ['Calling', 'Training', ['training']],
         'video' => ['Calling', 'Video calls', ['video-calls']],
         'agents' => ['ID creation', 'Agents', ['agents']],
         'partners' => ['ID creation', 'Partners', ['partners']],

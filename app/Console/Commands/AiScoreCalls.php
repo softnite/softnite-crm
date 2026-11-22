@@ -25,6 +25,7 @@ class AiScoreCalls extends Command
     {
         Tenant::where('status', 'active')
             ->get()
+            ->filter(fn (Tenant $tenant) => $tenant->isUsable())
             ->each(function (Tenant $tenant) use ($stt, $scorer) {
                 $tenant->run(function () use ($tenant, $stt, $scorer) {
                     if (! Setting::get('ai_scoring_enabled')) {

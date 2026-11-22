@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Agent;
 use App\Http\Controllers\AlertController;
+use App\Http\Controllers\CallVoiceController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\ChatGroupController;
 use App\Http\Controllers\DocumentController;
@@ -13,8 +14,10 @@ use App\Http\Controllers\Master;
 use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\Partner;
 use App\Http\Controllers\PublicSiteController;
+use App\Http\Controllers\PushController;
 use App\Http\Controllers\SalaryStatementController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\TrainingController;
 use App\Http\Controllers\TrainingVideoController;
 use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\VideoCallController;
@@ -60,6 +63,7 @@ Route::middleware(['auth', 'role:master'])
         Route::post('admins/{tenant}/wallet', [Master\WalletController::class, 'addMoney']);
         Route::put('admins/{tenant}/video', [Master\WalletController::class, 'videoSettings']);
         Route::put('admins/{tenant}/minute-rates', [Master\WalletController::class, 'minuteRates']);
+        Route::put('admins/{tenant}/maintenance', [Master\WalletController::class, 'maintenance']);
         Route::put('admins/{tenant}/billing-mode', [Master\WalletController::class, 'billingMode']);
         // Softnite staff: agents on Softnite's own payroll (inside an Admin's account)
         Route::get('staff', [Master\StaffController::class, 'agents'])->name('staff');
@@ -190,12 +194,17 @@ Route::middleware(['auth', 'role:manager', 'menu'])
         Route::middleware('role:admin')->group(function () {
             Route::get('plan', [Admin\PlanController::class, 'index'])->name('plan');
             Route::post('plan/renew', [Admin\PlanController::class, 'renew'])->middleware('throttle:10,1');
+            Route::post('plan/maintenance', [Admin\PlanController::class, 'maintenance'])->middleware('throttle:10,1');
             Route::get('wallet', [Admin\WalletController::class, 'index'])->name('wallet');
             Route::post('wallet/recharge', [Admin\WalletController::class, 'recharge'])->middleware('throttle:10,1');
             Route::post('wallet/bills/{invoice}/check', [Admin\WalletController::class, 'check'])->middleware('throttle:20,1');
             Route::get('wallet/bills/{invoice}/status', [Admin\WalletController::class, 'status'])->middleware('throttle:60,1');
             Route::get('wallet/bills/{invoice}/pdf', [Admin\WalletController::class, 'pdf']);
             Route::put('wallet/alert', [Admin\WalletController::class, 'alertAmount']);
+            Route::get('whatsapp', [Admin\WhatsAppController::class, 'index'])->name('whatsapp');
+            Route::put('whatsapp', [Admin\WhatsAppController::class, 'update']);
+            Route::post('whatsapp/check', [Admin\WhatsAppController::class, 'check'])->middleware('throttle:20,1');
+            Route::post('whatsapp/test', [Admin\WhatsAppController::class, 'testMessage'])->middleware('throttle:10,1');
             Route::get('settings', [Admin\SettingsController::class, 'index'])->name('settings');
             Route::put('settings', [Admin\SettingsController::class, 'update']);
             Route::post('settings/dnd', [Admin\SettingsController::class, 'addDnd']);
@@ -245,6 +254,13 @@ Route::middleware(['auth', 'role:manager', 'menu'])
 
         Route::post('documents', [DocumentController::class, 'store']);
         Route::delete('documents/{document}', [DocumentController::class, 'destroy']);
+
+        Route::get('training', [TrainingController::class, 'index'])->name('training');
+        Route::post('training', [TrainingController::class, 'store'])->middleware('throttle:30,1');
+        Route::put('training/{training}', [TrainingController::class, 'update']);
+        Route::delete('training/{training}', [TrainingController::class, 'destroy']);
+        Route::post('training/{training}/files', [TrainingController::class, 'addFile'])->middleware('throttle:30,1');
+        Route::delete('training/{training}/files/{file}', [TrainingController::class, 'removeFile']);
 
         Route::get('adverts', [Admin\AdvertController::class, 'index'])->name('adverts');
         Route::post('adverts', [Admin\AdvertController::class, 'store'])->middleware('throttle:20,1');
@@ -349,6 +365,15 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'role:tenant'])->group(function () {
     Route::get('/group-chat/{group}', [ChatGroupController::class, 'thread']);
     Route::post('/group-chat/{group}', [ChatGroupController::class, 'send'])->middleware('throttle:60,1');
+    // Notifications on the phone when the app is closed
+    Route::get('/push/key', [PushController::class, 'key']);
+    Route::post('/push', [PushController::class, 'store'])->middleware('throttle:30,1');
+    Route::delete('/push', [PushController::class, 'destroy']);
+    // A call recording in another language
+    Route::post('/call-voices/{call}', [CallVoiceController::class, 'ask'])->middleware('throttle:20,1');
+    Route::get('/call-voices/{call}/{language}', [CallVoiceController::class, 'show'])->middleware('throttle:60,1');
+    Route::get('/call-voices/{call}/{language}/audio', [CallVoiceController::class, 'audio']);
+    Route::get('/training-files/{file}', [TrainingController::class, 'file']);
     Route::get('/training-videos/{video}', [TrainingVideoController::class, 'file']);
     Route::get('/adverts/{advert}', [Admin\AdvertController::class, 'file']);
     Route::get('/photos/{user}', [Agent\ProfileController::class, 'showPhoto']);
@@ -378,6 +403,7 @@ Route::middleware(['auth', 'role:agent', 'agent.presence'])
         Route::get('incoming', [Agent\HomeController::class, 'incoming'])->name('incoming');
         Route::get('campaigns', [Agent\CampaignController::class, 'index'])->name('campaigns');
         Route::get('campaigns/{campaign}/script/{language}', [Agent\CampaignController::class, 'download']);
+        Route::get('training', [TrainingController::class, 'mine'])->name('training');
         Route::get('profile', [Agent\ProfileController::class, 'show'])->name('profile');
         Route::post('profile/photo', [Agent\ProfileController::class, 'photo'])->middleware('throttle:20,1');
         Route::get('attendance', [Agent\AttendanceController::class, 'index'])->name('attendance');

@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
  * One notification for one person. Written by App\Services\Alerts\Alerts.
  *
  * @property int $user_id
- * @property string $kind leads | payslip | leave | idle | missed_call | missed_callback | callback_due
+ * @property string $kind leads | payslip | training | leave | idle | missed_call | missed_callback | callback_due
  * @property string $text English text with :placeholders, translated when shown
  * @property ?array $params
  * @property ?Carbon $read_at

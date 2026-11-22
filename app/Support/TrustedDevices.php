@@ -71,12 +71,12 @@ class TrustedDevices
             return User::find($device->user_id);
         }
         $tenant = Tenant::find(Str::after($device->scope, 'tenant:'));
-        if (! $tenant || ! $tenant->isUsable()) {
+        if (! $tenant || ! $tenant->isActive()) {
             return null;
         }
         tenancy()->initialize($tenant);
         $user = User::find($device->user_id);
-        if (! $user || ! $user->mayUseApp()) {
+        if (! $user || ! $user->mayUseApp() || ($tenant->isExpired() && ! $user->isAdmin())) {
             tenancy()->end();
 
             return null;

@@ -326,7 +326,7 @@ class BillingController extends Controller
             );
             $this->log('bill_paid', $bill, "{$data['method']} {$data['reference']}");
 
-            return $bill->isRenewal()
+            return $bill->isRenewal() || $bill->isMaintenance()
                 ? __('Bill marked paid. :admin is valid till :date.', [
                     'admin' => $bill->company_name,
                     'date' => $bill->period_to->format('d M Y'),

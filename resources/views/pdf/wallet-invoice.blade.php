@@ -43,7 +43,7 @@
         <div class="title">{{ $seller['seller_gstin'] ? 'TAX INVOICE' : 'INVOICE' }}</div>
         <div><b>{{ $inv->invoice_no }}</b></div>
         <div class="muted">Date {{ $inv->invoice_date->format('d M Y') }}@if ($inv->due_date) · due {{ $inv->due_date->format('d M Y') }}@endif</div>
-        @if ($inv->isRenewal())<div class="muted">Period {{ $inv->period_from?->format('d M Y') }} to {{ $inv->period_to?->format('d M Y') }}</div>@endif
+        @if ($inv->period_from)<div class="muted">Period {{ $inv->period_from?->format('d M Y') }} to {{ $inv->period_to?->format('d M Y') }}</div>@endif
         <div style="margin-top:6px"><span class="stamp {{ $inv->status }}">{{ strtoupper($inv->status) }}</span></div>
     </td>
 </tr></table>

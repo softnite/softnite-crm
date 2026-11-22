@@ -19,7 +19,8 @@ use RuntimeException;
 /**
  * Softnite's GST bills to an Admin — the same flow as the Softnite ERP (VMS wallet + package renewal):
  *   wallet recharge  create()        → when paid, ₹X into the wallet
- *   package renewal  createRenewal() → when paid, "valid till" moves forward by the months on the bill
+ *   yearly maintenance  YearlyMaintenance → when paid, one more year
+ *   package renewal (only by the Master Admin)  createRenewal() → when paid, "valid till" moves forward by the months on the bill
  * Common steps:
  *
  *   create()        Admin asks for ₹X → Softnite's GST bill (unpaid): taxable ₹X + GST (always added on top)
@@ -216,9 +217,7 @@ class WalletRecharge
             'amount' => (int) round((float) $invoice->total * 100),
             'currency' => 'INR',
             'accept_partial' => false,
-            'description' => $invoice->isRenewal()
-                ? "{$invoice->invoice_no} · Softnite CRM {$invoice->package_name} plan, {$invoice->months} month(s)"
-                : "{$invoice->invoice_no} · Softnite CRM wallet recharge",
+            'description' => "{$invoice->invoice_no} · Softnite CRM: {$invoice->what()}",
             'reference_id' => mb_substr($invoice->invoice_no.'-'.$attempt, 0, 40), // must be unique per link
             'expire_by' => now()->addDays(7)->timestamp,
             'customer' => array_filter([
@@ -232,7 +231,7 @@ class WalletRecharge
                 'invoice_no' => $invoice->invoice_no,
                 'admin' => $invoice->tenant_id,
             ],
-            'callback_url' => url($invoice->isRenewal() ? '/admin/plan' : '/admin/wallet'),
+            'callback_url' => url($invoice->kind === WalletInvoice::KIND_WALLET ? '/admin/wallet' : '/admin/plan'),
             'callback_method' => 'get',
         ]);
         $invoice->update(['razorpay_link_id' => $link['id'] ?? null, 'razorpay_link_url' => $link['short_url'] ?? null]);
@@ -291,7 +290,12 @@ class WalletRecharge
                 'razorpay_payment_id' => $razorpayPaymentId ?? $invoice->razorpay_payment_id,
                 'paid_at' => $paidAt ?? now(),
             ]);
-            if ($invoice->isRenewal()) {
+            if ($invoice->isMaintenance()) {
+                $tenant = Tenant::findOrFail($invoice->tenant_id);
+                [$from, $to] = YearlyMaintenance::nextYear($tenant);
+                $tenant->update(['maintenance_until' => $to]);
+                $invoice->update(['period_from' => $from, 'period_to' => $to]);
+            } elseif ($invoice->isRenewal()) {
                 // Period worked out again at payment time (the Admin may have renewed meanwhile).
                 $tenant = Tenant::findOrFail($invoice->tenant_id);
                 [$from, $to] = self::nextPeriod($tenant, (int) $invoice->months);

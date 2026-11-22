@@ -25,6 +25,8 @@ const props = defineProps<{
         package_id: number | null;
         valid_till: string | null;
         billing_mode: string;
+        maintenance_fee: number;
+        maintenance_until: string | null;
         minute_rate_human: number | null;
         minute_rate_ai: number | null;
         package_minute_human: number;
@@ -50,6 +52,7 @@ const video = useForm({
 });
 const money = useForm({ amount: '' as number | string, note: '' });
 const mode = useForm({ billing_mode: props.admin.billing_mode });
+const maintenance = useForm({ maintenance_until: props.admin.maintenance_until ?? '' });
 const rates = useForm({
     minute_rate_human: props.admin.minute_rate_human as number | string | null,
     minute_rate_ai: props.admin.minute_rate_ai as number | string | null,
@@ -121,9 +124,11 @@ function addMoney() {
                 <label class="flex items-start gap-2 text-sm"
                     ><input v-model="mode.billing_mode" type="radio" value="invoice" class="mt-1 accent-brand" />
                     <span
-                        ><b>{{ t('Renewal bill') }}</b
+                        ><b>{{ t('Plan for some months, from the wallet') }}</b
                         ><br /><span class="text-xs text-muted">{{
-                            t('A GST bill for the plan with a valid-till date (calls and video still from the wallet).')
+                            t(
+                                'The plan has a valid-till date; the Admin renews it for 1, 3, 6 or 12 months from the wallet.',
+                            )
                         }}</span></span
                     ></label
                 >
@@ -133,6 +138,21 @@ function addMoney() {
                 >
                     {{ t('Save') }}
                 </button>
+            </form>
+            <form
+                v-if="admin.maintenance_fee"
+                class="space-y-3 card p-5"
+                @submit.prevent="maintenance.put(`/master/admins/${admin.id}/maintenance`, { preserveScroll: true })"
+            >
+                <p class="font-medium text-ink">{{ t('Yearly maintenance') }}</p>
+                <p class="text-xs text-muted">
+                    ₹{{ number(admin.maintenance_fee) }} + GST.
+                    {{ t('The bill goes out 15 days before this date; after it the services stop until it is paid.') }}
+                </p>
+                <Field :label="t('Paid till')" :error="maintenance.errors.maintenance_until">
+                    <input v-model="maintenance.maintenance_until" type="date" class="input" />
+                </Field>
+                <button class="btn-light w-full" :disabled="maintenance.processing">{{ t('Save') }}</button>
             </form>
             <form
                 class="space-y-3 card p-5"

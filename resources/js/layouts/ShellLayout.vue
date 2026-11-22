@@ -27,6 +27,7 @@ import {
     FileBadge,
     FolderOpen,
     Globe,
+    GraduationCap,
     Image,
     Landmark,
     Handshake,
@@ -36,19 +37,21 @@ import {
     CalendarOff,
     Bell,
     MessageCircle,
+    MessageCircleMore,
     Receipt,
     Smartphone,
     UserPlus,
     Wallet,
     Workflow,
 } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import FlashMessages from '@/components/FlashMessages.vue';
 import TrustComputerDialog from '@/components/TrustComputerDialog.vue';
 import VideoCallHost from '@/components/VideoCallHost.vue';
 import Logo from '@/components/Logo.vue';
 import { number } from '@/lib/format';
 import { useT } from '@/lib/i18n';
+import { forgetPush, syncPush } from '@/lib/push';
 
 const { t } = useT();
 const page = usePage();
@@ -118,6 +121,18 @@ const sections = computed<Section[]>(() => {
         ];
     }
 
+    if (page.props.planExpired) {
+        return [
+            {
+                items: [
+                    { label: 'Renew', href: '/admin/plan', icon: CalendarCheck },
+                    { label: 'Wallet', href: '/admin/wallet', icon: Wallet },
+                    { label: 'My account', href: '/account', icon: KeyRound },
+                ],
+            },
+        ];
+    }
+
     // Admin and sub-admins: the same menu; a sub-admin sees only what was given (page.props.auth.menus, keys of App\Support\Menus).
     const item = (menu: string, label: string, href: string, icon: unknown) => ({ menu, label, href, icon });
     const all: { title?: string; items: (Item & { menu: string })[] }[] = [
@@ -131,6 +146,7 @@ const sections = computed<Section[]>(() => {
                 item('chat', 'Chat', '/admin/chat', MessageCircle),
                 item('leaves', 'Leave', '/admin/leaves', CalendarOff),
                 item('notices', 'Notices', '/admin/notices', Bell),
+                item('training', 'Training', '/admin/training', GraduationCap),
                 item('video', 'Video calls', '/admin/video-calls', Video),
             ],
         },
@@ -176,6 +192,7 @@ const sections = computed<Section[]>(() => {
             items: [
                 item('adverts', 'App banners', '/admin/adverts', Image),
                 item('website', 'Website', '/admin/website', Globe),
+                item('admin', 'WhatsApp', '/admin/whatsapp', MessageCircleMore),
                 item('admin', 'Plan', '/admin/plan', CalendarCheck),
                 item('admin', 'Wallet', '/admin/wallet', Wallet),
                 item('admin', 'Settings', '/admin/settings', Settings),
@@ -199,7 +216,8 @@ function isActive(href: string): boolean {
     return ['/admin', '/master', '/partner'].includes(href) ? url === href : url.startsWith(href);
 }
 
-function logout() {
+async function logout() {
+    await forgetPush();
     router.post('/logout');
 }
 
@@ -208,6 +226,11 @@ function stopLoginAs() {
 }
 
 router.on('navigate', () => (menuOpen.value = false));
+onMounted(() => {
+    if (user.value && user.value.role !== 'master' && !page.props.planExpired) {
+        void syncPush();
+    }
+});
 </script>
 
 <template>
@@ -324,7 +347,9 @@ router.on('navigate', () => (menuOpen.value = false));
             <main class="mx-auto max-w-7xl px-4 py-6 md:px-8 md:py-8">
                 <!-- Plan ends within 10 days -->
                 <Link
-                    v-if="page.props.planEndsIn !== null && page.props.planEndsIn !== undefined"
+                    v-if="
+                        page.props.planEndsIn !== null && page.props.planEndsIn !== undefined && !page.props.planExpired
+                    "
                     href="/admin/plan"
                     class="mb-3 flex items-center justify-between gap-3 rounded-2xl bg-brand-soft px-4 py-3 text-sm text-brand"
                 >
@@ -354,7 +379,7 @@ router.on('navigate', () => (menuOpen.value = false));
             </main>
         </div>
 
-        <VideoCallHost v-if="user && user.role !== 'master'" />
+        <VideoCallHost v-if="user && user.role !== 'master' && !page.props.planExpired" />
         <TrustComputerDialog />
         <FlashMessages />
     </div>

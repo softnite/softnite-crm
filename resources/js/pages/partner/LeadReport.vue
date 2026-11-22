@@ -6,6 +6,7 @@
 import { Head, Link, router } from '@inertiajs/vue3';
 import { FileSpreadsheet, Star } from '@lucide/vue';
 import { reactive, ref } from 'vue';
+import ListenIn from '@/components/ListenIn.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Pagination from '@/components/Pagination.vue';
 import ScoreCall from '@/components/ScoreCall.vue';
@@ -150,12 +151,10 @@ function open(row: SummaryRow, status: string) {
                         {{ [lead.product, lead.address].filter(Boolean).join(' · ') }}
                     </p>
                 </div>
-                <audio
+                <ListenIn
                     v-if="lead.call?.has_recording"
-                    :src="`/partner/calls/${lead.call.id}/recording`"
-                    controls
-                    preload="none"
-                    class="h-8 w-56"
+                    :call-id="lead.call.id"
+                    :recording-url="`/partner/calls/${lead.call.id}/recording`"
                 />
                 <button v-if="lead.call" class="btn-ghost btn-sm" @click="scoring = lead">
                     <Star class="size-4" :class="lead.call.total !== null && 'fill-warn text-warn'" />

@@ -56,6 +56,7 @@ class SettingsController extends Controller
                 'click_to_call_method' => Setting::get('click_to_call_method', 'GET'),
                 'ai_scoring_enabled' => (bool) Setting::get('ai_scoring_enabled'),
                 'deepgram_key_saved' => (bool) Setting::get('deepgram_api_key'),
+                'sarvam_key_saved' => (bool) Setting::get('sarvam_api_key'),
                 'anthropic_key_saved' => (bool) Setting::get('anthropic_api_key'),
             ],
             'justdialWebhook' => "$base/hooks/justdial/$token",
@@ -100,6 +101,7 @@ class SettingsController extends Controller
             'call_control_clear' => ['boolean'],
             'ai_scoring_enabled' => ['boolean'],
             'deepgram_api_key' => ['nullable', 'string', 'max:200'],
+            'sarvam_api_key' => ['nullable', 'string', 'max:200'],
             'anthropic_api_key' => ['nullable', 'string', 'max:300'],
         ]);
 
@@ -143,6 +145,7 @@ class SettingsController extends Controller
                 'indiamart_crm_key',
                 'google_lead_key',
                 'deepgram_api_key',
+                'sarvam_api_key',
                 'anthropic_api_key',
             ] as $key
         ) {

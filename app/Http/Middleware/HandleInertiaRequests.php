@@ -74,11 +74,12 @@ class HandleInertiaRequests extends Middleware
             // Admin: plan ends within 10 days → a "renew" strip (days left; 0 = ends today).
             'planEndsIn' => fn () => tenancy()->initialized &&
             $user?->isAdmin() &&
-            ! tenant()->paysFromWallet() &&
-            tenant('expiry_date') &&
-            ($d = (int) today()->diffInDays(tenant()->expiry_date, false)) <= 10
-                ? max(0, $d)
+            ($end = tenant()->servicesEndOn()) !== null &&
+            ($days = (int) today()->diffInDays($end, false)) <= 10
+                ? max(0, $days)
                 : null,
+            // Plan over: the Admin's menu has only Renew, Wallet and My account
+            'planExpired' => tenancy()->initialized && $user?->isAdmin() && tenant()->isExpired(),
             // The Admin's own logo (set by the Master Admin) for the Admin, its people and the browser tab.
             'brandLogo' => tenancy()->initialized ? tenant()->logoUrl() : null,
         ];

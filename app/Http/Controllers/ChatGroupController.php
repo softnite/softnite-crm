@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\ChatGroup;
 use App\Models\ChatGroupMessage;
+use App\Services\Alerts\Push;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
@@ -63,12 +65,15 @@ class ChatGroupController extends Controller
         return response()->json(['messages' => $messages->map(fn (ChatGroupMessage $m) => $m->toChatArray($me->id))]);
     }
 
-    public function send(Request $request, ChatGroup $group): JsonResponse
+    public function send(Request $request, ChatGroup $group, Push $push): JsonResponse
     {
         $me = $request->user();
         abort_unless($group->has($me), 403);
         $data = $request->validate(['body' => ['required', 'string', 'max:2000']]);
         $message = $group->messages()->create(['from_id' => $me->id, 'body' => trim($data['body'])]);
+        foreach ($group->members()->where('users.id', '!=', $me->id)->where('is_active', true)->get() as $member) {
+            $push->later($member, "{$group->name} - {$me->name}", Str::limit($message->body, 120), $member->homeUrl().'/chat');
+        }
 
         return response()->json(['message' => $message->toChatArray($me->id)]);
     }

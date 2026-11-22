@@ -39,6 +39,8 @@ class WalletController extends Controller
                 'package_minute_ai' => (float) ($tenant->package?->price_per_minute_ai ?? 0),
                 'valid_till' => $tenant->expiry_date?->toDateString(),
                 'billing_mode' => $tenant->billing_mode,
+                'maintenance_fee' => (float) ($tenant->package->maintenance_fee ?? 0),
+                'maintenance_until' => $tenant->maintenance_until?->toDateString(),
             ],
             'transactions' => $tenant->walletTransactions()->latest('id')->paginate(30)->through(fn ($t) => $t->toListArray()),
             'bills' => WalletInvoice::where('tenant_id', $tenant->id)
@@ -89,11 +91,21 @@ class WalletController extends Controller
         return back()->with('success', __('Saved.'));
     }
 
-    /** wallet = everything from the prepaid wallet (no "valid till"); invoice = renewal GST bill for the plan. */
+    /** wallet = agents' months by themselves from the wallet; invoice = the Admin renews the plan for some months from the wallet. */
     public function billingMode(Request $request, Tenant $tenant, BillingMode $mode): RedirectResponse
     {
         $data = $request->validate(['billing_mode' => ['required', 'in:wallet,invoice']]);
         $mode->set($tenant, $data['billing_mode']);
+
+        return back()->with('success', __('Saved.'));
+    }
+
+    /** Yearly maintenance is paid till this day (an earlier arrangement, or more time for an Admin). */
+    public function maintenance(Request $request, Tenant $tenant): RedirectResponse
+    {
+        $data = $request->validate(['maintenance_until' => ['nullable', 'date_format:Y-m-d']]);
+        $tenant->update(['maintenance_until' => $data['maintenance_until'] ?? null]);
+        MasterAuditLog::record('maintenance_until', $tenant->id, $data['maintenance_until'] ?? 'empty');
 
         return back()->with('success', __('Saved.'));
     }

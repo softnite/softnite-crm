@@ -10,6 +10,7 @@ import { ArrowLeft, Send, Video } from '@lucide/vue';
 import { usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { dateTime } from '@/lib/format';
+import { xsrf } from '@/lib/http';
 import { useT } from '@/lib/i18n';
 import { startCall } from '@/lib/videoCall';
 
@@ -46,15 +47,6 @@ const threadUrl = computed(() => {
 
     return activeKey.value?.startsWith('g') ? `/group-chat/${id}` : `${props.base}/${id}`;
 });
-
-function xsrf(): string {
-    return decodeURIComponent(
-        document.cookie
-            .split('; ')
-            .find((c) => c.startsWith('XSRF-TOKEN='))
-            ?.split('=')[1] ?? '',
-    );
-}
 
 async function getJson<T>(url: string): Promise<T | null> {
     try {

@@ -4,6 +4,7 @@ import { Head, router } from '@inertiajs/vue3';
 import { Bot, PhoneIncoming, PhoneMissed, PhoneOutgoing, Star } from '@lucide/vue';
 import { reactive, ref } from 'vue';
 import CallSteps from '@/components/CallSteps.vue';
+import ListenIn from '@/components/ListenIn.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Pagination from '@/components/Pagination.vue';
 import ScoreCall from '@/components/ScoreCall.vue';
@@ -136,12 +137,10 @@ function apply() {
                             <p v-if="c.charged" class="text-xs text-muted">₹{{ c.charged }}</p>
                         </td>
                         <td>
-                            <audio
+                            <ListenIn
                                 v-if="c.has_recording"
-                                :src="`/admin/calls/${c.id}/recording`"
-                                controls
-                                preload="none"
-                                class="h-8 w-44"
+                                :call-id="c.id"
+                                :recording-url="`/admin/calls/${c.id}/recording`"
                             /><span v-else class="text-xs text-muted">—</span>
                         </td>
                         <td>

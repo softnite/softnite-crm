@@ -23,6 +23,7 @@ type Pkg = {
     included_outgoing: number;
     price_extra_incoming: string;
     price_extra_outgoing: string;
+    maintenance_fee: string;
     recording_days: number;
     features: string[] | null;
     is_active: boolean;
@@ -44,6 +45,7 @@ const form = useForm({
     included_outgoing: 1,
     price_extra_incoming: 0,
     price_extra_outgoing: 0,
+    maintenance_fee: 0,
     recording_days: 90,
     features: [] as string[],
     is_active: true,
@@ -62,6 +64,7 @@ function startNew() {
         included_outgoing: 1,
         price_extra_incoming: 0,
         price_extra_outgoing: 0,
+        maintenance_fee: 0,
         recording_days: 90,
         features: [],
         is_active: true,
@@ -83,6 +86,7 @@ function startEdit(p: Pkg) {
         included_outgoing: p.included_outgoing,
         price_extra_incoming: Number(p.price_extra_incoming),
         price_extra_outgoing: Number(p.price_extra_outgoing),
+        maintenance_fee: Number(p.maintenance_fee),
         recording_days: p.recording_days,
         features: p.features ?? [],
         is_active: p.is_active,
@@ -150,6 +154,10 @@ function save() {
                             price: number(Number(p.price_extra_outgoing)),
                         })
                     }}
+                </li>
+                <li v-if="Number(p.maintenance_fee)">
+                    {{ t('Yearly maintenance') }}
+                    <b class="font-medium text-ink">₹{{ number(Number(p.maintenance_fee)) }}</b> + GST
                 </li>
                 <li>
                     {{ t('Recordings kept') }} <b class="font-medium text-ink">{{ p.recording_days }}</b>
@@ -235,6 +243,13 @@ function save() {
                     class="input"
                     required
             /></Field>
+            <Field
+                :label="t('Yearly maintenance (₹, before GST)')"
+                :hint="t('One GST bill a year; 0 = none. Everything else is paid from the wallet.')"
+                :error="form.errors.maintenance_fee"
+            >
+                <input v-model.number="form.maintenance_fee" type="number" min="0" step="0.01" class="input" required />
+            </Field>
             <Field :label="t('Keep recordings (days)')" :error="form.errors.recording_days"
                 ><input v-model.number="form.recording_days" type="number" min="1" class="input" required
             /></Field>

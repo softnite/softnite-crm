@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Notifications of an agent or a partner, newest first. */
 import { Link } from '@inertiajs/vue3';
-import { Bell, CalendarOff, Clock, Contact, PhoneMissed, Timer, Wallet } from '@lucide/vue';
+import { Bell, CalendarOff, Clock, Contact, GraduationCap, PhoneMissed, Timer, Wallet } from '@lucide/vue';
 import { dateTime } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 
@@ -11,6 +11,7 @@ const { t } = useT();
 const icons: Record<string, unknown> = {
     leads: Contact,
     payslip: Wallet,
+    training: GraduationCap,
     leave: CalendarOff,
     idle: Timer,
     missed_call: PhoneMissed,

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\VideoCall;
+use App\Services\Alerts\Push;
 use App\Services\Billing\VideoCallBilling;
 use App\Services\Video\RecordingStore;
 use Illuminate\Http\JsonResponse;
@@ -32,7 +33,7 @@ class VideoCallController extends Controller
         return response()->json(['iceServers' => config('crm.video.ice_servers')]);
     }
 
-    public function start(Request $request, User $user, VideoCallBilling $billing): JsonResponse
+    public function start(Request $request, User $user, VideoCallBilling $billing, Push $push): JsonResponse
     {
         $me = $request->user();
         abort_unless($me->canTalkTo($user), 403);
@@ -47,6 +48,12 @@ class VideoCallController extends Controller
             ->update(['status' => 'ended', 'ended_at' => now()]);
 
         $call = VideoCall::create(['caller_id' => $me->id, 'callee_id' => $user->id, 'offer' => $data['offer']]);
+        $push->later(
+            $user,
+            (string) tenant('company_name'),
+            __(':name is calling you on video.', ['name' => $me->name], $user->locale),
+            $user->homeUrl(),
+        );
 
         return response()->json(['id' => $call->id, 'record' => $me->isManager()]);
     }

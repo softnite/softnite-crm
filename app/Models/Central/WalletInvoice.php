@@ -12,6 +12,7 @@ use Stancl\Tenancy\Database\Concerns\CentralConnection;
  * Softnite's GST bill to an Admin. Made and changed only by App\Services\Billing\WalletRecharge.
  *   kind wallet   → when paid, the taxable amount goes into the Admin's wallet
  *   kind renewal  → when paid, the Admin's "valid till" moves forward by $months (and the package is set)
+ *   kind maintenance  → when paid, the yearly maintenance is paid for one more year
  *
  * @property string $status unpaid | paid | cancelled
  * @property Carbon $invoice_date
@@ -28,6 +29,8 @@ class WalletInvoice extends Model
     public const KIND_WALLET = 'wallet';
 
     public const KIND_RENEWAL = 'renewal';
+
+    public const KIND_MAINTENANCE = 'maintenance';
 
     public const CANCELLED = 'cancelled';
 
@@ -112,6 +115,21 @@ class WalletInvoice extends Model
         return $this->kind === self::KIND_RENEWAL;
     }
 
+    public function isMaintenance(): bool
+    {
+        return $this->kind === self::KIND_MAINTENANCE;
+    }
+
+    /** What the bill is for, in one line. */
+    public function what(): string
+    {
+        return match ($this->kind) {
+            self::KIND_RENEWAL => "{$this->package_name} · {$this->months} month(s)",
+            self::KIND_MAINTENANCE => 'Yearly maintenance',
+            default => 'Wallet recharge',
+        };
+    }
+
     public function isOverdue(): bool
     {
         return $this->status === self::UNPAID && $this->due_date && $this->due_date->lt(today());
@@ -162,7 +180,7 @@ class WalletInvoice extends Model
         return [
             'id' => $this->id,
             'kind' => $this->kind,
-            'what' => $this->isRenewal() ? "{$this->package_name} · {$this->months} ".' month(s)' : 'Wallet recharge',
+            'what' => $this->what(),
             'period_to' => $this->period_to?->toDateString(),
             'no' => $this->invoice_no,
             'date' => $this->invoice_date->toDateString(),

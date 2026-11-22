@@ -2,6 +2,7 @@
 /** Partner: calls made for my campaigns, with recordings and quality score. Numbers stay masked. */
 import { Head } from '@inertiajs/vue3';
 import { PhoneIncoming, PhoneMissed, PhoneOutgoing } from '@lucide/vue';
+import ListenIn from '@/components/ListenIn.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Pagination from '@/components/Pagination.vue';
 import { dateTime, duration, statusPill } from '@/lib/format';
@@ -50,12 +51,10 @@ const { t } = useT();
                         </td>
                         <td class="text-right tabular-nums">{{ duration(c.talk_seconds) }}</td>
                         <td>
-                            <audio
+                            <ListenIn
                                 v-if="c.has_recording"
-                                :src="`/partner/calls/${c.id}/recording`"
-                                controls
-                                preload="none"
-                                class="h-8 w-44"
+                                :call-id="c.id"
+                                :recording-url="`/partner/calls/${c.id}/recording`"
                             /><span v-else class="text-xs text-muted">—</span>
                         </td>
                         <td>{{ c.quality ?? '—' }}</td>

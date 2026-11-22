@@ -2,6 +2,7 @@
 /** Partner portal → Notifications. */
 import { Head } from '@inertiajs/vue3';
 import AlertList from '@/components/AlertList.vue';
+import PushSwitch from '@/components/PushSwitch.vue';
 import type { AlertRow } from '@/components/AlertList.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { useT } from '@/lib/i18n';
@@ -16,5 +17,6 @@ const { t } = useT();
         :title="t('Notifications')"
         :subtitle="t('Leave requests, idle agents, missed calls and missed call-backs.')"
     />
+    <PushSwitch />
     <AlertList :alerts="alerts" />
 </template>

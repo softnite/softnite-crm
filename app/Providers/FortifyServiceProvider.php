@@ -115,13 +115,16 @@ class FortifyServiceProvider extends ServiceProvider
             ]);
         }
 
-        if (! $user->is_active || ! $tenant->isUsable()) {
+        // When the plan is over, the Admin still logs in (and can only renew: EnsureMayUseApp).
+        $reason = match (true) {
+            ! $user->is_active => __('Your login is switched off. Please contact your Admin.'),
+            ! $tenant->isActive() => __('This account is suspended. Please contact Softnite.'),
+            $tenant->isExpired() && ! $user->isAdmin() => __('The plan is over. Please ask your Admin to renew it.'),
+            default => null,
+        };
+        if ($reason !== null) {
             tenancy()->end();
-            throw ValidationException::withMessages([
-                Fortify::username() => ! $user->is_active
-                    ? __('Your login is switched off. Please contact your Admin.')
-                    : __('This account is suspended or its package has expired. Please contact Softnite.'),
-            ]);
+            throw ValidationException::withMessages([Fortify::username() => $reason]);
         }
 
         $request->session()->put('auth_scope', 'tenant:'.$tenant->id);

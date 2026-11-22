@@ -3,6 +3,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { Camera, ChevronRight, KeyRound } from '@lucide/vue';
 import { computed } from 'vue';
+import PushSwitch from '@/components/PushSwitch.vue';
 import { number } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 
@@ -63,6 +64,8 @@ function upload(event: Event) {
             <dd class="text-right text-ink">{{ value ?? '—' }}</dd>
         </div>
     </dl>
+
+    <PushSwitch class="mt-4" />
 
     <Link href="/account" class="mt-4 flex items-center gap-3 card px-4 py-3">
         <KeyRound class="size-5 text-brand" />

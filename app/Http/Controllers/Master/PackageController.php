@@ -48,6 +48,7 @@ class PackageController extends Controller
             'included_outgoing' => ['required', 'integer', 'min:0', 'max:10000'],
             'price_extra_incoming' => ['required', 'numeric', 'min:0', 'max:100000'],
             'price_extra_outgoing' => ['required', 'numeric', 'min:0', 'max:100000'],
+            'maintenance_fee' => ['required', 'numeric', 'min:0', 'max:10000000'],
             'recording_days' => ['required', 'integer', 'min:1', 'max:3650'],
             'features' => ['array'],
             'features.*' => [Rule::in(array_keys(Package::FEATURES))],

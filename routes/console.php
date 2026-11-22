@@ -19,6 +19,9 @@ Schedule::command('video:clean')->everyFiveMinutes()->withoutOverlapping();
 // Agents and partners: call-backs due, idle agents, missed calls (Services/Alerts/AgentWatch).
 Schedule::command('alerts:watch')->everyTwoMinutes()->withoutOverlapping();
 
+// Recordings that are being put into another language.
+Schedule::command('voices:continue')->everyMinute()->withoutOverlapping();
+
 // Training videos of partners: deleted after 90 days.
 Schedule::command('training:clean')->dailyAt('02:10');
 

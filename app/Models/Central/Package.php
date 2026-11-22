@@ -8,8 +8,10 @@ use Stancl\Tenancy\Database\Concerns\CentralConnection;
 
 /**
  * A plan that Master Admin sells to Admins: agent limit, numbers included, recording days, features, and prices:
- *   price_per_agent / price_per_ai_agent              ₹ per human / AI agent per month (renewal bill)
+ *   price_per_agent / price_per_ai_agent              ₹ per human / AI agent per month
  *   price_per_minute_human / price_per_minute_ai      ₹ per talk minute, human / AI agent calls (from the wallet)
+ *
+ *   maintenance_fee                                   ₹ per year, the yearly maintenance bill (YearlyMaintenance)
  *
  * features: list of keys from Package::FEATURES.
  */
@@ -36,6 +38,7 @@ class Package extends Model
         'included_outgoing',
         'price_extra_incoming',
         'price_extra_outgoing',
+        'maintenance_fee',
         'recording_days',
         'features',
         'is_active',
@@ -52,6 +55,7 @@ class Package extends Model
             'price_per_minute_ai' => 'decimal:2',
             'price_extra_incoming' => 'decimal:2',
             'price_extra_outgoing' => 'decimal:2',
+            'maintenance_fee' => 'decimal:2',
         ];
     }
 

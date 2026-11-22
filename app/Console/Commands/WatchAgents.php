@@ -16,7 +16,7 @@ class WatchAgents extends Command
 
     public function handle(AgentWatch $watch): int
     {
-        Tenant::all()->each(function (Tenant $tenant) use ($watch) {
+        Tenant::all()->filter(fn (Tenant $tenant) => $tenant->isUsable())->each(function (Tenant $tenant) use ($watch) {
             try {
                 $tenant->run(fn () => $watch->run());
             } catch (Throwable $e) {
