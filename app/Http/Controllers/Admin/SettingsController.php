@@ -51,6 +51,8 @@ class SettingsController extends Controller
                 'google_campaign_id' => Setting::get('google_campaign_id'),
                 'google_key_saved' => (bool) Setting::get('google_lead_key'),
                 'click_to_call_saved' => (bool) Setting::get('click_to_call_url'),
+                'call_control_saved' => (bool) Setting::get('call_control_url'),
+                'call_control_method' => Setting::get('call_control_method', 'GET'),
                 'click_to_call_method' => Setting::get('click_to_call_method', 'GET'),
                 'ai_scoring_enabled' => (bool) Setting::get('ai_scoring_enabled'),
                 'deepgram_key_saved' => (bool) Setting::get('deepgram_api_key'),
@@ -92,27 +94,32 @@ class SettingsController extends Controller
             'click_to_call_url' => ['nullable', 'string', 'max:1000', 'starts_with:https://'],
             'click_to_call_method' => ['required', Rule::in(['GET', 'POST'])],
             'click_to_call_clear' => ['boolean'],
+            'call_control_url' => ['nullable', 'string', 'max:1000', 'starts_with:https://'],
+            'call_control_method' => ['required', Rule::in(['GET', 'POST'])],
+            'call_control_clear' => ['boolean'],
             'ai_scoring_enabled' => ['boolean'],
             'deepgram_api_key' => ['nullable', 'string', 'max:200'],
             'anthropic_api_key' => ['nullable', 'string', 'max:300'],
         ]);
 
         foreach (['operator', 'work_start', 'work_end', 'lunch_minutes', 'facebook_campaign_id', 'pt_amount', 'pt_from',
-            'indiamart_campaign_id', 'justdial_campaign_id', 'webhook_campaign_id', 'google_campaign_id', 'ai_scoring_enabled', 'click_to_call_method'] as $key) {
+            'indiamart_campaign_id', 'justdial_campaign_id', 'webhook_campaign_id', 'google_campaign_id', 'ai_scoring_enabled', 'click_to_call_method', 'call_control_method'] as $key) {
             Setting::put($key, $data[$key] ?? null);
         }
         // Secrets: saved encrypted, only when a new value is typed (an empty box keeps the saved one).
-        if (! empty($data['click_to_call_url'])) {
-            try {
-                UrlDialer::assertPublicHttps(strtr($data['click_to_call_url'], ['{agent}' => '1', '{customer}' => '1', '{number}' => '1']));
-            } catch (RuntimeException $e) {
-                return back()->withErrors(['click_to_call_url' => $e->getMessage()]);
+        foreach (['click_to_call', 'call_control'] as $name) {
+            if (! empty($data[$name.'_url'])) {
+                try {
+                    UrlDialer::assertPublicHttps(preg_replace('/\{[a-z]+\}/', '1', $data[$name.'_url']));
+                } catch (RuntimeException $e) {
+                    return back()->withErrors([$name.'_url' => $e->getMessage()]);
+                }
+            }
+            if (! empty($data[$name.'_clear'])) {
+                Setting::put($name.'_url', null);
             }
         }
-        if (! empty($data['click_to_call_clear'])) {
-            Setting::put('click_to_call_url', null);
-        }
-        foreach (['click_to_call_url', 'indiamart_crm_key', 'google_lead_key', 'deepgram_api_key', 'anthropic_api_key'] as $key) {
+        foreach (['click_to_call_url', 'call_control_url', 'indiamart_crm_key', 'google_lead_key', 'deepgram_api_key', 'anthropic_api_key'] as $key) {
             if (! empty($data[$key])) {
                 Setting::putSecret($key, $data[$key]);
             }

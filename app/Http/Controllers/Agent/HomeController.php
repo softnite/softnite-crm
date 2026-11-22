@@ -7,7 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\NoticeController;
 use App\Models\CallLog;
 use App\Models\Lead;
+use App\Models\User;
 use App\Services\Agents\AgentPresence;
+use App\Services\Calls\CallControl;
 use App\Support\Languages;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -45,9 +47,10 @@ class HomeController extends Controller
     /**
      * Polled every few seconds by the app:
      *   ringing   a call the operator is putting through to me right now (show the lead)
+     *   call      the call I am talking on (or that is being transferred to me), for the hold / transfer buttons
      *   dueCount  call-backs that are due now
      */
-    public function live(Request $request): JsonResponse
+    public function live(Request $request, CallControl $control): JsonResponse
     {
         $me = $request->user();
         $ringing = CallLog::with('lead.campaign')
@@ -57,6 +60,7 @@ class HomeController extends Controller
             ->latest('updated_at')->first();
 
         return response()->json([
+            'call' => $this->callNow($me, $control),
             'status' => $me->status,
             'ringing' => $ringing ? [
                 'call_id' => $ringing->id,
@@ -69,6 +73,22 @@ class HomeController extends Controller
             'chatUnread' => ChatController::unreadFor($me),
             'noticeUnread' => NoticeController::unreadFor($me),
         ]);
+    }
+
+    private function callNow(User $me, CallControl $control): ?array
+    {
+        $leg = $control->liveLeg($me)?->load('call.lead.campaign', 'transferredBy:id,name');
+
+        return $leg ? [
+            'id' => $leg->call_log_id,
+            'lead' => $leg->call->lead?->toAgentArray(),
+            'direction' => $leg->call->direction,
+            'answered_at' => $leg->answered_at?->toIso8601String(),
+            'on_hold' => $leg->held_at !== null,
+            'from' => $leg->transferredBy?->name,
+            'note' => $leg->note,
+            'can_control' => $control->available(),
+        ] : null;
     }
 
     public function status(Request $request, AgentPresence $presence): RedirectResponse
@@ -90,7 +110,8 @@ class HomeController extends Controller
     public function calls(Request $request): Response
     {
         return Inertia::render('agent/Calls', [
-            'calls' => CallLog::with('lead:id,name')->where('agent_id', $request->user()->id)
+            'calls' => CallLog::with('lead:id,name')->where(fn ($q) => $q->where('agent_id', $request->user()->id)
+                ->orWhereHas('legs', fn ($leg) => $leg->where('agent_id', $request->user()->id)))
                 ->latest('started_at')->limit(100)->get()->map->toListArray(),
         ]);
     }

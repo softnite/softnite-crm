@@ -7,7 +7,9 @@ use App\Http\Requests\CallFlowRequest;
 use App\Models\CallFlow;
 use App\Models\Campaign;
 use App\Models\Group;
+use App\Models\Setting;
 use App\Models\VirtualNumber;
+use App\Services\Calls\CallControl;
 use App\Services\Calls\CallFlowRunner;
 use App\Support\Languages;
 use Illuminate\Http\JsonResponse;
@@ -34,6 +36,9 @@ class CallFlowController extends Controller
             'freeNumbers' => VirtualNumber::usable()->where('direction', 'in')->whereNull('call_flow_id')->pluck('number'),
             'incomingCount' => VirtualNumber::usable()->where('direction', 'in')->count(),
             'departmentCount' => Group::count(),
+            'holdAudio' => Setting::get('hold_audio'),
+            'holdAudioUrl' => CallControl::holdMusicUrl(),
+            'audioBase' => Storage::disk('public')->url(''),
         ]);
     }
 
@@ -93,7 +98,16 @@ class CallFlowController extends Controller
         return response()->json($runner->run($flow, (string) ($data['keys'] ?? '')));
     }
 
-    /** A recorded message for the welcome, a menu or a key. Returns the stored path to save with the flow. */
+    /** Hold music: played to the customer on hold and while a call is transferred, on incoming and outgoing calls. */
+    public function holdMusic(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['path' => ['nullable', 'string', 'max:150']]);
+        Setting::put('hold_audio', CallFlowRequest::ownAudio($data['path'] ?? null));
+
+        return back()->with('success', __('Hold music saved.'));
+    }
+
+    /** A recorded message for the welcome, a menu or a key, or the hold music. Returns the stored path to save with the flow. */
     public function audio(Request $request): JsonResponse
     {
         $request->validate(['audio' => ['required', 'file', 'mimes:mp3,wav,ogg', 'max:5120']]);

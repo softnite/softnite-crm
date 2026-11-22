@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Webhooks;
 
 use App\Http\Controllers\Controller;
 use App\Models\Central\Tenant;
+use App\Services\Calls\CallControl;
 use App\Services\Calls\CallFlowRunner;
 use App\Support\Phone;
 use App\Telephony\SenderCheck;
@@ -28,7 +29,7 @@ class IvrWebhookController extends Controller
         }
         tenancy()->initialize($tenant);
 
-        return response()->json($runner->next(
+        return response()->json(['hold_audio' => CallControl::holdMusicUrl()] + $runner->next(
             Phone::clean((string) $request->input('number')),
             (string) $request->input('keys'),
             Phone::clean((string) $request->input('caller')) ?: null,

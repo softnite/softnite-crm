@@ -5,6 +5,7 @@ namespace App\Telephony\Operators;
 use App\Support\Phone;
 use App\Telephony\CallEvent;
 use App\Telephony\Contracts\Operator;
+use App\Telephony\UrlCallControl;
 use App\Telephony\UrlDialer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -90,6 +91,16 @@ class VodafoneIdea implements Operator
     public function dialOut(string $agentNumber, string $customerNumber, string $virtualNumber): string
     {
         return UrlDialer::dial($agentNumber, $customerNumber, $virtualNumber);
+    }
+
+    public function canControlCalls(): bool
+    {
+        return UrlCallControl::configured();
+    }
+
+    public function controlCall(string $action, string $callId, ?string $agentNumber = null, ?string $audioUrl = null): void
+    {
+        UrlCallControl::send($action, $callId, $agentNumber, $audioUrl);
     }
 
     /** "15112026103045" (ddmmyyyyhh24miss) → Carbon; anything unreadable → null. */
