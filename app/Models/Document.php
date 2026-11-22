@@ -16,7 +16,23 @@ class Document extends Model
         'kyc' => 'KYC',
         'agreement' => 'Agreement',
         'other' => 'Other',
+        'payment_slip' => 'Payment slip',
+        'account_statement' => 'Account statement',
+        'invoice' => 'Invoice',
+        'credit_note' => 'Credit note',
+        'money_receipt' => 'Money receipt',
     ];
 
-    protected $fillable = ['owner_type', 'owner_id', 'type', 'title', 'period', 'path', 'uploaded_by'];
+    /** Papers kept by month and year (Admin -> Agent and partner documents). */
+    public const ACCOUNT_TYPES = [
+        'user' => ['payment_slip' => 'Payment slip', 'account_statement' => 'Account statement'],
+        'partner' => [
+            'invoice' => 'Invoice',
+            'account_statement' => 'Account statement',
+            'credit_note' => 'Credit note',
+            'money_receipt' => 'Money receipt',
+        ],
+    ];
+
+    protected $fillable = ['owner_type', 'owner_id', 'type', 'title', 'period', 'month', 'year', 'path', 'uploaded_by'];
 }

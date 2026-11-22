@@ -2,11 +2,10 @@
 
 namespace App\Services\Billing;
 
-use App\Models\Attendance;
 use App\Models\Central\Tenant;
-use App\Models\Holiday;
 use App\Models\LeaveRequest;
 use App\Models\User;
+use App\Services\Agents\WorkCalendar;
 use Illuminate\Support\Carbon;
 
 /**
@@ -16,7 +15,7 @@ use Illuminate\Support\Carbon;
  *   startMonth()     agent added / switched on / month over → one month in advance is taken from the wallet
  *                    (human agent: package price per human agent; AI agent: price per AI agent)
  *   daily()          every night, for yesterday:
- *                      - a HUMAN agent who was absent or on leave on a working day (not Sunday, not a holiday)
+ *                      - a HUMAN agent who was absent or on leave on a working day (not a weekly off, not a holiday)
  *                        gets that day's money back:  monthly fee ÷ days in that month
  *                      - an agent switched off gets the unused days back
  *                      - agents whose month is over: next month is taken (if the wallet can pay)
@@ -25,7 +24,7 @@ use Illuminate\Support\Carbon;
  */
 class AgentBilling
 {
-    public function __construct(private Wallet $wallet) {}
+    public function __construct(private Wallet $wallet, private WorkCalendar $calendar) {}
 
     private function tenant(): Tenant
     {
@@ -159,10 +158,10 @@ class AgentBilling
         ) {
             return false;
         }
-        if ($day->isSunday() || Holiday::whereDate('date', $day)->exists()) {
+        if ($this->calendar->isOff($agent, $day)) {
             return false; // paid days anyway
         }
-        $present = Attendance::where('user_id', $agent->id)->whereDate('date', $day)->exists();
+        $present = $this->calendar->wasPresent($agent, $day);
         $onLeave = LeaveRequest::where('user_id', $agent->id)->approvedBetween($day, $day)->exists();
 
         return ! $present || $onLeave;

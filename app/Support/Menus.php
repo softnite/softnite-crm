@@ -36,7 +36,7 @@ class Menus
         'payroll' => ['Accounts', 'Agent attendance and salary', ['payroll']],
         'remittances' => ['Accounts', 'Bank remittance', ['remittances']],
         'tds' => ['Accounts', 'TDS certificates', ['tds']],
-        'documents' => ['Accounts', 'Agent and partner documents', ['accounts', 'documents']],
+        'documents' => ['Accounts', 'Agent and partner documents', ['papers', 'documents']],
         'invoices' => ['Accounts', 'Invoices', ['invoices']],
         'website' => ['Website', 'Website', ['website']],
     ];

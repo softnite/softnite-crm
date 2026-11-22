@@ -86,6 +86,7 @@ class User extends Authenticatable
         'aadhaar',
         'photo_path',
         'menus',
+        'weekly_off',
     ];
 
     protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'aadhaar'];
@@ -108,6 +109,7 @@ class User extends Authenticatable
             'must_change_password' => 'boolean',
             'aadhaar' => 'encrypted',
             'menus' => 'array',
+            'weekly_off' => 'array',
         ];
     }
 
@@ -150,6 +152,12 @@ class User extends Authenticatable
     public function groups(): BelongsToMany
     {
         return $this->belongsToMany(Group::class);
+    }
+
+    /** @return HasMany<AgentHoliday, $this> */
+    public function holidays(): HasMany
+    {
+        return $this->hasMany(AgentHoliday::class);
     }
 
     /** @return HasMany<Lead, $this> */

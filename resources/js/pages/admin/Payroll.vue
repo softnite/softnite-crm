@@ -4,8 +4,8 @@
  * "mark paid", and the bank file (CSV) to upload in net banking.
  */
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { Download, FileText, HandCoins, Pencil, Wallet } from '@lucide/vue';
-import { ref } from 'vue';
+import { Download, FileSpreadsheet, FileText, HandCoins, Pencil, Wallet } from '@lucide/vue';
+import { computed, ref } from 'vue';
 import EmptyState from '@/components/EmptyState.vue';
 import Field from '@/components/Field.vue';
 import Modal from '@/components/Modal.vue';
@@ -75,6 +75,33 @@ const profile = useForm({
 const advanceFor = ref<Agent | null>(null);
 const advance = useForm({ date: new Date().toISOString().slice(0, 10), amount: 0, note: '' });
 
+// Deductions typed by hand (only in the Admin's own payroll)
+const deducting = ref<Slip | null>(null);
+const deductions = useForm({ pf: 0, esi: 0, pt: 0, tds: 0, advance: 0 });
+const deductionNames: [keyof Pick<Slip, 'pf' | 'esi' | 'pt' | 'tds' | 'advance'>, string][] = [
+    ['esi', 'ESI'],
+    ['pf', 'PF'],
+    ['pt', 'Professional tax'],
+    ['advance', 'Advance'],
+    ['tds', 'TDS'],
+];
+const net = computed(
+    () => Number(deducting.value?.gross ?? 0) - deductionNames.reduce((sum, [key]) => sum + Number(deductions[key]), 0),
+);
+
+function openDeductions(slip: Slip) {
+    deducting.value = slip;
+    deductionNames.forEach(([key]) => (deductions[key] = Number(slip[key])));
+    deductions.clearErrors();
+}
+
+function saveDeductions() {
+    deductions.put(`/admin/payroll/payslips/${deducting.value?.id}`, {
+        preserveScroll: true,
+        onSuccess: () => (deducting.value = null),
+    });
+}
+
 const rupees = (v: string | number) => `₹${number(Math.round(Number(v)))}`;
 
 function edit(a: Agent) {
@@ -132,6 +159,9 @@ function markPaid(s: Slip) {
         :title="heading ?? t('Payroll')"
         :subtitle="t('Salary from attendance, with PF, ESI, PT, TDS and advances.')"
     >
+        <a v-if="showYear" :href="`/admin/payroll/export?month=${month}`" class="btn-light">
+            <FileSpreadsheet class="size-4" /> {{ t('Export to Excel') }}
+        </a>
         <input :value="month" type="month" class="input w-auto py-2" @change="pickMonth" />
         <button class="btn-primary" @click="generate"><FileText class="size-4" /> {{ t('Make salary slips') }}</button>
     </PageHeader>
@@ -190,6 +220,13 @@ function markPaid(s: Slip) {
                             <a v-if="showYear" :href="`/salary-statement/${s.user_id}`" class="btn-ghost btn-sm">{{
                                 t('Year')
                             }}</a>
+                            <button
+                                v-if="showYear && s.status !== 'paid'"
+                                class="btn-ghost btn-sm"
+                                @click="openDeductions(s)"
+                            >
+                                {{ t('Deductions') }}
+                            </button>
                             <button v-if="s.status !== 'paid'" class="btn-ghost btn-sm" @click="markPaid(s)">
                                 {{ t('Mark paid') }}
                             </button>
@@ -318,6 +355,29 @@ function markPaid(s: Slip) {
             <div class="flex justify-end gap-2">
                 <button type="button" class="btn-light" @click="advanceFor = null">{{ t('Cancel') }}</button
                 ><button class="btn-primary" :disabled="advance.processing">{{ t('Save') }}</button>
+            </div>
+        </form>
+    </Modal>
+
+    <Modal
+        :open="!!deducting"
+        :title="t('Deductions — :name', { name: deducting?.user.name ?? '' })"
+        @close="deducting = null"
+    >
+        <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="saveDeductions">
+            <Field v-for="[key, label] in deductionNames" :key="key" :label="t(label)" :error="deductions.errors[key]">
+                <input v-model.number="deductions[key]" type="number" min="0" step="0.01" class="input" required />
+            </Field>
+            <p class="self-end text-sm text-body">
+                {{ t('Gross') }} {{ rupees(deducting?.gross ?? 0) }} → {{ t('Net pay') }}
+                <b class="text-ink">{{ rupees(net) }}</b>
+            </p>
+            <p class="text-xs text-muted sm:col-span-2">
+                {{ t('Typed amounts stay when salary slips are made again.') }}
+            </p>
+            <div class="flex justify-end gap-2 sm:col-span-2">
+                <button type="button" class="btn-light" @click="deducting = null">{{ t('Cancel') }}</button>
+                <button class="btn-primary" :disabled="deductions.processing">{{ t('Save') }}</button>
             </div>
         </form>
     </Modal>

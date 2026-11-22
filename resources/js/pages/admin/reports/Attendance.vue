@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Month grid: P present, A absent, L paid leave, U unpaid leave, H holiday, S Sunday. Present = agent opened the app that day. */
+/** Month grid: P present, A absent, L paid leave, U unpaid leave, H holiday, W weekly off. Present = the agent opened the app or answered a call. */
 import { Head, router } from '@inertiajs/vue3';
 import PageHeader from '@/components/PageHeader.vue';
 import { useT } from '@/lib/i18n';
@@ -34,7 +34,7 @@ const colour: Record<string, string> = {
     <Head :title="t('Attendance')" />
     <PageHeader
         :title="t('Attendance')"
-        :subtitle="t('P present · A absent · L paid leave · U unpaid leave · H holiday · S Sunday')"
+        :subtitle="t('P present · A absent · L paid leave · U unpaid leave · H holiday · W weekly off')"
     >
         <input :value="report.month" type="month" class="input py-2" @change="pick" />
     </PageHeader>

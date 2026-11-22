@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Makes salary slips from attendance.
  *
- *   payable days  = days in month − absent days (Sundays and holidays are paid)
+ *   payable days  = days in month − absent days (weekly off and holidays are paid)
  *   earned gross  = monthly salary × payable days ÷ days in month
  *   PF            = 12% of min(basic, 15,000), basic = 50% of earned gross       (if PF is on)
  *   ESI           = 0.75% of earned gross, only if monthly salary ≤ 21,000        (if ESI is on)
@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
  *   advance       = all advances not yet recovered
  *   net           = gross − all of the above
  * Rules and amounts: config/crm.php → payroll (PT can be changed in Settings).
- * A paid slip is never recalculated.
+ * A paid slip, or one whose deductions were typed by hand, is never recalculated.
  */
 class PayrollCalculator
 {
@@ -50,7 +50,7 @@ class PayrollCalculator
                     return;
                 }
                 $existing = Payslip::where('user_id', $agent->id)->where('month', $key)->first();
-                if ($existing?->status === 'paid') {
+                if ($existing && ($existing->status === 'paid' || $existing->is_manual)) {
                     return;
                 }
                 DB::transaction(fn () => $this->makeSlip($agent, $month, (int) ($absent[$agent->id]['absent'] ?? 0)));

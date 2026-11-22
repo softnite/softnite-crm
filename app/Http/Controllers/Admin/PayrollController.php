@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exports\ArrayExport;
 use App\Http\Controllers\Controller;
 use App\Models\Payslip;
 use App\Models\User;
@@ -10,6 +11,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -62,6 +65,24 @@ class PayrollController extends Controller
         $count = $this->desk->generate($request->input('month'), self::BY);
 
         return back()->with('success', __(':count salary slips made.', ['count' => $count]));
+    }
+
+    public function saveDeductions(Request $request, int $payslip): RedirectResponse
+    {
+        $money = ['required', 'numeric', 'min:0', 'max:10000000'];
+        $data = $request->validate(['pf' => $money, 'esi' => $money, 'pt' => $money, 'tds' => $money, 'advance' => $money]);
+        $this->desk->saveDeductions($this->desk->payslip($payslip, self::BY), $data);
+
+        return back()->with('success', __('Saved.'));
+    }
+
+    public function export(Request $request): BinaryFileResponse
+    {
+        $month = $request->validate(['month' => ['sometimes', 'date_format:Y-m']])['month'] ?? now()->format('Y-m');
+        $headings = ['Agent name', 'Agent ID', 'Grade', 'Price', 'Partner', 'Leave', 'Holidays / weekly off', 'Absent', 'Working days', 'Gross', 'ESI', 'PF',
+            'Professional tax', 'Advance', 'TDS', 'Net', 'Status'];
+
+        return Excel::download(new ArrayExport($headings, $this->desk->exportRows($month, self::BY)), "attendance-salary-$month.xlsx");
     }
 
     public function markPaid(Request $request, int $payslip): RedirectResponse

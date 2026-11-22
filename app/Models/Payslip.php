@@ -23,13 +23,14 @@ class Payslip extends Model
         'advance',
         'net',
         'status',
+        'is_manual',
         'paid_at',
         'payment_ref',
     ];
 
     protected function casts(): array
     {
-        return ['paid_at' => 'datetime'];
+        return ['paid_at' => 'datetime', 'is_manual' => 'boolean'];
     }
 
     /** @return BelongsTo<User, $this> */

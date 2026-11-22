@@ -6,6 +6,7 @@ use App\Models\Advance;
 use App\Models\Payslip;
 use App\Models\SalaryProfile;
 use App\Models\User;
+use App\Services\Reports\AttendanceReport;
 use Illuminate\Support\Carbon;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -101,9 +102,56 @@ class PayrollDesk
         return Payslip::whereHas('user', fn ($q) => $q->where('payroll_by', $by))->findOrFail($id);
     }
 
+    /** Deductions typed by the Admin; net = gross minus all of them. @param array{pf: mixed, esi: mixed, pt: mixed, tds: mixed, advance: mixed} $data */
+    public function saveDeductions(Payslip $slip, array $data): void
+    {
+        abort_if($slip->status === 'paid', 422, 'A paid slip cannot be changed.');
+        $slip->fill($data + ['is_manual' => true]);
+        $slip->net = round((float) $slip->gross - $slip->deductions(), 2);
+        $slip->save();
+    }
+
     public function markPaid(Payslip $slip, ?string $ref): void
     {
         $slip->update(['status' => 'paid', 'paid_at' => now(), 'payment_ref' => $ref]);
+    }
+
+    /** Attendance and salary of the month, one row per agent, for Excel. */
+    public function exportRows(string $month, string $by): array
+    {
+        $attendance = collect(app(AttendanceReport::class)->forMonth(Carbon::parse($month.'-01'))['rows'])->keyBy('user_id');
+        $slips = Payslip::where('month', $month)->get()->keyBy('user_id');
+
+        return User::where('role', User::AGENT)
+            ->where('payroll_by', $by)
+            ->with('agentService', 'partner')
+            ->orderBy('name')
+            ->get()
+            ->map(function (User $agent) use ($attendance, $slips) {
+                $days = $attendance[$agent->id] ?? null;
+                $slip = $slips[$agent->id] ?? null;
+
+                return [
+                    $agent->name,
+                    $agent->agent_code,
+                    $agent->agentService?->grade,
+                    $agent->agentService?->price,
+                    $agent->partner?->name,
+                    $days['leave'] ?? 0,
+                    $days['off'] ?? 0,
+                    $days['absent'] ?? 0,
+                    $days['working_days'] ?? 0,
+                    $slip?->gross,
+                    $slip?->esi,
+                    $slip?->pf,
+                    $slip?->pt,
+                    $slip?->advance,
+                    $slip?->tds,
+                    $slip?->net,
+                    $slip?->status,
+                ];
+            })
+            ->all();
     }
 
     /** Bank upload file rows: unpaid slips of the month that have a bank account. */

@@ -205,6 +205,26 @@ Route::middleware(['auth', 'role:manager', 'menu'])
         Route::put('partners/logins/{user}', [Admin\PartnerController::class, 'updateLogin']);
         Route::get('partners/export', [Admin\PartnerController::class, 'export'])->middleware('throttle:10,1');
 
+        Route::get('holidays', [Admin\HolidayController::class, 'index'])->name('holidays');
+        Route::get('holidays/export', [Admin\HolidayController::class, 'export']);
+        Route::put('holidays/weekly-off', [Admin\HolidayController::class, 'weeklyOff']);
+        Route::post('holidays', [Admin\HolidayController::class, 'store']);
+        Route::delete('holidays/{holiday}', [Admin\HolidayController::class, 'destroy']);
+
+        Route::get('remittances', [Admin\PartnerMoneyController::class, 'remittances'])->name('remittances');
+        Route::get('remittances/export', [Admin\PartnerMoneyController::class, 'exportRemittances']);
+        Route::put('remittances/{remittance}', [Admin\PartnerMoneyController::class, 'decideRemittance']);
+        Route::get('remittances/{remittance}/slip', [Admin\PartnerMoneyController::class, 'remittanceSlip']);
+        Route::get('tds', [Admin\PartnerMoneyController::class, 'tds'])->name('tds');
+        Route::get('tds/export', [Admin\PartnerMoneyController::class, 'exportTds']);
+        Route::put('tds/{certificate}', [Admin\PartnerMoneyController::class, 'decideTds']);
+        Route::get('tds/{certificate}/file', [Admin\PartnerMoneyController::class, 'tdsFile']);
+        Route::get('papers', [Admin\AccountPaperController::class, 'index'])->name('papers');
+        Route::get('papers/export', [Admin\AccountPaperController::class, 'export']);
+        Route::post('papers', [Admin\AccountPaperController::class, 'store']);
+
+        Route::get('payroll/export', [Admin\PayrollController::class, 'export']);
+        Route::put('payroll/payslips/{payslip}', [Admin\PayrollController::class, 'saveDeductions'])->whereNumber('payslip');
         Route::get('payroll', [Admin\PayrollController::class, 'index'])->name('payroll');
         Route::put('payroll/profiles/{user}', [Admin\PayrollController::class, 'saveProfile']);
         Route::post('payroll/advances/{user}', [Admin\PayrollController::class, 'addAdvance']);
@@ -252,6 +272,12 @@ Route::middleware(['auth', 'role:partner'])
         Route::post('tickets', [TicketController::class, 'store']);
         Route::get('tickets/{ticket}', [TicketController::class, 'show']);
         Route::post('tickets/{ticket}/reply', [TicketController::class, 'reply']);
+        Route::get('remittances', [Partner\MoneyController::class, 'remittances'])->name('remittances');
+        Route::post('remittances', [Partner\MoneyController::class, 'storeRemittance']);
+        Route::get('remittances/{remittance}/slip', [Partner\MoneyController::class, 'remittanceSlip']);
+        Route::get('tds', [Partner\MoneyController::class, 'tds'])->name('tds');
+        Route::post('tds', [Partner\MoneyController::class, 'storeTds']);
+        Route::get('tds/{certificate}/file', [Partner\MoneyController::class, 'tdsFile']);
         Route::get('billing', [Partner\PortalController::class, 'billing'])->name('billing');
         Route::get('invoices/{invoice}', [Admin\InvoiceController::class, 'show']);
     });
