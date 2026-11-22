@@ -31,8 +31,17 @@ onBeforeUnmount(() => {
 
 <template>
     <Teleport to="body">
-        <Transition enter-from-class="opacity-0" leave-to-class="opacity-0" enter-active-class="transition" leave-active-class="transition">
-            <div v-if="open" class="fixed inset-0 z-40 flex items-end justify-center bg-ink/40 backdrop-blur-[2px] md:items-center md:p-6" @click.self="emit('close')">
+        <Transition
+            enter-from-class="opacity-0"
+            leave-to-class="opacity-0"
+            enter-active-class="transition"
+            leave-active-class="transition"
+        >
+            <div
+                v-if="open"
+                class="fixed inset-0 z-40 flex items-end justify-center bg-ink/40 backdrop-blur-[2px] md:items-center md:p-6"
+                @click.self="emit('close')"
+            >
                 <div
                     class="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-white shadow-[var(--shadow-lift)] md:rounded-3xl"
                     :class="wide ? 'md:max-w-3xl' : 'md:max-w-lg'"

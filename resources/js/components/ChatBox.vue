@@ -13,7 +13,15 @@ import { dateTime } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { startCall } from '@/lib/videoCall';
 
-export type ChatContact = { id: number; name: string; role: string; code: string | null; status: string | null; unread: number; last_id: number };
+export type ChatContact = {
+    id: number;
+    name: string;
+    role: string;
+    code: string | null;
+    status: string | null;
+    unread: number;
+    last_id: number;
+};
 type ChatMessage = { id: number; mine: boolean; body: string; at: string; read: boolean };
 
 const props = defineProps<{ base: string; contacts: ChatContact[]; openWith: number | null }>();
@@ -31,7 +39,12 @@ let poll: ReturnType<typeof setInterval> | undefined;
 const active = computed(() => people.value.find((p) => p.id === activeId.value) ?? null);
 
 function xsrf(): string {
-    return decodeURIComponent(document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='))?.split('=')[1] ?? '');
+    return decodeURIComponent(
+        document.cookie
+            .split('; ')
+            .find((c) => c.startsWith('XSRF-TOKEN='))
+            ?.split('=')[1] ?? '',
+    );
 }
 
 async function getJson<T>(url: string): Promise<T | null> {
@@ -113,7 +126,7 @@ onBeforeUnmount(() => clearInterval(poll));
 </script>
 
 <template>
-    <div class="card grid h-[calc(100vh-14rem)] min-h-96 overflow-hidden md:grid-cols-[16rem_1fr]">
+    <div class="grid h-[calc(100vh-14rem)] min-h-96 overflow-hidden card md:grid-cols-[16rem_1fr]">
         <!-- People -->
         <aside class="overflow-y-auto border-r" :class="activeId ? 'hidden md:block' : ''">
             <button
@@ -123,7 +136,10 @@ onBeforeUnmount(() => clearInterval(poll));
                 :class="c.id === activeId && 'bg-brand-soft'"
                 @click="open(c.id)"
             >
-                <span class="grid size-9 shrink-0 place-items-center rounded-full bg-gray-100 text-sm font-medium text-ink">{{ c.name.charAt(0) }}</span>
+                <span
+                    class="grid size-9 shrink-0 place-items-center rounded-full bg-gray-100 text-sm font-medium text-ink"
+                    >{{ c.name.charAt(0) }}</span
+                >
                 <span class="min-w-0 flex-1">
                     <span class="block truncate text-sm font-medium text-ink">{{ c.name }}</span>
                     <span class="block text-xs text-muted">{{ roleLabel(c) }}</span>
@@ -137,25 +153,48 @@ onBeforeUnmount(() => clearInterval(poll));
         <section class="flex min-h-0 flex-col" :class="activeId ? '' : 'hidden md:flex'">
             <template v-if="active">
                 <header class="flex items-center gap-3 border-b px-4 py-3">
-                    <button class="btn-ghost btn-sm md:hidden" :aria-label="t('Back')" @click="activeId = null"><ArrowLeft class="size-4" /></button>
+                    <button class="btn-ghost btn-sm md:hidden" :aria-label="t('Back')" @click="activeId = null">
+                        <ArrowLeft class="size-4" />
+                    </button>
                     <div class="flex-1">
                         <p class="font-medium text-ink">{{ active.name }}</p>
                         <p class="text-xs text-muted">{{ roleLabel(active) }}</p>
                     </div>
-                    <button v-if="videoEnabled" class="btn-light btn-sm" :title="t('Video call')" @click="startCall(active.id, active.name)"><Video class="size-4" /> {{ t('Video call') }}</button>
+                    <button
+                        v-if="videoEnabled"
+                        class="btn-light btn-sm"
+                        :title="t('Video call')"
+                        @click="startCall(active.id, active.name)"
+                    >
+                        <Video class="size-4" /> {{ t('Video call') }}
+                    </button>
                 </header>
                 <div ref="list" class="flex-1 space-y-2 overflow-y-auto bg-gray-50/60 p-4">
-                    <div v-for="m in messages" :key="m.id" class="flex" :class="m.mine ? 'justify-end' : 'justify-start'">
-                        <div class="max-w-[80%] rounded-2xl px-3 py-2 text-sm whitespace-pre-line" :class="m.mine ? 'bg-brand text-white' : 'border bg-white text-ink'">
+                    <div
+                        v-for="m in messages"
+                        :key="m.id"
+                        class="flex"
+                        :class="m.mine ? 'justify-end' : 'justify-start'"
+                    >
+                        <div
+                            class="max-w-[80%] rounded-2xl px-3 py-2 text-sm whitespace-pre-line"
+                            :class="m.mine ? 'bg-brand text-white' : 'border bg-white text-ink'"
+                        >
                             {{ m.body }}
-                            <p class="mt-1 text-[10px] opacity-70">{{ dateTime(m.at) }}<span v-if="m.mine && m.read"> · {{ t('Seen') }}</span></p>
+                            <p class="mt-1 text-[10px] opacity-70">
+                                {{ dateTime(m.at) }}<span v-if="m.mine && m.read"> · {{ t('Seen') }}</span>
+                            </p>
                         </div>
                     </div>
-                    <p v-if="!messages.length" class="py-10 text-center text-sm text-muted">{{ t('No messages yet. Say hello.') }}</p>
+                    <p v-if="!messages.length" class="py-10 text-center text-sm text-muted">
+                        {{ t('No messages yet. Say hello.') }}
+                    </p>
                 </div>
                 <form class="flex gap-2 border-t p-3" @submit.prevent="send">
                     <input v-model="text" class="input flex-1" maxlength="2000" :placeholder="t('Type a message')" />
-                    <button class="btn-primary" :disabled="sending || !text.trim()" :aria-label="t('Send')"><Send class="size-4" /></button>
+                    <button class="btn-primary" :disabled="sending || !text.trim()" :aria-label="t('Send')">
+                        <Send class="size-4" />
+                    </button>
                 </form>
             </template>
             <p v-else class="m-auto p-6 text-sm text-muted">{{ t('Choose a person to start chatting.') }}</p>

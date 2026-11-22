@@ -25,11 +25,15 @@ const closeOutside = (e: Event) => {
 onMounted(() => document.addEventListener('mousedown', closeOutside));
 onBeforeUnmount(() => document.removeEventListener('mousedown', closeOutside));
 
-const chosen = computed(() => model.value.map((id) => props.options.find((o) => o.id === id)).filter((o): o is Option => !!o));
+const chosen = computed(() =>
+    model.value.map((id) => props.options.find((o) => o.id === id)).filter((o): o is Option => !!o),
+);
 const shown = computed(() => {
     const q = query.value.trim().toLowerCase();
 
-    return (q ? props.options.filter((o) => `${o.name} ${o.hint ?? ''}`.toLowerCase().includes(q)) : props.options).slice(0, 100);
+    return (
+        q ? props.options.filter((o) => `${o.name} ${o.hint ?? ''}`.toLowerCase().includes(q)) : props.options
+    ).slice(0, 100);
 });
 
 function toggle(id: number) {
@@ -40,22 +44,49 @@ function toggle(id: number) {
 <template>
     <div ref="box" class="relative">
         <div v-if="chosen.length" class="mb-1.5 flex flex-wrap gap-1.5">
-            <span v-for="o in chosen" :key="o.id" class="flex items-center gap-1 rounded-full bg-brand-soft py-1 pr-1.5 pl-3 text-sm text-brand">
+            <span
+                v-for="o in chosen"
+                :key="o.id"
+                class="flex items-center gap-1 rounded-full bg-brand-soft py-1 pr-1.5 pl-3 text-sm text-brand"
+            >
                 {{ o.name }}
                 <button type="button" :aria-label="t('Remove')" @click="toggle(o.id)"><X class="size-3.5" /></button>
             </span>
         </div>
-        <label class="input flex items-center gap-2">
+        <label class="flex input items-center gap-2">
             <Search class="size-4 shrink-0 text-muted" />
-            <input v-model="query" class="w-full bg-transparent outline-none" :placeholder="placeholder ?? t('Type to search')" @focus="open = true" @click="open = true" @input="open = true" @keydown.esc.stop="open = false" />
+            <input
+                v-model="query"
+                class="w-full bg-transparent outline-none"
+                :placeholder="placeholder ?? t('Type to search')"
+                @focus="open = true"
+                @click="open = true"
+                @input="open = true"
+                @keydown.esc.stop="open = false"
+            />
         </label>
-        <div v-if="open" class="absolute z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border bg-white p-1 shadow-lg">
-            <button v-for="o in shown" :key="o.id" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-gray-50" @click="toggle(o.id)">
-                <span class="grid size-4 shrink-0 place-items-center rounded border" :class="model.includes(o.id) && 'border-brand bg-brand text-white'"><Check v-if="model.includes(o.id)" class="size-3" /></span>
+        <div
+            v-if="open"
+            class="absolute z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border bg-white p-1 shadow-lg"
+        >
+            <button
+                v-for="o in shown"
+                :key="o.id"
+                type="button"
+                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-gray-50"
+                @click="toggle(o.id)"
+            >
+                <span
+                    class="grid size-4 shrink-0 place-items-center rounded border"
+                    :class="model.includes(o.id) && 'border-brand bg-brand text-white'"
+                    ><Check v-if="model.includes(o.id)" class="size-3"
+                /></span>
                 <span class="flex-1">{{ o.name }}</span>
                 <span v-if="o.hint" class="text-xs text-muted">{{ o.hint }}</span>
             </button>
-            <p v-if="!shown.length" class="px-3 py-2 text-sm text-muted">{{ query ? t('Nothing found') : (emptyText ?? t('Nothing found')) }}</p>
+            <p v-if="!shown.length" class="px-3 py-2 text-sm text-muted">
+                {{ query ? t('Nothing found') : (emptyText ?? t('Nothing found')) }}
+            </p>
         </div>
     </div>
 </template>

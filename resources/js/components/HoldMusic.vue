@@ -14,11 +14,17 @@ watch(audio, (path) => router.put('/admin/call-flows/hold-music', { path }, { pr
 </script>
 
 <template>
-    <div class="card flex flex-wrap items-center gap-4 p-5">
+    <div class="flex flex-wrap items-center gap-4 card p-5">
         <Music class="size-6 shrink-0 text-brand" />
         <div class="min-w-60 flex-1">
             <p class="font-medium text-ink">{{ t('Hold music') }}</p>
-            <p class="text-xs text-muted">{{ t('Plays when an agent puts an incoming or outgoing call on hold, and while a call is transferred to another agent.') }}</p>
+            <p class="text-xs text-muted">
+                {{
+                    t(
+                        'Plays when an agent puts an incoming or outgoing call on hold, and while a call is transferred to another agent.',
+                    )
+                }}
+            </p>
         </div>
         <FlowAudio v-model="audio" />
     </div>

@@ -16,16 +16,44 @@ import { useT } from '@/lib/i18n';
 import type { Paginated } from '@/types';
 
 const props = defineProps<{
-    admin: { id: string; company_name: string; balance: number; video_enabled: boolean; video_rate_per_minute: number; package_id: number | null; valid_till: string | null; billing_mode: string; minute_rate_human: number | null; minute_rate_ai: number | null; package_minute_human: number; package_minute_ai: number };
+    admin: {
+        id: string;
+        company_name: string;
+        balance: number;
+        video_enabled: boolean;
+        video_rate_per_minute: number;
+        package_id: number | null;
+        valid_till: string | null;
+        billing_mode: string;
+        minute_rate_human: number | null;
+        minute_rate_ai: number | null;
+        package_minute_human: number;
+        package_minute_ai: number;
+    };
     transactions: Paginated<WalletRow>;
-    bills: { id: number; no: string; date: string; amount: number; total: number; status: string; method: string | null; reference: string | null }[];
+    bills: {
+        id: number;
+        no: string;
+        date: string;
+        amount: number;
+        total: number;
+        status: string;
+        method: string | null;
+        reference: string | null;
+    }[];
 }>();
 const { t } = useT();
 
-const video = useForm({ video_enabled: props.admin.video_enabled, video_rate_per_minute: props.admin.video_rate_per_minute });
+const video = useForm({
+    video_enabled: props.admin.video_enabled,
+    video_rate_per_minute: props.admin.video_rate_per_minute,
+});
 const money = useForm({ amount: '' as number | string, note: '' });
 const mode = useForm({ billing_mode: props.admin.billing_mode });
-const rates = useForm({ minute_rate_human: props.admin.minute_rate_human as number | string | null, minute_rate_ai: props.admin.minute_rate_ai as number | string | null });
+const rates = useForm({
+    minute_rate_human: props.admin.minute_rate_human as number | string | null,
+    minute_rate_ai: props.admin.minute_rate_ai as number | string | null,
+});
 
 function addMoney() {
     money.post(`/master/admins/${props.admin.id}/wallet`, { preserveScroll: true, onSuccess: () => money.reset() });
@@ -34,7 +62,10 @@ function addMoney() {
 
 <template>
     <Head :title="t('Wallet')" />
-    <PageHeader :title="t('Wallet · :name', { name: admin.company_name })" :subtitle="t('Prepaid balance for paid services like video calls.')">
+    <PageHeader
+        :title="t('Wallet · :name', { name: admin.company_name })"
+        :subtitle="t('Prepaid balance for paid services like video calls.')"
+    >
         <Link href="/master/admins" class="btn-light"><ArrowLeft class="size-4" /> {{ t('Admins') }}</Link>
     </PageHeader>
 
@@ -42,59 +73,163 @@ function addMoney() {
         <div class="space-y-5">
             <div class="card p-5">
                 <p class="text-sm text-muted">{{ t('Balance') }}</p>
-                <p class="mt-1 text-3xl font-medium tabular-nums" :class="admin.balance < 0 ? 'text-brand' : 'text-ink'">₹{{ number(admin.balance) }}</p>
+                <p
+                    class="mt-1 text-3xl font-medium tabular-nums"
+                    :class="admin.balance < 0 ? 'text-brand' : 'text-ink'"
+                >
+                    ₹{{ number(admin.balance) }}
+                </p>
             </div>
 
-            <form class="card space-y-3 p-5" @submit.prevent="video.put(`/master/admins/${admin.id}/video`, { preserveScroll: true })">
-                <p class="flex items-center gap-2 font-medium text-ink"><Video class="size-4 text-brand" /> {{ t('Video calls') }}</p>
-                <label class="flex items-center gap-2 text-sm"><input v-model="video.video_enabled" type="checkbox" class="size-4 accent-brand" /> {{ t('Switch on for this Admin') }}</label>
-                <Field :label="t('₹ per minute')" :hint="t('Every started minute is charged: 1 min 5 sec = 2 minutes.')" :error="video.errors.video_rate_per_minute">
+            <form
+                class="space-y-3 card p-5"
+                @submit.prevent="video.put(`/master/admins/${admin.id}/video`, { preserveScroll: true })"
+            >
+                <p class="flex items-center gap-2 font-medium text-ink">
+                    <Video class="size-4 text-brand" /> {{ t('Video calls') }}
+                </p>
+                <label class="flex items-center gap-2 text-sm"
+                    ><input v-model="video.video_enabled" type="checkbox" class="size-4 accent-brand" />
+                    {{ t('Switch on for this Admin') }}</label
+                >
+                <Field
+                    :label="t('₹ per minute')"
+                    :hint="t('Every started minute is charged: 1 min 5 sec = 2 minutes.')"
+                    :error="video.errors.video_rate_per_minute"
+                >
                     <input v-model="video.video_rate_per_minute" type="number" min="0" step="0.01" class="input" />
                 </Field>
                 <button class="btn-primary w-full" :disabled="video.processing">{{ t('Save') }}</button>
             </form>
 
-            <form class="card space-y-3 p-5" @submit.prevent="mode.put(`/master/admins/${admin.id}/billing-mode`, { preserveScroll: true })">
+            <form
+                class="space-y-3 card p-5"
+                @submit.prevent="mode.put(`/master/admins/${admin.id}/billing-mode`, { preserveScroll: true })"
+            >
                 <p class="font-medium text-ink">{{ t('How this Admin pays') }}</p>
-                <label class="flex items-start gap-2 text-sm"><input v-model="mode.billing_mode" type="radio" value="wallet" class="mt-1 accent-brand" /> <span><b>{{ t('Everything from the wallet') }}</b><br /><span class="text-xs text-muted">{{ t('Agents\' month in advance, call minutes, video — all from the prepaid wallet. GST bill on each recharge. Absent days come back.') }}</span></span></label>
-                <label class="flex items-start gap-2 text-sm"><input v-model="mode.billing_mode" type="radio" value="invoice" class="mt-1 accent-brand" /> <span><b>{{ t('Renewal bill') }}</b><br /><span class="text-xs text-muted">{{ t('A GST bill for the plan with a valid-till date (calls and video still from the wallet).') }}</span></span></label>
-                <button class="btn-light w-full" :disabled="mode.processing || mode.billing_mode === admin.billing_mode">{{ t('Save') }}</button>
+                <label class="flex items-start gap-2 text-sm"
+                    ><input v-model="mode.billing_mode" type="radio" value="wallet" class="mt-1 accent-brand" />
+                    <span
+                        ><b>{{ t('Everything from the wallet') }}</b
+                        ><br /><span class="text-xs text-muted">{{
+                            t(
+                                "Agents' month in advance, call minutes, video — all from the prepaid wallet. GST bill on each recharge. Absent days come back.",
+                            )
+                        }}</span></span
+                    ></label
+                >
+                <label class="flex items-start gap-2 text-sm"
+                    ><input v-model="mode.billing_mode" type="radio" value="invoice" class="mt-1 accent-brand" />
+                    <span
+                        ><b>{{ t('Renewal bill') }}</b
+                        ><br /><span class="text-xs text-muted">{{
+                            t('A GST bill for the plan with a valid-till date (calls and video still from the wallet).')
+                        }}</span></span
+                    ></label
+                >
+                <button
+                    class="btn-light w-full"
+                    :disabled="mode.processing || mode.billing_mode === admin.billing_mode"
+                >
+                    {{ t('Save') }}
+                </button>
             </form>
-            <form class="card space-y-3 p-5" @submit.prevent="rates.transform((d) => ({ minute_rate_human: d.minute_rate_human === '' ? null : d.minute_rate_human, minute_rate_ai: d.minute_rate_ai === '' ? null : d.minute_rate_ai })).put(`/master/admins/${admin.id}/minute-rates`, { preserveScroll: true })">
-                <p class="flex items-center gap-2 font-medium text-ink"><PhoneCall class="size-4 text-brand" /> {{ t('Call price per minute') }}</p>
-                <p class="text-xs text-muted">{{ t('Every started minute of talk is taken from the wallet. Empty = package price.') }}</p>
+            <form
+                class="space-y-3 card p-5"
+                @submit.prevent="
+                    rates
+                        .transform((d) => ({
+                            minute_rate_human: d.minute_rate_human === '' ? null : d.minute_rate_human,
+                            minute_rate_ai: d.minute_rate_ai === '' ? null : d.minute_rate_ai,
+                        }))
+                        .put(`/master/admins/${admin.id}/minute-rates`, { preserveScroll: true })
+                "
+            >
+                <p class="flex items-center gap-2 font-medium text-ink">
+                    <PhoneCall class="size-4 text-brand" /> {{ t('Call price per minute') }}
+                </p>
+                <p class="text-xs text-muted">
+                    {{ t('Every started minute of talk is taken from the wallet. Empty = package price.') }}
+                </p>
                 <div class="grid grid-cols-2 gap-3">
-                    <Field :label="t('Human agent (₹/min)')" :error="rates.errors.minute_rate_human"><input v-model="rates.minute_rate_human" type="number" min="0" step="0.01" class="input" :placeholder="String(admin.package_minute_human)" /></Field>
-                    <Field :label="t('AI agent (₹/min)')" :error="rates.errors.minute_rate_ai"><input v-model="rates.minute_rate_ai" type="number" min="0" step="0.01" class="input" :placeholder="String(admin.package_minute_ai)" /></Field>
+                    <Field :label="t('Human agent (₹/min)')" :error="rates.errors.minute_rate_human"
+                        ><input
+                            v-model="rates.minute_rate_human"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            class="input"
+                            :placeholder="String(admin.package_minute_human)"
+                    /></Field>
+                    <Field :label="t('AI agent (₹/min)')" :error="rates.errors.minute_rate_ai"
+                        ><input
+                            v-model="rates.minute_rate_ai"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            class="input"
+                            :placeholder="String(admin.package_minute_ai)"
+                    /></Field>
                 </div>
                 <button class="btn-light w-full" :disabled="rates.processing">{{ t('Save') }}</button>
             </form>
-            <Link :href="`/master/billing/create?admin=${admin.id}`" class="card flex items-center gap-3 p-5 hover:border-brand/40">
+            <Link
+                :href="`/master/billing/create?admin=${admin.id}`"
+                class="flex items-center gap-3 card p-5 hover:border-brand/40"
+            >
                 <Receipt class="size-5 text-brand" />
-                <span><span class="block font-medium text-ink">{{ t('New bill') }}</span><span class="text-xs text-muted">{{ t('Renewal or wallet recharge, with GST and a payment link.') }}</span></span>
+                <span
+                    ><span class="block font-medium text-ink">{{ t('New bill') }}</span
+                    ><span class="text-xs text-muted">{{
+                        t('Renewal or wallet recharge, with GST and a payment link.')
+                    }}</span></span
+                >
             </Link>
-            <form class="card space-y-3 p-5" @submit.prevent="addMoney">
-                <p class="flex items-center gap-2 font-medium text-ink"><Wallet class="size-4 text-brand" /> {{ t('Add money without a bill') }}</p>
-                <Field :label="t('Amount (₹)')" :hint="t('Use a minus amount, e.g. -100, to correct a mistake.')" :error="money.errors.amount">
+            <form class="space-y-3 card p-5" @submit.prevent="addMoney">
+                <p class="flex items-center gap-2 font-medium text-ink">
+                    <Wallet class="size-4 text-brand" /> {{ t('Add money without a bill') }}
+                </p>
+                <Field
+                    :label="t('Amount (₹)')"
+                    :hint="t('Use a minus amount, e.g. -100, to correct a mistake.')"
+                    :error="money.errors.amount"
+                >
                     <input v-model="money.amount" type="number" step="0.01" class="input" required />
                 </Field>
-                <Field :label="t('Note')" :hint="t('e.g. UPI / bank reference')" :error="money.errors.note"><input v-model="money.note" class="input" maxlength="200" required /></Field>
+                <Field :label="t('Note')" :hint="t('e.g. UPI / bank reference')" :error="money.errors.note"
+                    ><input v-model="money.note" class="input" maxlength="200" required
+                /></Field>
                 <button class="btn-primary w-full" :disabled="money.processing">{{ t('Update wallet') }}</button>
             </form>
         </div>
 
         <div class="space-y-5">
-            <div class="card overflow-hidden">
+            <div class="overflow-hidden card">
                 <WalletHistory :rows="transactions.data" />
                 <Pagination :page="transactions" />
             </div>
-            <div v-if="bills.length" class="card divide-y">
-                <p class="flex items-center justify-between px-4 py-3 text-sm font-medium text-ink">{{ t('Recharge bills') }} <a href="/master/billing" class="text-xs text-brand">{{ t('All bills') }} →</a></p>
+            <div v-if="bills.length" class="divide-y card">
+                <p class="flex items-center justify-between px-4 py-3 text-sm font-medium text-ink">
+                    {{ t('Recharge bills') }}
+                    <a href="/master/billing" class="text-xs text-brand">{{ t('All bills') }} →</a>
+                </p>
                 <div v-for="b in bills" :key="b.id" class="flex items-center gap-3 px-4 py-2.5 text-sm">
-                    <span class="flex-1"><b class="text-ink">{{ b.no }}</b> <span class="text-xs text-muted">· {{ date(b.date) }}</span></span>
+                    <span class="flex-1"
+                        ><b class="text-ink">{{ b.no }}</b>
+                        <span class="text-xs text-muted">· {{ date(b.date) }}</span></span
+                    >
                     <span class="tabular-nums">₹{{ number(b.amount) }} → ₹{{ number(b.total) }}</span>
-                    <span :class="b.status === 'paid' ? 'pill-green' : b.status === 'cancelled' ? 'pill-grey' : 'pill-amber'">{{ t(b.status === 'paid' ? 'Paid' : b.status === 'cancelled' ? 'Cancelled' : 'Not paid') }}</span>
-                    <a :href="`/master/billing/bills/${b.id}/pdf`" target="_blank" class="btn-ghost btn-sm"><FileText class="size-4" /></a>
+                    <span
+                        :class="
+                            b.status === 'paid' ? 'pill-green' : b.status === 'cancelled' ? 'pill-grey' : 'pill-amber'
+                        "
+                        >{{
+                            t(b.status === 'paid' ? 'Paid' : b.status === 'cancelled' ? 'Cancelled' : 'Not paid')
+                        }}</span
+                    >
+                    <a :href="`/master/billing/bills/${b.id}/pdf`" target="_blank" class="btn-ghost btn-sm"
+                        ><FileText class="size-4"
+                    /></a>
                 </div>
             </div>
         </div>

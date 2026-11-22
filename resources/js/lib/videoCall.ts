@@ -35,19 +35,29 @@ let seq = 0;
 let uploadQueue: Promise<void> = Promise.resolve();
 
 function xsrf(): string {
-    return decodeURIComponent(document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='))?.split('=')[1] ?? '');
+    return decodeURIComponent(
+        document.cookie
+            .split('; ')
+            .find((c) => c.startsWith('XSRF-TOKEN='))
+            ?.split('=')[1] ?? '',
+    );
 }
 
 async function api<T>(url: string, body?: object | FormData): Promise<T> {
     const isForm = body instanceof FormData;
     const res = await fetch(url, {
         method: body ? 'POST' : 'GET',
-        headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf(), ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}) },
+        headers: {
+            Accept: 'application/json',
+            'X-XSRF-TOKEN': xsrf(),
+            ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}),
+        },
         body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
     });
     if (!res.ok) {
         // 402 = video calls off or wallet empty: the server sends the reason to show.
-        const reason = res.status === 402 ? ((await res.json().catch(() => ({}))) as { message?: string }).message : undefined;
+        const reason =
+            res.status === 402 ? ((await res.json().catch(() => ({}))) as { message?: string }).message : undefined;
         throw new Error(reason ?? String(res.status));
     }
 
@@ -103,13 +113,22 @@ export async function startCall(userId: number, name: string): Promise<void> {
     if (video.phase !== 'idle' && video.phase !== 'ended') {
         return;
     }
-    Object.assign(video, { phase: 'calling', otherName: name, message: '', muted: false, cameraOff: false, callId: null });
+    Object.assign(video, {
+        phase: 'calling',
+        otherName: name,
+        message: '',
+        muted: false,
+        cameraOff: false,
+        callId: null,
+    });
     try {
         video.localStream = await openCamera();
         pc = await makeConnection();
         await pc.setLocalDescription(await pc.createOffer());
         await waitForIce(pc);
-        const started = await api<{ id: number; record: boolean }>(`/video/start/${userId}`, { offer: pc.localDescription?.sdp });
+        const started = await api<{ id: number; record: boolean }>(`/video/start/${userId}`, {
+            offer: pc.localDescription?.sdp,
+        });
         video.callId = started.id;
         watch(started.record, true);
     } catch (e) {
@@ -125,7 +144,14 @@ export async function acceptCall(): Promise<void> {
         return;
     }
     video.incoming = null;
-    Object.assign(video, { phase: 'connecting', otherName: call.from, message: '', callId: call.id, muted: false, cameraOff: false });
+    Object.assign(video, {
+        phase: 'connecting',
+        otherName: call.from,
+        message: '',
+        callId: call.id,
+        muted: false,
+        cameraOff: false,
+    });
     try {
         video.localStream = await openCamera();
         pc = await makeConnection();
@@ -151,28 +177,40 @@ export async function declineCall(): Promise<void> {
 function watch(record: boolean, isCaller: boolean) {
     clearInterval(poll);
     let answered = !isCaller;
-    poll = setInterval(async () => {
-        if (!video.callId) {
-            return;
-        }
-        try {
-            const s = await api<{ status: string; reason: string | null; answer: string | null }>(`/video/${video.callId}`);
-            if (!answered && s.status === 'active' && s.answer && pc) {
-                answered = true;
-                video.phase = 'connecting';
-                await pc.setRemoteDescription({ type: 'answer', sdp: s.answer });
+    poll = setInterval(
+        async () => {
+            if (!video.callId) {
+                return;
             }
-            if (answered && record && !recorder && video.phase === 'live') {
-                startRecording();
+            try {
+                const s = await api<{ status: string; reason: string | null; answer: string | null }>(
+                    `/video/${video.callId}`,
+                );
+                if (!answered && s.status === 'active' && s.answer && pc) {
+                    answered = true;
+                    video.phase = 'connecting';
+                    await pc.setRemoteDescription({ type: 'answer', sdp: s.answer });
+                }
+                if (answered && record && !recorder && video.phase === 'live') {
+                    startRecording();
+                }
+                const why: Record<string, string> = {
+                    declined: 'The call was declined.',
+                    missed: 'No answer.',
+                    ended: 'The call has ended.',
+                };
+                if (why[s.status]) {
+                    await hangUp(
+                        s.reason === 'wallet' ? 'The call stopped: the wallet balance is used up.' : why[s.status],
+                        false,
+                    );
+                }
+            } catch {
+                // a short network problem — try again on the next tick
             }
-            const why: Record<string, string> = { declined: 'The call was declined.', missed: 'No answer.', ended: 'The call has ended.' };
-            if (why[s.status]) {
-                await hangUp(s.reason === 'wallet' ? 'The call stopped: the wallet balance is used up.' : why[s.status], false);
-            }
-        } catch {
-            // a short network problem — try again on the next tick
-        }
-    }, isCaller ? 1500 : 3000);
+        },
+        isCaller ? 1500 : 3000,
+    );
 }
 
 /** Record both voices and the other person's video, upload every 5 seconds in order. */
@@ -199,7 +237,11 @@ function startRecording() {
         const form = new FormData();
         form.append('seq', String(seq++));
         form.append('chunk', e.data, 'part.webm');
-        uploadQueue = uploadQueue.then(() => api(`/video/${callId}/chunk`, form).then(() => undefined).catch(() => undefined));
+        uploadQueue = uploadQueue.then(() =>
+            api(`/video/${callId}/chunk`, form)
+                .then(() => undefined)
+                .catch(() => undefined),
+        );
     };
     recorder.start(5000);
     video.recording = true;
@@ -217,7 +259,14 @@ export async function hangUp(message = 'The call has ended.', tellServer = true)
     pc?.close();
     pc = null;
     video.localStream?.getTracks().forEach((t) => t.stop());
-    Object.assign(video, { localStream: null, remoteStream: null, phase: 'ended', message, recording: false, callId: null });
+    Object.assign(video, {
+        localStream: null,
+        remoteStream: null,
+        phase: 'ended',
+        message,
+        recording: false,
+        callId: null,
+    });
     if (tellServer && id) {
         await api(`/video/${id}/end`, {}).catch(() => undefined);
     }
@@ -245,7 +294,9 @@ export function listenForCalls(): () => void {
             return;
         }
         try {
-            const data = await api<{ call: { id: number; from: string; offer: string; record: boolean } | null }>('/video/incoming');
+            const data = await api<{ call: { id: number; from: string; offer: string; record: boolean } | null }>(
+                '/video/incoming',
+            );
             video.incoming = data.call;
         } catch {
             // offline for a moment

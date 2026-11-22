@@ -8,7 +8,22 @@
  * lead (masked number) pops up so the agent knows who is calling before picking up.
  */
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { Bell, BellRing, CalendarOff, Coffee, Contact, Globe, History, KeyRound, LogOut, Menu, MessageCircle, PhoneIncoming, Wallet, Zap } from '@lucide/vue';
+import {
+    Bell,
+    BellRing,
+    CalendarOff,
+    Coffee,
+    Contact,
+    Globe,
+    History,
+    KeyRound,
+    LogOut,
+    Menu,
+    MessageCircle,
+    PhoneIncoming,
+    Wallet,
+    Zap,
+} from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import LiveCallBar from '@/components/LiveCallBar.vue';
 import type { LiveCall } from '@/components/LiveCallBar.vue';
@@ -79,9 +94,12 @@ onBeforeUnmount(() => clearInterval(poll));
 </script>
 
 <template>
-    <div class="wash min-h-screen pb-24">
+    <div class="min-h-screen pb-24 wash">
         <!-- Top bar -->
-        <header class="sticky top-0 z-20 border-b border-white/60 bg-white/85 backdrop-blur" style="padding-top: env(safe-area-inset-top)">
+        <header
+            class="sticky top-0 z-20 border-b border-white/60 bg-white/85 backdrop-blur"
+            style="padding-top: env(safe-area-inset-top)"
+        >
             <div class="mx-auto flex max-w-xl items-center justify-between gap-3 px-4 py-3">
                 <div class="flex min-w-0 items-center gap-3">
                     <Logo compact />
@@ -128,32 +146,63 @@ onBeforeUnmount(() => clearInterval(poll));
         <LiveCallBar v-if="call" :call="call" @changed="checkLive" />
 
         <!-- Bottom tabs -->
-        <nav class="fixed inset-x-0 bottom-0 z-20 border-t bg-white/95 backdrop-blur" style="padding-bottom: env(safe-area-inset-bottom)">
+        <nav
+            class="fixed inset-x-0 bottom-0 z-20 border-t bg-white/95 backdrop-blur"
+            style="padding-bottom: env(safe-area-inset-bottom)"
+        >
             <div class="mx-auto grid max-w-xl grid-cols-5 text-[11px]">
-                <Link href="/agent" class="flex flex-col items-center gap-1 py-2.5" :class="isActive('/agent') ? 'text-brand' : 'text-muted'">
+                <Link
+                    href="/agent"
+                    class="flex flex-col items-center gap-1 py-2.5"
+                    :class="isActive('/agent') ? 'text-brand' : 'text-muted'"
+                >
                     <span class="relative">
                         <Contact class="size-5" />
-                        <span v-if="dueCount" class="absolute -top-1.5 -right-2.5 rounded-full bg-brand px-1.5 text-[10px] text-white">{{ dueCount }}</span>
+                        <span
+                            v-if="dueCount"
+                            class="absolute -top-1.5 -right-2.5 rounded-full bg-brand px-1.5 text-[10px] text-white"
+                            >{{ dueCount }}</span
+                        >
                     </span>
                     {{ t('My leads') }}
                 </Link>
-                <Link href="/agent/calls" class="flex flex-col items-center gap-1 py-2.5" :class="isActive('/agent/calls') ? 'text-brand' : 'text-muted'">
+                <Link
+                    href="/agent/calls"
+                    class="flex flex-col items-center gap-1 py-2.5"
+                    :class="isActive('/agent/calls') ? 'text-brand' : 'text-muted'"
+                >
                     <History class="size-5" /> {{ t('My calls') }}
                 </Link>
-                <Link href="/agent/chat" class="flex flex-col items-center gap-1 py-2.5" :class="isActive('/agent/chat') ? 'text-brand' : 'text-muted'">
+                <Link
+                    href="/agent/chat"
+                    class="flex flex-col items-center gap-1 py-2.5"
+                    :class="isActive('/agent/chat') ? 'text-brand' : 'text-muted'"
+                >
                     <span class="relative">
                         <MessageCircle class="size-5" />
-                        <span v-if="chatUnread" class="absolute -top-1.5 -right-2.5 rounded-full bg-brand px-1.5 text-[10px] text-white">{{ chatUnread }}</span>
+                        <span
+                            v-if="chatUnread"
+                            class="absolute -top-1.5 -right-2.5 rounded-full bg-brand px-1.5 text-[10px] text-white"
+                            >{{ chatUnread }}</span
+                        >
                     </span>
                     {{ t('Chat') }}
                 </Link>
-                <Link href="/agent/salary" class="flex flex-col items-center gap-1 py-2.5" :class="isActive('/agent/salary') ? 'text-brand' : 'text-muted'">
+                <Link
+                    href="/agent/salary"
+                    class="flex flex-col items-center gap-1 py-2.5"
+                    :class="isActive('/agent/salary') ? 'text-brand' : 'text-muted'"
+                >
                     <Wallet class="size-5" /> {{ t('Salary') }}
                 </Link>
                 <button class="flex flex-col items-center gap-1 py-2.5 text-muted" @click="moreOpen = true">
                     <span class="relative">
                         <Menu class="size-5" />
-                        <span v-if="noticeUnread" class="absolute -top-1.5 -right-2.5 rounded-full bg-brand px-1.5 text-[10px] text-white">{{ noticeUnread }}</span>
+                        <span
+                            v-if="noticeUnread"
+                            class="absolute -top-1.5 -right-2.5 rounded-full bg-brand px-1.5 text-[10px] text-white"
+                            >{{ noticeUnread }}</span
+                        >
                     </span>
                     {{ t('More') }}
                 </button>
@@ -163,7 +212,9 @@ onBeforeUnmount(() => clearInterval(poll));
         <!-- Incoming call pop-up -->
         <Modal :open="!!ringing" :title="t('Incoming call')" @close="closePopup">
             <div v-if="ringing" class="text-center">
-                <span class="mx-auto mb-4 grid size-16 animate-pulse place-items-center rounded-full bg-brand text-white">
+                <span
+                    class="mx-auto mb-4 grid size-16 animate-pulse place-items-center rounded-full bg-brand text-white"
+                >
                     <PhoneIncoming class="size-8" />
                 </span>
                 <p class="text-xl font-medium text-ink">{{ ringing.lead?.name ?? t('New caller') }}</p>
@@ -174,7 +225,12 @@ onBeforeUnmount(() => clearInterval(poll));
                     <span v-if="ringing.dtmf" class="pill-red">IVR {{ ringing.dtmf }}</span>
                 </div>
                 <p class="mt-4 text-sm text-muted">{{ t('Pick up the call on your phone.') }}</p>
-                <Link v-if="ringing.lead" :href="`/agent/leads/${ringing.lead.id}`" class="btn-primary mt-5 w-full" @click="closePopup">
+                <Link
+                    v-if="ringing.lead"
+                    :href="`/agent/leads/${ringing.lead.id}`"
+                    class="mt-5 btn-primary w-full"
+                    @click="closePopup"
+                >
                     {{ t('Open lead') }}
                 </Link>
             </div>
@@ -185,12 +241,28 @@ onBeforeUnmount(() => clearInterval(poll));
             <div class="divide-y">
                 <Link href="/agent/notices" class="flex items-center gap-3 py-3" @click="moreOpen = false">
                     <Bell class="size-5 text-brand" /> <span class="flex-1">{{ t('Notices') }}</span>
-                    <span v-if="noticeUnread" class="rounded-full bg-brand px-2 text-xs text-white">{{ noticeUnread }}</span>
+                    <span v-if="noticeUnread" class="rounded-full bg-brand px-2 text-xs text-white">{{
+                        noticeUnread
+                    }}</span>
                 </Link>
-                <Link href="/agent/leave" class="flex items-center gap-3 py-3" @click="moreOpen = false"><CalendarOff class="size-5 text-brand" /> {{ t('Leave') }}</Link>
-                <button class="flex w-full items-center gap-3 py-3" @click="moreOpen = false; languageOpen = true"><Globe class="size-5 text-brand" /> {{ t('Language') }}</button>
-                <Link href="/account" class="flex items-center gap-3 py-3" @click="moreOpen = false"><KeyRound class="size-5 text-brand" /> {{ t('My account') }}</Link>
-                <button class="flex w-full items-center gap-3 py-3 text-brand" @click="router.post('/logout')"><LogOut class="size-5" /> {{ t('Log out') }}</button>
+                <Link href="/agent/leave" class="flex items-center gap-3 py-3" @click="moreOpen = false"
+                    ><CalendarOff class="size-5 text-brand" /> {{ t('Leave') }}</Link
+                >
+                <button
+                    class="flex w-full items-center gap-3 py-3"
+                    @click="
+                        moreOpen = false;
+                        languageOpen = true;
+                    "
+                >
+                    <Globe class="size-5 text-brand" /> {{ t('Language') }}
+                </button>
+                <Link href="/account" class="flex items-center gap-3 py-3" @click="moreOpen = false"
+                    ><KeyRound class="size-5 text-brand" /> {{ t('My account') }}</Link
+                >
+                <button class="flex w-full items-center gap-3 py-3 text-brand" @click="router.post('/logout')">
+                    <LogOut class="size-5" /> {{ t('Log out') }}
+                </button>
             </div>
         </Modal>
 
@@ -201,7 +273,11 @@ onBeforeUnmount(() => clearInterval(poll));
                     v-for="lang in page.props.languages"
                     :key="lang.code"
                     class="rounded-2xl border px-4 py-3 text-left transition"
-                    :class="lang.code === page.props.locale ? 'border-brand bg-brand-soft text-brand' : 'hover:border-brand/40'"
+                    :class="
+                        lang.code === page.props.locale
+                            ? 'border-brand bg-brand-soft text-brand'
+                            : 'hover:border-brand/40'
+                    "
                     @click="setLanguage(lang.code)"
                 >
                     <p class="font-medium">{{ lang.name }}</p>

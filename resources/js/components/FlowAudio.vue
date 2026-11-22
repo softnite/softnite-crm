@@ -25,7 +25,11 @@ async function upload(e: Event) {
     problem.value = '';
     try {
         const token = decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
-        const res = await fetch('/admin/call-flows/audio', { method: 'POST', body, headers: { Accept: 'application/json', 'X-XSRF-TOKEN': token } });
+        const res = await fetch('/admin/call-flows/audio', {
+            method: 'POST',
+            body,
+            headers: { Accept: 'application/json', 'X-XSRF-TOKEN': token },
+        });
         if (!res.ok) {
             throw new Error();
         }
@@ -42,9 +46,14 @@ async function upload(e: Event) {
     <div class="flex flex-wrap items-center gap-2 text-xs">
         <template v-if="model">
             <audio :src="url()" controls class="h-8 max-w-56" />
-            <button type="button" class="btn-ghost btn-sm" @click="model = null"><Trash2 class="size-3.5" /> {{ t('Remove audio') }}</button>
+            <button type="button" class="btn-ghost btn-sm" @click="model = null">
+                <Trash2 class="size-3.5" /> {{ t('Remove audio') }}
+            </button>
         </template>
-        <label v-else class="btn-light btn-sm cursor-pointer"><Upload class="size-4" /> {{ busy ? t('Uploading…') : t('Upload audio file (mp3 / wav)') }}<input type="file" accept=".mp3,.wav,.ogg" class="hidden" @change="upload" /></label>
+        <label v-else class="btn-light cursor-pointer btn-sm"
+            ><Upload class="size-4" /> {{ busy ? t('Uploading…') : t('Upload audio file (mp3 / wav)')
+            }}<input type="file" accept=".mp3,.wav,.ogg" class="hidden" @change="upload"
+        /></label>
         <span v-if="problem" class="text-brand">{{ problem }}</span>
     </div>
 </template>

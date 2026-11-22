@@ -64,8 +64,15 @@ export function newOption(menu: FlowMenu, language: { code: string; name: string
     const key = nextKey(menu);
 
     return {
-        key, label: language?.name ?? '', language: language?.code ?? null, say: language ? (languagePrompt[language.code]?.(key) ?? '') : '', audio: null,
-        action: 'department', group_id: null, campaign_id: null, menu: null,
+        key,
+        label: language?.name ?? '',
+        language: language?.code ?? null,
+        say: language ? (languagePrompt[language.code]?.(key) ?? '') : '',
+        audio: null,
+        action: 'department',
+        group_id: null,
+        campaign_id: null,
+        menu: null,
     };
 }
 

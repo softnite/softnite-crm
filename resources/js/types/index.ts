@@ -20,7 +20,7 @@ export interface Language {
 }
 
 export interface SharedProps {
-    auth: { user: AuthUser | null; loginAs: boolean; menus: string[] | null; };
+    auth: { user: AuthUser | null; loginAs: boolean; menus: string[] | null };
     company: string;
     locale: string;
     translations: Record<string, string>;
@@ -58,7 +58,8 @@ export interface AgentLead {
     extra: Record<string, string> | null;
 }
 
-export interface CallRow { transfers: number;
+export interface CallRow {
+    transfers: number;
     id: number;
     direction: 'in' | 'out';
     customer: string;
@@ -104,5 +105,10 @@ export interface TicketDetail {
     status: string;
     partner: { name: string } | null;
     campaign: { name: string } | null;
-    replies: { id: number; body: string; created_at: string; user: { id: number; name: string; role: string } | null }[];
+    replies: {
+        id: number;
+        body: string;
+        created_at: string;
+        user: { id: number; name: string; role: string } | null;
+    }[];
 }

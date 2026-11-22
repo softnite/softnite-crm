@@ -4,7 +4,17 @@ import { Head } from '@inertiajs/vue3';
 import { dateTime } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 
-defineProps<{ notices: { id: number; title: string; body: string; important: boolean; by: string | null; at: string; new: boolean }[] }>();
+defineProps<{
+    notices: {
+        id: number;
+        title: string;
+        body: string;
+        important: boolean;
+        by: string | null;
+        at: string;
+        new: boolean;
+    }[];
+}>();
 const { t } = useT();
 </script>
 
@@ -12,9 +22,16 @@ const { t } = useT();
     <Head :title="t('Notices')" />
     <h1 class="mb-4 text-2xl">{{ t('Notices') }}</h1>
     <div class="space-y-3">
-        <div v-for="n in notices" :key="n.id" class="card p-4" :class="n.important && 'border-brand/40 bg-brand-soft/40'">
+        <div
+            v-for="n in notices"
+            :key="n.id"
+            class="card p-4"
+            :class="n.important && 'border-brand/40 bg-brand-soft/40'"
+        >
             <p class="font-medium text-ink">
-                <span v-if="n.new" class="pill-blue mr-1">{{ t('New') }}</span><span v-if="n.important" class="pill-red mr-1">{{ t('Important') }}</span>{{ n.title }}
+                <span v-if="n.new" class="mr-1 pill-blue">{{ t('New') }}</span
+                ><span v-if="n.important" class="mr-1 pill-red">{{ t('Important') }}</span
+                >{{ n.title }}
             </p>
             <p class="mt-2 text-sm whitespace-pre-line text-body">{{ n.body }}</p>
             <p class="mt-2 text-xs text-muted">{{ n.by }} · {{ dateTime(n.at) }}</p>

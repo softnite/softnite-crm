@@ -14,7 +14,11 @@ const name = computed(() => String(page.props.company ?? 'Softnite'));
 
 <template>
     <template v-if="brand">
-        <img :src="brand" :alt="name" :class="compact ? 'h-8 w-8 rounded-lg object-contain' : 'h-8 w-auto max-w-40 object-contain'" />
+        <img
+            :src="brand"
+            :alt="name"
+            :class="compact ? 'h-8 w-8 rounded-lg object-contain' : 'h-8 w-auto max-w-40 object-contain'"
+        />
     </template>
     <template v-else>
         <img v-if="compact" src="/brand/softnite-favicon.png" alt="Softnite" class="h-8 w-8" />

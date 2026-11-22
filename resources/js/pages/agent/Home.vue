@@ -31,9 +31,20 @@ const sections = computed(() => [
     <p class="text-muted">{{ t('Here is your work for today.') }}</p>
 
     <div class="mt-5 grid grid-cols-3 gap-3">
-        <div class="card p-3 text-center"><p class="text-2xl font-medium text-ink tabular-nums">{{ today.calls }}</p><p class="text-[11px] text-muted">{{ t('Calls today') }}</p></div>
-        <div class="card p-3 text-center"><p class="py-1 text-lg font-medium whitespace-nowrap text-ink tabular-nums">{{ duration(today.talk_seconds) }}</p><p class="text-[11px] text-muted">{{ t('Talk time') }}</p></div>
-        <div class="card p-3 text-center"><p class="text-2xl font-medium text-ok tabular-nums">{{ today.done }}</p><p class="text-[11px] text-muted">{{ t('Leads done') }}</p></div>
+        <div class="card p-3 text-center">
+            <p class="text-2xl font-medium text-ink tabular-nums">{{ today.calls }}</p>
+            <p class="text-[11px] text-muted">{{ t('Calls today') }}</p>
+        </div>
+        <div class="card p-3 text-center">
+            <p class="py-1 text-lg font-medium whitespace-nowrap text-ink tabular-nums">
+                {{ duration(today.talk_seconds) }}
+            </p>
+            <p class="text-[11px] text-muted">{{ t('Talk time') }}</p>
+        </div>
+        <div class="card p-3 text-center">
+            <p class="text-2xl font-medium text-ok tabular-nums">{{ today.done }}</p>
+            <p class="text-[11px] text-muted">{{ t('Leads done') }}</p>
+        </div>
     </div>
 
     <template v-for="s in sections" :key="s.key">
@@ -47,13 +58,18 @@ const sections = computed(() => [
                     v-for="lead in s.leads"
                     :key="lead.id"
                     :href="`/agent/leads/${lead.id}`"
-                    class="card flex items-center gap-3 p-4 transition active:scale-[0.99]"
+                    class="flex items-center gap-3 card p-4 transition active:scale-[0.99]"
                     :class="s.accent && 'border-brand/30'"
                 >
-                    <span class="grid size-11 shrink-0 place-items-center rounded-full bg-brand-soft text-base font-medium text-brand">{{ lead.name.charAt(0) }}</span>
+                    <span
+                        class="grid size-11 shrink-0 place-items-center rounded-full bg-brand-soft text-base font-medium text-brand"
+                        >{{ lead.name.charAt(0) }}</span
+                    >
                     <div class="min-w-0 flex-1">
                         <p class="truncate font-medium text-ink">{{ lead.name }}</p>
-                        <p class="truncate text-xs text-muted tabular-nums">{{ lead.phone }} · {{ lead.city ?? lead.state ?? lead.campaign ?? '' }}</p>
+                        <p class="truncate text-xs text-muted tabular-nums">
+                            {{ lead.phone }} · {{ lead.city ?? lead.state ?? lead.campaign ?? '' }}
+                        </p>
                         <div class="mt-1.5 flex flex-wrap gap-1">
                             <span :class="statusPill(lead.status)">{{ t(statusLabel(lead.status)) }}</span>
                             <span v-if="lead.reschedule_at" class="pill-amber">{{ relative(lead.reschedule_at) }}</span>
@@ -66,7 +82,7 @@ const sections = computed(() => [
         </section>
     </template>
 
-    <div v-if="!due.length && !fresh.length && !later.length" class="card mt-8 p-8 text-center">
+    <div v-if="!due.length && !fresh.length && !later.length" class="mt-8 card p-8 text-center">
         <Sparkles class="mx-auto size-8 text-brand" />
         <p class="mt-3 font-medium text-ink">{{ t('No leads right now') }}</p>
         <p class="mt-1 text-sm text-muted">{{ t('Stay Available — incoming calls will pop up here.') }}</p>

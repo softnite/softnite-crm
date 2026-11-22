@@ -15,9 +15,11 @@ function save() {
 </script>
 
 <template>
-    <div class="card max-w-lg p-6">
+    <div class="max-w-lg card p-6">
         <div class="mb-5 flex items-center gap-3">
-            <span class="grid size-11 place-items-center rounded-2xl bg-brand-soft text-brand"><KeyRound class="size-5" /></span>
+            <span class="grid size-11 place-items-center rounded-2xl bg-brand-soft text-brand"
+                ><KeyRound class="size-5"
+            /></span>
             <div>
                 <h2 class="text-lg">{{ page.props.auth.user?.name }}</h2>
                 <p class="text-sm text-muted">{{ page.props.auth.user?.email ?? page.props.auth.user?.agent_code }}</p>
@@ -25,13 +27,32 @@ function save() {
         </div>
         <form class="space-y-4" @submit.prevent="save">
             <Field :label="t('Current password')" :error="form.errors.current_password">
-                <input v-model="form.current_password" type="password" class="input" autocomplete="current-password" required />
+                <input
+                    v-model="form.current_password"
+                    type="password"
+                    class="input"
+                    autocomplete="current-password"
+                    required
+                />
             </Field>
             <Field :label="t('New password')" :hint="t('At least 8 characters')" :error="form.errors.password">
-                <input v-model="form.password" type="password" class="input" autocomplete="new-password" minlength="8" required />
+                <input
+                    v-model="form.password"
+                    type="password"
+                    class="input"
+                    autocomplete="new-password"
+                    minlength="8"
+                    required
+                />
             </Field>
             <Field :label="t('Type the new password again')">
-                <input v-model="form.password_confirmation" type="password" class="input" autocomplete="new-password" required />
+                <input
+                    v-model="form.password_confirmation"
+                    type="password"
+                    class="input"
+                    autocomplete="new-password"
+                    required
+                />
             </Field>
             <button class="btn-primary w-full" :disabled="form.processing">{{ t('Change password') }}</button>
         </form>

@@ -12,5 +12,9 @@ const { t } = useT();
 <template>
     <Head :title="t('Chat')" />
     <h1 class="mb-3 text-xl">{{ t('Chat with supervisor') }}</h1>
-    <ChatBox base="/agent/chat" :contacts="contacts" :open-with="openWith ?? (contacts.length === 1 ? contacts[0].id : null)" />
+    <ChatBox
+        base="/agent/chat"
+        :contacts="contacts"
+        :open-with="openWith ?? (contacts.length === 1 ? contacts[0].id : null)"
+    />
 </template>
