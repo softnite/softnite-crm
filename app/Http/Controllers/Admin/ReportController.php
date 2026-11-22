@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Exports\ReportFiles;
+use App\Http\Controllers\Concerns\ReadsDates;
 use App\Http\Controllers\Controller;
 use App\Services\Reports\AttendanceReport;
 use App\Services\Reports\CallReport;
 use App\Services\Reports\ProductivityReport;
 use App\Services\Reports\QualityReport;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -17,9 +17,11 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 /** The four reports: calls (incoming / outgoing), quality, productivity & idle time, attendance. */
 class ReportController extends Controller
 {
+    use ReadsDates;
+
     public function calls(Request $request, CallReport $report): Response
     {
-        [$from, $to] = $this->range($request);
+        [$from, $to] = $this->range($request, 6);
 
         return Inertia::render('admin/reports/Calls', [
             'incoming' => $report->summary($from, $to, 'in'),
@@ -48,41 +50,28 @@ class ReportController extends Controller
 
     public function exportProductivity(Request $request, ProductivityReport $report): BinaryFileResponse
     {
-        $day = Carbon::parse($request->input('date', today()->toDateString()));
+        [$from, $to] = $this->range($request, 0);
 
-        return ReportFiles::productivity($report->forDay($day), $day);
+        return ReportFiles::productivity($report->forRange($from, $to));
     }
 
     public function exportAttendance(Request $request, AttendanceReport $report): BinaryFileResponse
     {
-        $month = Carbon::parse(($request->input('month') ?: today()->format('Y-m')).'-01');
-
-        return ReportFiles::attendance($report->forMonth($month));
+        return ReportFiles::attendance($report->forMonth($this->month($request)));
     }
 
     public function productivity(Request $request, ProductivityReport $report): Response
     {
-        $day = Carbon::parse($request->input('date', today()->toDateString()));
+        [$from, $to] = $this->range($request, 0);
 
         return Inertia::render('admin/reports/Productivity', [
-            'report' => $report->forDay($day),
-            'date' => $day->toDateString(),
+            'report' => $report->forRange($from, $to),
+            'filters' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
         ]);
     }
 
     public function attendance(Request $request, AttendanceReport $report): Response
     {
-        $month = Carbon::parse(($request->input('month') ?: today()->format('Y-m')).'-01');
-
-        return Inertia::render('admin/reports/Attendance', ['report' => $report->forMonth($month)]);
-    }
-
-    /** @return array{0: Carbon, 1: Carbon} */
-    private function range(Request $request, int $defaultDays = 6): array
-    {
-        return [
-            Carbon::parse($request->input('from', today()->subDays($defaultDays)->toDateString())),
-            Carbon::parse($request->input('to', today()->toDateString())),
-        ];
+        return Inertia::render('admin/reports/Attendance', ['report' => $report->forMonth($this->month($request))]);
     }
 }

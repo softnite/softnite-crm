@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Partner;
 
 use App\Exports\ArrayExport;
 use App\Exports\ReportFiles;
+use App\Http\Controllers\Concerns\ReadsDates;
 use App\Http\Controllers\Controller;
 use App\Models\CallLog;
 use App\Models\Campaign;
@@ -15,7 +16,6 @@ use App\Services\Reports\ProductivityReport;
 use App\Services\Reports\QualityReport;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 use Maatwebsite\Excel\Facades\Excel;
@@ -27,6 +27,8 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 class ReportController extends Controller
 {
+    use ReadsDates;
+
     private const LEAD_FILTERS = ['agent_id', 'campaign_id', 'status', 'from', 'to'];
 
     /** $direction = out | in */
@@ -104,7 +106,7 @@ class ReportController extends Controller
 
     public function quality(Request $request, QualityReport $report): Response
     {
-        [$from, $to] = $this->range($request);
+        [$from, $to] = $this->range($request, 29);
 
         return Inertia::render('admin/reports/Quality', [
             'base' => '/partner/reports/quality',
@@ -116,44 +118,40 @@ class ReportController extends Controller
 
     public function exportQuality(Request $request, QualityReport $report): BinaryFileResponse
     {
-        [$from, $to] = $this->range($request);
+        [$from, $to] = $this->range($request, 29);
 
         return ReportFiles::quality($report->forRange($from, $to, $request->user()->partner_id));
     }
 
     public function productivity(Request $request, ProductivityReport $report): Response
     {
-        $day = Carbon::parse($request->input('date', today()->toDateString()));
+        [$from, $to] = $this->range($request, 0);
 
         return Inertia::render('admin/reports/Productivity', [
             'base' => '/partner/reports/productivity',
-            'report' => $report->forDay($day, $request->user()->partner_id),
-            'date' => $day->toDateString(),
+            'report' => $report->forRange($from, $to, $request->user()->partner_id),
+            'filters' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
         ]);
     }
 
     public function exportProductivity(Request $request, ProductivityReport $report): BinaryFileResponse
     {
-        $day = Carbon::parse($request->input('date', today()->toDateString()));
+        [$from, $to] = $this->range($request, 0);
 
-        return ReportFiles::productivity($report->forDay($day, $request->user()->partner_id), $day);
+        return ReportFiles::productivity($report->forRange($from, $to, $request->user()->partner_id));
     }
 
     public function attendance(Request $request, AttendanceReport $report): Response
     {
-        $month = Carbon::parse(($request->input('month') ?: today()->format('Y-m')).'-01');
-
         return Inertia::render('admin/reports/Attendance', [
             'base' => '/partner/reports/attendance',
-            'report' => $report->forMonth($month, $request->user()->partner_id),
+            'report' => $report->forMonth($this->month($request), $request->user()->partner_id),
         ]);
     }
 
     public function exportAttendance(Request $request, AttendanceReport $report): BinaryFileResponse
     {
-        $month = Carbon::parse(($request->input('month') ?: today()->format('Y-m')).'-01');
-
-        return ReportFiles::attendance($report->forMonth($month, $request->user()->partner_id));
+        return ReportFiles::attendance($report->forMonth($this->month($request), $request->user()->partner_id));
     }
 
     private function leadRow(Lead $lead): array
@@ -182,15 +180,6 @@ class ReportController extends Controller
                     'remarks' => $call->quality?->remarks,
                 ]
                 : null,
-        ];
-    }
-
-    /** @return array{0: Carbon, 1: Carbon} */
-    private function range(Request $request): array
-    {
-        return [
-            Carbon::parse($request->input('from', today()->subDays(29)->toDateString())),
-            Carbon::parse($request->input('to', today()->toDateString())),
         ];
     }
 }

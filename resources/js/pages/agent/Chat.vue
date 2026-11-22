@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Agent app: chat with the Admin / supervisors. */
+/** Agent app: chat with the Admin, supervisors and the partner. */
 import { Head } from '@inertiajs/vue3';
 import ChatBox from '@/components/ChatBox.vue';
 import type { ChatContact } from '@/components/ChatBox.vue';
@@ -11,7 +11,7 @@ const { t } = useT();
 
 <template>
     <Head :title="t('Chat')" />
-    <h1 class="mb-3 text-xl">{{ t('Chat with supervisor') }}</h1>
+    <h1 class="mb-3 text-xl">{{ t('Chat') }}</h1>
     <ChatBox
         base="/agent/chat"
         :contacts="contacts"

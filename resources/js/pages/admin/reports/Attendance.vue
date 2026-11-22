@@ -50,7 +50,7 @@ const colour: Record<string, string> = {
         <a :href="`${url}/export?month=${report.month}`" class="btn-light">
             <FileSpreadsheet class="size-4" /> {{ t('Export to Excel') }}
         </a>
-        <input :value="report.month" type="month" class="input py-2" @change="pick" />
+        <input :value="report.month" type="month" class="input w-44 py-2" @change="pick" />
     </PageHeader>
 
     <div class="overflow-x-auto card">

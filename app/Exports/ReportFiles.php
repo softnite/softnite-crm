@@ -2,7 +2,6 @@
 
 namespace App\Exports;
 
-use Illuminate\Support\Carbon;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -43,10 +42,9 @@ class ReportFiles
         return Excel::download(new ArrayExport($headings, $lines), 'agent-quality.xlsx');
     }
 
-    public static function productivity(array $report, Carbon $day): BinaryFileResponse
+    public static function productivity(array $report): BinaryFileResponse
     {
         $minutes = fn (int $seconds) => round($seconds / 60);
-        $work = max(1, $report['office']['work_seconds']);
         $rows = collect($report['rows'])
             ->map(
                 fn (array $r) => [
@@ -54,7 +52,7 @@ class ReportFiles
                     $minutes($r['available_seconds']),
                     $minutes($r['talk_seconds']),
                     $minutes($r['idle_seconds']),
-                    round(($r['idle_seconds'] * 100) / $work, 1).'%',
+                    $r['idle_pct'].'%',
                     $minutes($r['break_seconds']),
                     $r['calls'],
                     $r['used_pct'].'%',
@@ -63,7 +61,7 @@ class ReportFiles
             ->all();
         $headings = ['Agent', 'Available (min)', 'Talk (min)', 'Idle (min)', 'Idle %', 'Break (min)', 'Calls', 'Used %'];
 
-        return Excel::download(new ArrayExport($headings, $rows), 'productivity-'.$day->format('Y-m-d').'.xlsx');
+        return Excel::download(new ArrayExport($headings, $rows), 'productivity.xlsx');
     }
 
     public static function attendance(array $report): BinaryFileResponse

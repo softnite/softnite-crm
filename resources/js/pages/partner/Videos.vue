@@ -99,7 +99,8 @@ function remove(row: Row) {
     </div>
 
     <Modal :open="open" :title="editing ? editing.title : t('Upload video')" @close="open = false">
-        <form class="space-y-4" @submit.prevent="save">
+        <!-- Tall enough for the open list of agents -->
+        <form class="min-h-96 space-y-4" @submit.prevent="save">
             <Field :label="t('Title')" :error="form.errors.title">
                 <input v-model="form.title" class="input" required maxlength="120" />
             </Field>

@@ -12,9 +12,9 @@ function apply() {
 </script>
 
 <template>
-    <div class="flex items-center gap-2">
-        <input v-model="range.from" type="date" class="input py-2" @change="apply" />
+    <div class="flex min-w-0 items-center gap-2">
+        <input v-model="range.from" type="date" class="input w-38 min-w-0 px-3 py-2" @change="apply" />
         <span class="text-muted">→</span>
-        <input v-model="range.to" type="date" class="input py-2" @change="apply" />
+        <input v-model="range.to" type="date" class="input w-38 min-w-0 px-3 py-2" @change="apply" />
     </div>
 </template>

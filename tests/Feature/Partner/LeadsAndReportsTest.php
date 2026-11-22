@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Partner;
 
+use App\Models\AgentStatusLog;
 use App\Models\CallLog;
 use App\Models\Campaign;
 use App\Models\Group;
@@ -259,5 +260,41 @@ class LeadsAndReportsTest extends AdminTestCase
                     ->assertDownload();
             }
         }
+    }
+
+    public function test_productivity_over_several_days_leaves_out_the_weekly_off(): void
+    {
+        $monday = now()->startOfWeek()->subWeek();
+        $this->asha->update(['weekly_off' => [2]]); // Tuesday
+        foreach ([0, 2] as $day) {
+            $start = $monday->copy()->addDays($day)->setTime(10, 0);
+            AgentStatusLog::create([
+                'user_id' => $this->asha->id,
+                'status' => 'available',
+                'started_at' => $start->copy()->subHour(), // before office hours: not counted
+                'ended_at' => $start->copy()->addHours(6),
+            ]);
+            $this->callRow('out', ['started_at' => $start->copy()->addHour(), 'talk_seconds' => 4 * 3600]);
+        }
+        $url = '/partner/reports/productivity?from='.$monday->toDateString().'&to='.$monday->copy()->addDays(2)->toDateString();
+
+        $this->signIn($this->login)->get($url)->assertInertia(
+            fn ($page) => $page
+                ->where('report.rows.0.work_seconds', 2 * 8 * 3600)
+                ->where('report.rows.0.available_seconds', 12 * 3600)
+                ->where('report.rows.0.talk_seconds', 8 * 3600)
+                ->where('report.rows.0.idle_seconds', 4 * 3600)
+                ->where('report.rows.0.idle_pct', 25)
+                ->where('report.rows.0.used_pct', 50),
+        );
+    }
+
+    public function test_wrong_dates_give_a_message_not_an_error_page(): void
+    {
+        foreach (['quality?from=bad', 'productivity?to=bad', 'attendance?month=bad'] as $report) {
+            $this->signIn($this->login)->get("/partner/reports/$report")->assertSessionHasErrors();
+        }
+        // The other way round
+        $this->signIn($this->login)->get('/partner/reports/productivity?from=2026-11-10&to=2026-11-01')->assertOk();
     }
 }

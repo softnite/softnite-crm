@@ -59,6 +59,7 @@ const tone = (marks: number, best: number) =>
                     }}
                 </span>
             </div>
+            <p v-if="!row.people && !row.ai" class="mt-4 text-sm text-muted">{{ t('No scored calls yet') }}</p>
             <template
                 v-for="[key, label] in [
                     ['people', 'Partner / supervisor'],

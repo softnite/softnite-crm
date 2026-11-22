@@ -11,7 +11,7 @@ data**. `vendor/` is not inside; Composer installs it. Node.js is **not** needed
 - Nginx (or Apache with mod_rewrite), HTTPS certificate with automatic renewal
 - PHP **8.3** (web and command line) with: `pdo_mysql mbstring intl gd zip bcmath curl xml fileinfo openssl`
 - MySQL **8**, Composer 2, `unzip`
-- PHP settings: `upload_max_filesize = 20M`, `post_max_size = 25M`, `memory_limit = 512M`, `max_execution_time = 120`
+- PHP settings: `upload_max_filesize = 100M`, `post_max_size = 110M`, `memory_limit = 512M`, `max_execution_time = 300` (training videos up to 100 MB)
 - Firewall: only SSH, 80 and 443 open. MySQL must listen on 127.0.0.1 only.
 
 ## 2. Database
@@ -67,7 +67,7 @@ sudo chmod -R 775 storage bootstrap/cache
 `deploy/server/nginx-crm.softnite.in.conf` in the zip is a ready site file (change the paths of the certificate and
 the PHP socket if yours differ). Then `nginx -t && systemctl reload nginx`.
 
-## 6. Cron (needed: billing at night, lead import, call scoring)
+## 6. Cron (needed: billing at night, lead import, call scoring, notifications)
 
 ```
 * * * * * cd /var/www/softnite-crm && php artisan schedule:run >> /dev/null 2>&1

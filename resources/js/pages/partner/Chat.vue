@@ -76,7 +76,8 @@ function remove(group: Group) {
                 </button>
             </li>
         </ul>
-        <form class="space-y-4" @submit.prevent="save">
+        <!-- Tall enough for the open list of agents -->
+        <form class="min-h-96 space-y-4" @submit.prevent="save">
             <p class="font-medium text-ink">{{ editing ? t('Edit group') : t('New group') }}</p>
             <Field :label="t('Group name')" :error="form.errors.name">
                 <input v-model="form.name" class="input" required maxlength="80" />

@@ -10,55 +10,51 @@ wallet billing).
 
 ## Admin menu (requirements.pdf p.1–3)
 
-| Asked | State |
+| Asked | State on 22 Nov, evening |
 |---|---|
-| Virtual numbers: Excel upload, edit | built 22 Nov: Master uploads, adds, edits, switches off, releases, deletes (free only), exports; given to one Admin; agents get only those |
-| Service requests from partners: status + remark each time | partly: a plain ticket with replies |
-| Agent services (name, grade, price; locked when assigned; export; search) | missing |
-| Partner services (from agent services, own price) | missing |
-| New partner / agent requests: full fields, statuses with remark popup, reschedule reminder, export, search | partly: short form and a status only |
+| Virtual numbers | built: Master uploads and gives them, agents get only those |
+| Service requests from partners | built: types, ticket ID, status only with a remark, Excel |
+| Agent services, partner services | built |
+| New partner / agent requests | built |
 | Groups | built |
-| Sub-admin with access per menu / sub-menu | missing: every sub-admin sees the same screens |
-| Agent ID: address, PIN, state, Aadhaar, PAN, bank, service + grade + price, at least 2 virtual numbers, export, search | mostly missing |
-| Partner ID: assigned agents, partner services, virtual numbers, PAN, PIN, export | mostly missing |
-| Assign holiday / weekly off to chosen agents | missing: one common holiday list, Sunday fixed |
-| Attendance with grade, price, partner; salary; manual ESI / PF / PT / TDS / advance; date filter; export | partly: deductions are calculated, not typed; no export |
-| Bank remittance entered by partners, Received / Not received | missing (the "remittance" screen is only a salary bank file) |
-| TDS certificates uploaded by partners, Accepted / Rejected | missing |
-| Agent and partner account documents by month / year, with search and export | partly: upload only |
-| Website control: banners, testimonials with video, FAQ, social links, data security | partly: text pages only |
-| Agent app advertisement banner / video | missing |
-| Export to Excel, search, period on every list | mostly missing: only the lead template, salary bank file and Master's Admin list can be downloaded |
+| Sub-admin with access per menu | built, also for document downloads |
+| Agent ID, Partner ID | built. "At least 2 numbers per agent" is not forced: it fights with the package limits |
+| Assign holiday / weekly off | built |
+| Attendance, salary, typed deductions, export | built |
+| Bank remittance, TDS certificates, account documents | built |
+| Website control | not wanted (owner, 22 Nov: it is in the ERP) |
+| Agent app banner / video | built (App banners) |
 
 ## Partner portal (p.3–7)
 
-| Asked | State |
+| Asked | State on 22 Nov, evening |
 |---|---|
-| Service request types with their own popups, ticket ID, date and time per status | missing (plain ticket) |
-| Create / edit campaign with script and Q&A per language | missing for partners (Admin only) |
-| Lead upload with per-agent assignment and result list | partly |
-| Lead transfer | missing for partners |
-| Outgoing / incoming lead report per agent with % → click → list → recording | missing |
-| Partner scores calls on 5 points (incoming: call-missing counted by the system) | missing; the 5 points in the software are also not the owner's points |
-| Agent quality, productivity (idle %), attendance reports with charts and export | missing for partners; Admin has simple versions |
-| Chat / video with assigned agents, group chat | missing: partners are blocked from chat |
-| Upload training videos, revoke, delete after 90 days | missing |
-| Bank remittance, TDS certificate, invoices by month | remittance and TDS missing; invoices built |
-| Alerts: leave request, idle 20 minutes with pending leads, missed call, missed reschedule (home, WhatsApp, email) | missing |
+| Service requests | built |
+| Campaign, script, Q&A per language | built; the partner types each language |
+| Lead upload with agent ID, transfer | built |
+| Outgoing / incoming lead report | built |
+| "Listen in the desired language" | NOT built: needs speech translation (a paid AI service) |
+| Scores: 5 points, call-missing counted by the software | built |
+| Quality, productivity, attendance reports | built |
+| Chat, video call, group chat | built; GROUP VIDEO CALL is not built (needs a media server) |
+| Training videos, revoke, 90 days | built |
+| Remittance, TDS, documents by month | built |
+| Alerts: leave, idle 20 min, missed call, missed call-back | built in the app and by email; WhatsApp is not (needs a provider) |
 
 ## Agent app (p.8–9)
 
-| Asked | State |
+| Asked | State on 22 Nov, evening |
 |---|---|
-| Profile with grade and price, profile photo | missing (password only) |
-| Choose campaign, view / download script and Q&A | partly: script shown on the lead |
-| "Qualified" form: phone 2, address, state, product details | missing: only a note is saved |
-| Other outcomes with remark, reschedule reminder | built |
-| Incoming leads list with the same outcome form | to be checked by hand |
-| Attendance, leave days, working days | missing |
-| Salary slips | built |
-| Partner's videos | missing |
-| Notifications on app, email, WhatsApp | missing (only badges while the app is open) |
+| Profile, photo | built |
+| Campaigns, script download | built |
+| Qualified form, outcomes with remark | built |
+| Incoming leads | built |
+| Leave, attendance, salary | built |
+| Partner's videos | built |
+| Notifications | built in the app and by email; not on WhatsApp, and not on a phone whose app is closed (push) |
+
+Tests do not use a real operator, Razorpay, Zoho, mail server or WhatsApp.
+New Admin and partner sentences (about 190) are English in the other 11 languages; the agent app is translated.
 
 ## From the plan page and the reference files
 
@@ -75,10 +71,8 @@ Fixed on 22 Nov (with tests): billing hold could be passed with a trusted comput
 wallet repeat check was outside the lock; tests ran on the working database.
 
 Still open:
-1. "Absent" = did not open the app. An agent who only takes calls on the phone is treated as absent and the Admin gets
-   that day's money back.
 2. 2-step verification can be set up again without the password.
-3. No tests yet for: agent fees, GST bill PDF numbers, masked numbers, payroll, leads, campaigns, partner portal.
+3. No tests yet for: agent fees, GST bill PDF numbers.
 4. Master screens (numbers, billing) and the newest sentences (hold, transfer, call details) are in English only.
 6. Razorpay links, Zoho and email were tested with fake answers only; no real key has been used.
 7. Hold, transfer and voicemail: the software side is ready, but they work only when the operator gives an API; tested
@@ -108,3 +102,8 @@ Still open:
 | Hold music (incoming, outgoing, transfer) | built, tested, uploaded by hand |
 | Agent to agent transfer of a live call | built, tested; waits for the operator's API |
 | Admin sees each agent, time, talk and hold of a call | built, tested, used by hand |
+
+## To build after the first live upload (owner, 22 Nov 2026)
+
+- Admin uploads training for its agents: PDF, audio and video. Only the chosen agents see it (several can be chosen).
+  The agent reads or listens in the language the agent wants. Noted only, not started.
