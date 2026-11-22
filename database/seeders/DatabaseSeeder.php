@@ -19,22 +19,28 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        User::firstOrCreate(['email' => env('SEED_MASTER_EMAIL', 'crm@softnite.in')], [
-            'name' => 'Softnite Master',
-            'password' => $this->password('SEED_MASTER_PASSWORD'),
-        ]);
+        User::firstOrCreate(
+            ['email' => env('SEED_MASTER_EMAIL', 'crm@softnite.in')],
+            [
+                'name' => 'Softnite Master',
+                'password' => $this->password('SEED_MASTER_PASSWORD'),
+            ],
+        );
 
         $this->call(PackageSeeder::class);
 
         if (! Tenant::find('softnite')) {
-            app(CreateAdmin::class)->create([
-                'code' => 'softnite',
-                'company_name' => 'Softnite',
-                'contact_person' => 'Softnite Admin',
-                'mobile' => '9000000000',
-                'email' => env('SEED_ADMIN_EMAIL', 'admin@softnite.in'),
-                'package_id' => Package::where('name', 'Pro')->value('id'),
-            ], $this->password('SEED_ADMIN_PASSWORD'));
+            app(CreateAdmin::class)->create(
+                [
+                    'code' => 'softnite',
+                    'company_name' => 'Softnite',
+                    'contact_person' => 'Softnite Admin',
+                    'mobile' => '9000000000',
+                    'email' => env('SEED_ADMIN_EMAIL', 'admin@softnite.in'),
+                    'package_id' => Package::where('name', 'Pro')->value('id'),
+                ],
+                $this->password('SEED_ADMIN_PASSWORD'),
+            );
         }
     }
 

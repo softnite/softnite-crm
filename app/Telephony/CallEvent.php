@@ -11,24 +11,24 @@ use Illuminate\Support\Carbon;
  */
 final class CallEvent
 {
-    public const DIAL = 'dial';         // an agent's phone is ringing (show the lead on the agent's screen)
+    public const DIAL = 'dial'; // an agent's phone is ringing (show the lead on the agent's screen)
 
     public const ATTENDED = 'attended'; // the agent picked up
 
-    public const POST = 'post';         // the call is over (durations, status, recording)
+    public const POST = 'post'; // the call is over (durations, status, recording)
 
-    public const MISSED = 'missed';     // nobody picked up
+    public const MISSED = 'missed'; // nobody picked up
 
     public function __construct(
         public readonly string $event,
         public readonly string $callId,
-        public readonly string $direction = 'in',       // in | out
-        public readonly ?string $dni = null,             // our virtual number
-        public readonly ?string $cli = null,             // customer number (10 digits)
+        public readonly string $direction = 'in', // in | out
+        public readonly ?string $dni = null, // our virtual number
+        public readonly ?string $cli = null, // customer number (10 digits)
         public readonly ?string $agentName = null,
-        public readonly ?string $agentNumber = null,     // agent's phone the operator rang (10 digits)
-        public readonly ?string $dtmf = null,            // IVR key pressed
-        public readonly ?string $dialStatus = null,      // Success, Agent Busy, No Answer …
+        public readonly ?string $agentNumber = null, // agent's phone the operator rang (10 digits)
+        public readonly ?string $dtmf = null, // IVR key pressed
+        public readonly ?string $dialStatus = null, // Success, Agent Busy, No Answer …
         public readonly ?Carbon $startedAt = null,
         public readonly ?Carbon $endedAt = null,
         public readonly ?Carbon $agentStartedAt = null,

@@ -28,20 +28,35 @@ class WalletController extends Controller
     {
         $tenant = $this->tenant();
         $s = WalletRecharge::settings();
-        $open = WalletInvoice::where('tenant_id', $tenant->id)->where('kind', WalletInvoice::KIND_WALLET)->where('status', WalletInvoice::UNPAID)
-            ->whereNotNull('razorpay_link_url')->latest('id')->first();
+        $open = WalletInvoice::where('tenant_id', $tenant->id)
+            ->where('kind', WalletInvoice::KIND_WALLET)
+            ->where('status', WalletInvoice::UNPAID)
+            ->whereNotNull('razorpay_link_url')
+            ->latest('id')
+            ->first();
 
         return Inertia::render('admin/Wallet', [
             'balance' => (float) $tenant->wallet_balance,
             'alertAmount' => (float) $tenant->wallet_alert_amount,
             'videoEnabled' => (bool) $tenant->video_enabled,
             'videoRate' => (float) $tenant->video_rate_per_minute,
-            'pending' => $open ? [
-                'id' => $open->id, 'no' => $open->invoice_no, 'amount' => (float) $open->taxable, 'total' => (float) $open->total,
-                'url' => $open->razorpay_link_url, 'qr' => Qr::svg($open->razorpay_link_url, 220),
-            ] : null,
+            'pending' => $open
+                ? [
+                    'id' => $open->id,
+                    'no' => $open->invoice_no,
+                    'amount' => (float) $open->taxable,
+                    'total' => (float) $open->total,
+                    'url' => $open->razorpay_link_url,
+                    'qr' => Qr::svg($open->razorpay_link_url, 220),
+                ]
+                : null,
             'transactions' => $tenant->walletTransactions()->latest('id')->paginate(30)->through(fn ($t) => $t->toListArray()),
-            'invoices' => WalletInvoice::where('tenant_id', $tenant->id)->where('kind', WalletInvoice::KIND_WALLET)->latest('id')->limit(20)->get()->map(fn ($i) => $i->toListArray()),
+            'invoices' => WalletInvoice::where('tenant_id', $tenant->id)
+                ->where('kind', WalletInvoice::KIND_WALLET)
+                ->latest('id')
+                ->limit(20)
+                ->get()
+                ->map(fn ($i) => $i->toListArray()),
             'online' => SoftniteRazorpay::configured(),
             'gst' => $s['gst_rate'],
             'limits' => ['min' => $s['min'], 'max' => $s['max']],
@@ -64,7 +79,12 @@ class WalletController extends Controller
         $data = $request->validate(['amount' => ['required', 'numeric', 'min:'.$s['min'], 'max:'.$s['max']]]);
         $tenant = $this->tenant();
 
-        foreach (WalletInvoice::where('tenant_id', $tenant->id)->where('kind', WalletInvoice::KIND_WALLET)->where('status', WalletInvoice::UNPAID)->get() as $old) {
+        foreach (
+            WalletInvoice::where('tenant_id', $tenant->id)
+                ->where('kind', WalletInvoice::KIND_WALLET)
+                ->where('status', WalletInvoice::UNPAID)
+                ->get() as $old
+        ) {
             rescue(fn () => $billing->cancel($old, 'Replaced by a new recharge'), report: false);
         }
         $invoice = $billing->create($tenant, round((float) $data['amount'], 2), $request->user()->name);
@@ -76,7 +96,10 @@ class WalletController extends Controller
             return back()->with('error', __('Could not open Razorpay right now — try again in a minute.'));
         }
 
-        return back()->with('success', __('Recharge bill :no is ready — scan the QR or press Pay now.', ['no' => $invoice->invoice_no]));
+        return back()->with(
+            'success',
+            __('Recharge bill :no is ready — scan the QR or press Pay now.', ['no' => $invoice->invoice_no]),
+        );
     }
 
     /** "I have paid" — asks Razorpay now instead of waiting for the webhook. */
@@ -87,7 +110,10 @@ class WalletController extends Controller
 
         return $paid
             ? back()->with('success', __('Payment received — the wallet is recharged.'))
-            : back()->with('error', __('Razorpay has not confirmed this payment yet. It is added by itself within a few minutes of paying.'));
+            : back()->with(
+                'error',
+                __('Razorpay has not confirmed this payment yet. It is added by itself within a few minutes of paying.'),
+            );
     }
 
     /** Asked every few seconds by the page while a recharge waits. */

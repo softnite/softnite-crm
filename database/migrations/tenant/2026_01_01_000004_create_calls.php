@@ -19,16 +19,16 @@ return new class extends Migration
             $table->id();
             $table->string('operator', 20)->default('vi');
             $table->string('call_id', 80)->unique();
-            $table->string('direction', 4)->default('in');             // in | out
-            $table->string('last_event', 10);                          // dial | attended | post | missed
-            $table->string('dni', 15)->nullable();                     // our virtual number
-            $table->string('cli', 15)->nullable()->index();            // customer number (never shown to agents)
+            $table->string('direction', 4)->default('in'); // in | out
+            $table->string('last_event', 10); // dial | attended | post | missed
+            $table->string('dni', 15)->nullable(); // our virtual number
+            $table->string('cli', 15)->nullable()->index(); // customer number (never shown to agents)
             $table->foreignId('lead_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('agent_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('agent_name', 120)->nullable();
             $table->string('agent_number', 15)->nullable();
-            $table->string('dtmf', 10)->nullable();                    // IVR key pressed
-            $table->string('dial_status', 30)->nullable();             // Success, Agent Busy, No Answer …
+            $table->string('dtmf', 10)->nullable(); // IVR key pressed
+            $table->string('dial_status', 30)->nullable(); // Success, Agent Busy, No Answer …
             $table->timestamp('started_at')->nullable();
             $table->timestamp('ended_at')->nullable();
             $table->timestamp('agent_started_at')->nullable();
@@ -37,7 +37,7 @@ return new class extends Migration
             $table->unsignedInteger('talk_seconds')->default(0);
             $table->string('recording_url', 500)->nullable();
             $table->boolean('is_missed')->default(false)->index();
-            $table->timestamp('called_back_at')->nullable();           // a missed call was returned
+            $table->timestamp('called_back_at')->nullable(); // a missed call was returned
             $table->timestamps();
             $table->index(['agent_id', 'started_at']);
         });
@@ -55,8 +55,8 @@ return new class extends Migration
             $table->id();
             $table->foreignId('call_log_id')->unique()->constrained()->cascadeOnDelete();
             $table->foreignId('scored_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->json('marks');                                     // {"opening": 18, "script": 15, …}
-            $table->unsignedTinyInteger('total');                      // out of 100
+            $table->json('marks'); // {"opening": 18, "script": 15, …}
+            $table->unsignedTinyInteger('total'); // out of 100
             $table->text('remarks')->nullable();
             $table->timestamps();
         });

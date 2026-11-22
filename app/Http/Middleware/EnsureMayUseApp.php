@@ -16,8 +16,12 @@ class EnsureMayUseApp
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        if ($user && tenancy()->initialized && ! $request->session()->has('impersonator_id')
-            && (! $user->mayUseApp() || ! tenant()->isUsable())) {
+        if (
+            $user &&
+            tenancy()->initialized &&
+            ! $request->session()->has('impersonator_id') &&
+            (! $user->mayUseApp() || ! tenant()->isUsable())
+        ) {
             Auth::guard()->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();

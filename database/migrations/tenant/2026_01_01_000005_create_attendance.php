@@ -30,7 +30,7 @@ return new class extends Migration
             $table->date('date');
             $table->timestamp('first_in')->nullable();
             $table->timestamp('last_out')->nullable();
-            $table->string('status', 10)->default('present');         // present | leave | absent
+            $table->string('status', 10)->default('present'); // present | leave | absent
             $table->timestamps();
             $table->unique(['user_id', 'date']);
         });

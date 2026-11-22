@@ -17,8 +17,14 @@ class AccountsController extends Controller
         $me = $request->user();
 
         return Inertia::render('agent/Salary', [
-            'payslips' => Payslip::where('user_id', $me->id)->latest('month')->limit(24)->get(['id', 'month', 'gross', 'net', 'status', 'paid_at']),
-            'documents' => Document::where('owner_type', 'user')->where('owner_id', $me->id)->latest()->get(['id', 'type', 'title', 'period']),
+            'payslips' => Payslip::where('user_id', $me->id)
+                ->latest('month')
+                ->limit(24)
+                ->get(['id', 'month', 'gross', 'net', 'status', 'paid_at']),
+            'documents' => Document::where('owner_type', 'user')
+                ->where('owner_id', $me->id)
+                ->latest()
+                ->get(['id', 'type', 'title', 'period']),
             'documentTypes' => Document::TYPES,
         ]);
     }

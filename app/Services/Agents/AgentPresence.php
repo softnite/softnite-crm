@@ -40,7 +40,9 @@ class AgentPresence
         }
 
         DB::transaction(function () use ($agent, $status) {
-            AgentStatusLog::where('user_id', $agent->id)->whereNull('ended_at')->update(['ended_at' => now()]);
+            AgentStatusLog::where('user_id', $agent->id)
+                ->whereNull('ended_at')
+                ->update(['ended_at' => now()]);
             AgentStatusLog::create(['user_id' => $agent->id, 'status' => $status, 'started_at' => now()]);
             $agent->forceFill(['status' => $status, 'status_changed_at' => now()])->saveQuietly();
         });

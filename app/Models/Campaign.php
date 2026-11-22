@@ -14,22 +14,29 @@ class Campaign extends Model
 {
     protected $fillable = ['name', 'group_id', 'partner_id', 'description', 'status', 'created_by'];
 
+    /** @return BelongsTo<Group, $this> */
     public function group(): BelongsTo
     {
         return $this->belongsTo(Group::class);
     }
 
-    /** The client company this campaign is run for (optional). */
+    /**
+     * The client company this campaign is run for (optional).
+     *
+     * @return BelongsTo<Partner, $this>
+     */
     public function partner(): BelongsTo
     {
         return $this->belongsTo(Partner::class);
     }
 
+    /** @return HasMany<CampaignScript, $this> */
     public function scripts(): HasMany
     {
         return $this->hasMany(CampaignScript::class);
     }
 
+    /** @return HasMany<Lead, $this> */
     public function leads(): HasMany
     {
         return $this->hasMany(Lead::class);
@@ -40,6 +47,6 @@ class Campaign extends Model
     {
         $scripts = $this->scripts->keyBy('language');
 
-        return $scripts[$language] ?? $scripts['hi'] ?? $scripts['en'] ?? $scripts->first();
+        return $scripts[$language] ?? ($scripts['hi'] ?? ($scripts['en'] ?? $scripts->first()));
     }
 }

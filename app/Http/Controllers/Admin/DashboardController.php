@@ -26,16 +26,21 @@ class DashboardController extends Controller
                 'agents_total' => User::where('role', User::AGENT)->where('is_active', true)->count(),
                 'calls_today' => $callsToday,
                 'missed_today' => $missedToday,
-                'missed_pct' => $callsToday ? round($missedToday * 100 / $callsToday, 1) : 0,
+                'missed_pct' => $callsToday ? round(($missedToday * 100) / $callsToday, 1) : 0,
                 'talk_minutes_today' => (int) round((clone $today)->sum('talk_seconds') / 60),
                 'leads_open' => Lead::workable()->count(),
                 'requests_due' => Signup::due()->count(),
                 'leads_unassigned' => Lead::workable()->whereNull('assigned_to')->count(),
                 'callbacks_due' => Lead::workable()->whereNotNull('reschedule_at')->where('reschedule_at', '<=', now())->count(),
             ],
-            'agents' => User::where('role', User::AGENT)->where('is_active', true)->orderBy('name')
+            'agents' => User::where('role', User::AGENT)
+                ->where('is_active', true)
+                ->orderBy('name')
                 ->get(['id', 'name', 'agent_code', 'agent_kind', 'status', 'status_changed_at', 'last_seen_at', 'languages']),
-            'recentCalls' => CallLog::with(['lead:id,name', 'agent:id,name', 'quality'])->latest('started_at')->limit(8)->get()
+            'recentCalls' => CallLog::with(['lead:id,name', 'agent:id,name', 'quality'])
+                ->latest('started_at')
+                ->limit(8)
+                ->get()
                 ->map->toListArray(),
         ]);
     }

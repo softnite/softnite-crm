@@ -33,7 +33,11 @@ class AgentDetails
         }
         $agent->update($person);
 
-        $bank = ['pan' => $this->upper($data['pan'] ?? null), 'bank_name' => $data['bank_name'] ?? null, 'ifsc' => $this->upper($data['ifsc'] ?? null)];
+        $bank = [
+            'pan' => $this->upper($data['pan'] ?? null),
+            'bank_name' => $data['bank_name'] ?? null,
+            'ifsc' => $this->upper($data['ifsc'] ?? null),
+        ];
         if (! empty($data['account_number'])) {
             $bank['account_number'] = $data['account_number'];
         }

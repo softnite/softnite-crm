@@ -27,10 +27,15 @@ class TrustedComputerTest extends AdminTestCase
     protected function tearDown(): void
     {
         tenancy()->end();
-        $this->tenant->run(fn () => User::where('role', User::ADMIN)->update([
-            'two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null,
-            'is_active' => true, 'billing_hold' => false,
-        ]));
+        $this->tenant->run(
+            fn () => User::where('role', User::ADMIN)->update([
+                'two_factor_secret' => null,
+                'two_factor_recovery_codes' => null,
+                'two_factor_confirmed_at' => null,
+                'is_active' => true,
+                'billing_hold' => false,
+            ]),
+        );
         parent::tearDown();
     }
 
@@ -42,7 +47,11 @@ class TrustedComputerTest extends AdminTestCase
 
     public function test_the_password_step_never_trusts_the_computer(): void
     {
-        $this->post('/login', ['login' => self::ADMIN_EMAIL, 'password' => self::PASSWORD, 'trust_device' => true])->assertRedirect('/two-factor');
+        $this->post('/login', [
+            'login' => self::ADMIN_EMAIL,
+            'password' => self::PASSWORD,
+            'trust_device' => true,
+        ])->assertRedirect('/two-factor');
         $this->assertSame(0, TrustedDevice::count());
         $this->get('/admin')->assertRedirect('/two-factor');
     }
@@ -61,7 +70,9 @@ class TrustedComputerTest extends AdminTestCase
     public function test_yes_keeps_the_computer_logged_in_after_the_session_ends(): void
     {
         $this->passwordAndCode();
-        $token = $this->post('/trusted-computer', ['trust' => true])->getCookie(TrustedDevices::COOKIE)->getValue();
+        $token = $this->post('/trusted-computer', ['trust' => true])
+            ->getCookie(TrustedDevices::COOKIE)
+            ->getValue();
         $this->assertSame(1, TrustedDevice::count());
 
         $this->endSession();
@@ -71,10 +82,18 @@ class TrustedComputerTest extends AdminTestCase
     public function test_a_switched_off_person_is_not_let_in_by_the_trust(): void
     {
         $this->passwordAndCode();
-        $token = $this->post('/trusted-computer', ['trust' => true])->getCookie(TrustedDevices::COOKIE)->getValue();
+        $token = $this->post('/trusted-computer', ['trust' => true])
+            ->getCookie(TrustedDevices::COOKIE)
+            ->getValue();
         foreach (['is_active' => false, 'billing_hold' => true] as $column => $value) {
             $this->endSession();
-            $this->tenant->run(fn () => User::where('role', User::ADMIN)->update(['is_active' => true, 'billing_hold' => false, $column => $value]));
+            $this->tenant->run(
+                fn () => User::where('role', User::ADMIN)->update([
+                    'is_active' => true,
+                    'billing_hold' => false,
+                    $column => $value,
+                ]),
+            );
             $this->withCookie(TrustedDevices::COOKIE, $token)->get('/admin')->assertRedirect('/login');
         }
     }

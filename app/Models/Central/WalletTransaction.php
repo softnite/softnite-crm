@@ -10,7 +10,15 @@ class WalletTransaction extends Model
 {
     use CentralConnection;
 
-    public const REASONS = ['top_up' => 'Money added', 'recharge' => 'Recharge (GST bill)', 'adjustment' => 'Adjustment', 'video_call' => 'Video call', 'call' => 'Call', 'agent_month' => 'Agent month', 'agent_refund' => 'Agent day(s) back'];
+    public const REASONS = [
+        'top_up' => 'Money added',
+        'recharge' => 'Recharge (GST bill)',
+        'adjustment' => 'Adjustment',
+        'video_call' => 'Video call',
+        'call' => 'Call',
+        'agent_month' => 'Agent month',
+        'agent_refund' => 'Agent day(s) back',
+    ];
 
     protected $fillable = ['tenant_id', 'type', 'amount', 'balance_after', 'reason', 'ref', 'note', 'created_by'];
 

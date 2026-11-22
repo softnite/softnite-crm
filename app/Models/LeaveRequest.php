@@ -19,18 +19,31 @@ class LeaveRequest extends Model
 {
     public const KINDS = ['paid' => 'Paid leave', 'unpaid' => 'Unpaid leave'];
 
-    protected $fillable = ['user_id', 'from_date', 'to_date', 'kind', 'reason', 'status', 'decided_by', 'decided_by_name', 'decided_at', 'note'];
+    protected $fillable = [
+        'user_id',
+        'from_date',
+        'to_date',
+        'kind',
+        'reason',
+        'status',
+        'decided_by',
+        'decided_by_name',
+        'decided_at',
+        'note',
+    ];
 
     protected function casts(): array
     {
         return ['from_date' => 'date', 'to_date' => 'date', 'decided_at' => 'datetime'];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function decider(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');

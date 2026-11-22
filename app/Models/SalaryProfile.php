@@ -8,7 +8,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** An agent's salary and deductions setup, and bank account (account number stored encrypted). */
 class SalaryProfile extends Model
 {
-    protected $fillable = ['user_id', 'monthly_salary', 'pf', 'esi', 'pt', 'tds_percent', 'pan', 'bank_name', 'account_number', 'ifsc'];
+    protected $fillable = [
+        'user_id',
+        'monthly_salary',
+        'pf',
+        'esi',
+        'pt',
+        'tds_percent',
+        'pan',
+        'bank_name',
+        'account_number',
+        'ifsc',
+    ];
 
     protected $hidden = ['account_number'];
 
@@ -24,6 +35,7 @@ class SalaryProfile extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

@@ -20,15 +20,20 @@ class TicketController extends Controller
     public function index(Request $request): Response
     {
         $user = $request->user();
-        $tickets = Ticket::with(['partner:id,name', 'campaign:id,name', 'author:id,name'])->withCount('replies')
+        $tickets = Ticket::with(['partner:id,name', 'campaign:id,name', 'author:id,name'])
+            ->withCount('replies')
             ->when($user->isPartner(), fn ($q) => $q->where('partner_id', $user->partner_id))
             ->when($request->input('status'), fn ($q, $s) => $q->where('status', $s))
-            ->latest('updated_at')->paginate(30)->withQueryString();
+            ->latest('updated_at')
+            ->paginate(30)
+            ->withQueryString();
 
         return Inertia::render($user->isPartner() ? 'partner/Tickets' : 'admin/Tickets', [
             'tickets' => $tickets,
             'categories' => Ticket::CATEGORIES,
-            'campaigns' => Campaign::when($user->isPartner(), fn ($q) => $q->where('partner_id', $user->partner_id))->orderBy('name')->get(['id', 'name']),
+            'campaigns' => Campaign::when($user->isPartner(), fn ($q) => $q->where('partner_id', $user->partner_id))
+                ->orderBy('name')
+                ->get(['id', 'name']),
             'filters' => $request->only('status'),
         ]);
     }
@@ -70,7 +75,11 @@ class TicketController extends Controller
         $ticket->replies()->create(['user_id' => $request->user()->id, 'body' => $data['body']]);
 
         // Only the call center changes the status; a partner reply re-opens a closed ticket.
-        $status = $request->user()->isPartner() ? ($ticket->status === 'closed' ? 'open' : $ticket->status) : ($data['status'] ?? $ticket->status);
+        $status = $request->user()->isPartner()
+            ? ($ticket->status === 'closed'
+                ? 'open'
+                : $ticket->status)
+            : $data['status'] ?? $ticket->status;
         $ticket->update(['status' => $status]);
         $ticket->touch();
 

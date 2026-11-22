@@ -20,15 +20,17 @@ class EnsureRole
     {
         $user = $request->user();
 
-        $allowed = $user && match ($role) {
-            'master' => $user->isMaster(),
-            'manager' => $user->isManager(),
-            'admin' => $user->isAdmin(),
-            'agent' => $user->isAgent(),
-            'partner' => $user->isPartner(),
-            'team' => $user->isManager() || $user->isAgent(), // the call center staff (not partners)
-            default => false,
-        };
+        $allowed =
+            $user &&
+            match ($role) {
+                'master' => $user->isMaster(),
+                'manager' => $user->isManager(),
+                'admin' => $user->isAdmin(),
+                'agent' => $user->isAgent(),
+                'partner' => $user->isPartner(),
+                'team' => $user->isManager() || $user->isAgent(), // the call center staff (not partners)
+                default => false,
+            };
 
         if (! $allowed) {
             return $user ? redirect($user->homeUrl()) : redirect('/login');

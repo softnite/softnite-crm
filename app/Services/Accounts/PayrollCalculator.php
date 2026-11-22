@@ -39,7 +39,11 @@ class PayrollCalculator
         $key = $month->format('Y-m');
         $count = 0;
 
-        User::where('role', User::AGENT)->where('is_active', true)->where('payroll_by', $payrollBy)->with('salaryProfile')->get()
+        User::where('role', User::AGENT)
+            ->where('is_active', true)
+            ->where('payroll_by', $payrollBy)
+            ->with('salaryProfile')
+            ->get()
             ->each(function (User $agent) use ($month, $key, $absent, &$count) {
                 $profile = $agent->salaryProfile;
                 if (! $profile || (float) $profile->monthly_salary <= 0) {
@@ -63,18 +67,32 @@ class PayrollCalculator
         $days = $month->daysInMonth;
         $payable = max(0, $days - $absentDays);
         $salary = (float) $profile->monthly_salary;
-        $gross = round($salary * $payable / $days, 2);
+        $gross = round(($salary * $payable) / $days, 2);
 
-        $pf = $profile->pf ? round(min($gross * $rules['basic_percent'] / 100, $rules['pf_wage_cap']) * $rules['pf_percent'] / 100) : 0;
-        $esi = $profile->esi && $salary <= $rules['esi_limit'] ? round($gross * $rules['esi_percent'] / 100) : 0;
+        $pf = $profile->pf
+            ? round((min(($gross * $rules['basic_percent']) / 100, $rules['pf_wage_cap']) * $rules['pf_percent']) / 100)
+            : 0;
+        $esi = $profile->esi && $salary <= $rules['esi_limit'] ? round(($gross * $rules['esi_percent']) / 100) : 0;
         $ptAmount = (float) Setting::get('pt_amount', $rules['pt_amount']);
         $pt = $profile->pt && $gross >= (float) Setting::get('pt_from', $rules['pt_from']) ? $ptAmount : 0;
-        $tds = round($gross * (float) $profile->tds_percent / 100);
+        $tds = round(($gross * (float) $profile->tds_percent) / 100);
 
         $slip = Payslip::updateOrCreate(
             ['user_id' => $agent->id, 'month' => $month->format('Y-m')],
-            ['days_in_month' => $days, 'absent_days' => $absentDays, 'payable_days' => $payable, 'monthly_salary' => $salary,
-                'gross' => $gross, 'pf' => $pf, 'esi' => $esi, 'pt' => $pt, 'tds' => $tds, 'advance' => 0, 'net' => 0, 'status' => 'draft'],
+            [
+                'days_in_month' => $days,
+                'absent_days' => $absentDays,
+                'payable_days' => $payable,
+                'monthly_salary' => $salary,
+                'gross' => $gross,
+                'pf' => $pf,
+                'esi' => $esi,
+                'pt' => $pt,
+                'tds' => $tds,
+                'advance' => 0,
+                'net' => 0,
+                'status' => 'draft',
+            ],
         );
 
         // Advances: release any earlier link to this slip, then take all unrecovered ones.

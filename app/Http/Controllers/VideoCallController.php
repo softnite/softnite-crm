@@ -54,21 +54,26 @@ class VideoCallController extends Controller
     /** Is someone calling me right now? (asked every few seconds by every screen) */
     public function incoming(Request $request): JsonResponse
     {
-        $call = VideoCall::with('caller:id,name,role,agent_code')->where('callee_id', $request->user()->id)
-            ->where('status', 'ringing')->latest('id')->first();
+        $call = VideoCall::with('caller:id,name,role,agent_code')
+            ->where('callee_id', $request->user()->id)
+            ->where('status', 'ringing')
+            ->latest('id')
+            ->first();
         $call?->expireIfUnanswered();
 
         if (! $call || $call->status !== 'ringing') {
             return response()->json(['call' => null]);
         }
 
-        return response()->json(['call' => [
-            'id' => $call->id,
-            'from' => $call->caller->name,
-            'from_code' => $call->caller->agent_code,
-            'offer' => $call->offer,
-            'record' => $request->user()->isManager() && ! $call->caller->isManager(),
-        ]]);
+        return response()->json([
+            'call' => [
+                'id' => $call->id,
+                'from' => $call->caller->name,
+                'from_code' => $call->caller->agent_code,
+                'offer' => $call->offer,
+                'record' => $request->user()->isManager() && ! $call->caller->isManager(),
+            ],
+        ]);
     }
 
     public function answer(Request $request, VideoCall $call): JsonResponse
@@ -149,21 +154,25 @@ class VideoCallController extends Controller
     /** Managers: list of video calls with their recordings. */
     public function index(RecordingStore $store, VideoCallBilling $billing): Response
     {
-        $calls = VideoCall::with(['caller:id,name', 'callee:id,name'])->latest('id')->paginate(30);
+        $calls = VideoCall::with(['caller:id,name', 'callee:id,name'])
+            ->latest('id')
+            ->paginate(30);
 
         return Inertia::render('admin/VideoCalls', [
-            'calls' => $calls->through(fn (VideoCall $c) => [
-                'id' => $c->id,
-                'caller' => $c->caller?->name,
-                'callee' => $c->callee?->name,
-                'status' => $c->status,
-                'at' => $c->created_at?->toIso8601String(),
-                'seconds' => $c->seconds(),
-                'has_recording' => $store->exists($c),
-                'size_mb' => round($c->recording_bytes / 1048576, 1),
-                'minutes' => $c->charged_minutes,
-                'amount' => (float) $c->charged_amount,
-            ]),
+            'calls' => $calls->through(
+                fn (VideoCall $c) => [
+                    'id' => $c->id,
+                    'caller' => $c->caller?->name,
+                    'callee' => $c->callee?->name,
+                    'status' => $c->status,
+                    'at' => $c->created_at?->toIso8601String(),
+                    'seconds' => $c->seconds(),
+                    'has_recording' => $store->exists($c),
+                    'size_mb' => round($c->recording_bytes / 1048576, 1),
+                    'minutes' => $c->charged_minutes,
+                    'amount' => (float) $c->charged_amount,
+                ],
+            ),
             'keepDays' => config('crm.video.keep_days'),
             'rate' => $billing->rate(),
             'balance' => (float) $billing->tenant()->wallet_balance,
@@ -184,8 +193,11 @@ class VideoCallController extends Controller
 
     private function canCall(User $me, User $other): bool
     {
-        return $me->id !== $other->id && $other->is_active
-            && ($me->isManager() || $other->isManager())
-            && ! $me->isPartner() && ! $other->isPartner() && $other->agent_kind !== 'ai';
+        return $me->id !== $other->id &&
+            $other->is_active &&
+            ($me->isManager() || $other->isManager()) &&
+            ! $me->isPartner() &&
+            ! $other->isPartner() &&
+            $other->agent_kind !== 'ai';
     }
 }

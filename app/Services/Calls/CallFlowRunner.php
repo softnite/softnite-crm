@@ -29,7 +29,11 @@ class CallFlowRunner
     /** The next step for a call to one of this Admin's numbers. */
     public function next(string $number, string $keys = '', ?string $caller = null, ?Carbon $now = null): array
     {
-        $virtual = VirtualNumber::usable()->where('direction', 'in')->where('number', $number)->with('flow', 'group', 'agents')->first();
+        $virtual = VirtualNumber::usable()
+            ->where('direction', 'in')
+            ->where('number', $number)
+            ->with('flow', 'group', 'agents')
+            ->first();
         if (! $virtual) {
             return ['step' => 'none'];
         }
@@ -38,9 +42,7 @@ class CallFlowRunner
         }
 
         // No flow: the number's department, or the agents of the number.
-        return $virtual->group
-            ? $this->connect($virtual->group, null, $caller)
-            : $this->connectAgents($virtual->agents, null);
+        return $virtual->group ? $this->connect($virtual->group, null, $caller) : $this->connectAgents($virtual->agents, null);
     }
 
     public function run(CallFlow $flow, string $keys = '', ?string $caller = null, ?Carbon $now = null): array
@@ -74,7 +76,13 @@ class CallFlowRunner
      */
     public function walk(CallFlow $flow, string $keys): array
     {
-        $at = ['menu' => $flow->hasMenu() ? $flow->menu : null, 'wrong_key' => false, 'language' => null, 'group_id' => null, 'campaign_id' => null];
+        $at = [
+            'menu' => $flow->hasMenu() ? $flow->menu : null,
+            'wrong_key' => false,
+            'language' => null,
+            'group_id' => null,
+            'campaign_id' => null,
+        ];
         $digits = preg_replace('/[^0-9]/', '', $keys);
 
         for ($i = 0; $i < strlen($digits) && $at['menu']; $i++) {
@@ -87,7 +95,7 @@ class CallFlowRunner
             $at['campaign_id'] = $option['campaign_id'] ?? $at['campaign_id'];
             $goesDeeper = $option['action'] === 'menu' && ! empty($option['menu']['options']);
             $at['menu'] = $goesDeeper ? $option['menu'] : null;
-            $at['group_id'] = $goesDeeper ? null : ($option['group_id'] ?? null);
+            $at['group_id'] = $goesDeeper ? null : $option['group_id'] ?? null;
         }
 
         return $at;
@@ -98,7 +106,11 @@ class CallFlowRunner
         $menu = $choice['menu'];
         $say = [$welcome, $this->message($menu['say'] ?? null, $menu['audio'] ?? null, $choice['language'] ?? 'en')];
         foreach ($menu['options'] as $option) {
-            $say[] = $this->message($option['say'] ?? null, $option['audio'] ?? null, $option['language'] ?? $choice['language'] ?? 'en');
+            $say[] = $this->message(
+                $option['say'] ?? null,
+                $option['audio'] ?? null,
+                $option['language'] ?? ($choice['language'] ?? 'en'),
+            );
         }
 
         return [
@@ -120,7 +132,8 @@ class CallFlowRunner
             'ring_seconds' => $group->ring_seconds,
             'no_answer' => $group->no_answer,
             'fallback' => $group->no_answer === 'department' && $group->fallback
-                ? ['id' => $group->fallback->id, 'name' => $group->fallback->name] : null,
+                    ? ['id' => $group->fallback->id, 'name' => $group->fallback->name]
+                    : null,
         ]);
     }
 
@@ -135,9 +148,17 @@ class CallFlowRunner
             'ring_seconds' => 20,
             'no_answer' => 'callback',
             'fallback' => null,
-            'agents' => $agents->filter(fn (User $agent) => $this->canRing($agent))->values()->map(fn (User $agent) => [
-                'id' => $agent->id, 'name' => $agent->name, 'phones' => array_values(array_filter([$agent->phone_1, $agent->phone_2])),
-            ])->all(),
+            'agents' => $agents
+                ->filter(fn (User $agent) => $this->canRing($agent))
+                ->values()
+                ->map(
+                    fn (User $agent) => [
+                        'id' => $agent->id,
+                        'name' => $agent->name,
+                        'phones' => array_values(array_filter([$agent->phone_1, $agent->phone_2])),
+                    ],
+                )
+                ->all(),
         ];
     }
 
@@ -150,12 +171,18 @@ class CallFlowRunner
             $agents = $speakers->isNotEmpty() ? $speakers : $agents;
         }
         if ($group->ring_strategy === 'rotate') {
-            $lastCall = CallLog::whereIn('agent_id', $agents->pluck('id'))->groupBy('agent_id')
-                ->selectRaw('agent_id, MAX(started_at) AS last_call')->pluck('last_call', 'agent_id');
+            $lastCall = CallLog::whereIn('agent_id', $agents->pluck('id'))
+                ->groupBy('agent_id')
+                ->selectRaw('agent_id, MAX(started_at) AS last_call')
+                ->pluck('last_call', 'agent_id');
             $agents = $agents->sortBy(fn (User $agent) => (string) ($lastCall[$agent->id] ?? ''))->values();
         }
         if ($group->sticky_agent && $caller) {
-            $before = CallLog::where('cli', $caller)->whereNotNull('agent_id')->where('is_missed', false)->latest('id')->value('agent_id');
+            $before = CallLog::where('cli', $caller)
+                ->whereNotNull('agent_id')
+                ->where('is_missed', false)
+                ->latest('id')
+                ->value('agent_id');
             $agents = $agents->sortBy(fn (User $agent) => $agent->id === $before ? 0 : 1)->values();
         }
 
@@ -165,7 +192,11 @@ class CallFlowRunner
     /** Active, allowed to log in, takes incoming calls, and not on a break. */
     private function canRing(User $agent): bool
     {
-        return $agent->role === User::AGENT && $agent->mayUseApp() && $agent->takes_incoming && $agent->status !== 'break' && filled($agent->phone_1);
+        return $agent->role === User::AGENT &&
+            $agent->mayUseApp() &&
+            $agent->takes_incoming &&
+            $agent->status !== 'break' &&
+            filled($agent->phone_1);
     }
 
     /** @return array{text: ?string, audio: ?string, language: string}|null */

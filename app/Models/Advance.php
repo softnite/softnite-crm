@@ -15,6 +15,7 @@ class Advance extends Model
         return ['date' => 'date', 'amount' => 'decimal:2'];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

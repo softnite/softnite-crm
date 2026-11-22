@@ -29,10 +29,13 @@ class IvrWebhookController extends Controller
         }
         tenancy()->initialize($tenant);
 
-        return response()->json(['hold_audio' => CallControl::holdMusicUrl()] + $runner->next(
-            Phone::clean((string) $request->input('number')),
-            (string) $request->input('keys'),
-            Phone::clean((string) $request->input('caller')) ?: null,
-        ));
+        return response()->json(
+            ['hold_audio' => CallControl::holdMusicUrl()] +
+                $runner->next(
+                    Phone::clean((string) $request->input('number')),
+                    (string) $request->input('keys'),
+                    Phone::clean((string) $request->input('caller')) ?: null,
+                ),
+        );
     }
 }

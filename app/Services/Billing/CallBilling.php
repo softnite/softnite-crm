@@ -34,9 +34,16 @@ class CallBilling
             return;
         }
 
-        $this->wallet->debit($tenant, $amount, 'call', 'call:'.$call->id,
-            ($call->direction === 'in' ? 'Incoming' : 'Outgoing')." call · $minutes min · ".($kind === 'ai' ? 'AI agent' : 'human agent')
-            .($call->agent_name ? " · {$call->agent_name}" : ''));
+        $this->wallet->debit(
+            $tenant,
+            $amount,
+            'call',
+            'call:'.$call->id,
+            ($call->direction === 'in' ? 'Incoming' : 'Outgoing').
+                " call · $minutes min · ".
+                ($kind === 'ai' ? 'AI agent' : 'human agent').
+                ($call->agent_name ? " · {$call->agent_name}" : ''),
+        );
         $call->forceFill(['charged_amount' => $amount])->saveQuietly();
     }
 

@@ -29,6 +29,10 @@ class SoftniteBill extends Mailable
     /** @return list<Attachment> */
     public function attachments(): array
     {
-        return [Attachment::fromData(fn () => $this->pdf, str_replace('/', '-', $this->invoice->invoice_no).'.pdf')->withMime('application/pdf')];
+        return [
+            Attachment::fromData(fn () => $this->pdf, str_replace('/', '-', $this->invoice->invoice_no).'.pdf')->withMime(
+                'application/pdf',
+            ),
+        ];
     }
 }

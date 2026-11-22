@@ -51,7 +51,8 @@ class RecordingStore
     /** A link the browser can play: a 30-minute signed R2 link, or null for a local file (the app streams it). */
     public function cloudLink(VideoCall $call): ?string
     {
-        return $call->recording_disk === 'local' ? null
+        return $call->recording_disk === 'local'
+            ? null
             : Storage::disk($call->recording_disk)->temporaryUrl($call->recording_path, now()->addMinutes(30));
     }
 

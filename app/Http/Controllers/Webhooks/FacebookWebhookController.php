@@ -39,7 +39,13 @@ class FacebookWebhookController extends Controller
         $tenant = Tenant::where('webhook_token', $token)->firstOrFail();
         tenancy()->initialize($tenant);
 
-        if (! self::signatureIsValid($request->getContent(), (string) $request->header('X-Hub-Signature-256'), Setting::secret('facebook_app_secret'))) {
+        if (
+            ! self::signatureIsValid(
+                $request->getContent(),
+                (string) $request->header('X-Hub-Signature-256'),
+                Setting::secret('facebook_app_secret'),
+            )
+        ) {
             Log::warning('Facebook webhook refused: missing App Secret or wrong signature.', ['tenant' => $tenant->id]);
 
             return response()->json(['status' => 'forbidden'], 403);

@@ -75,8 +75,12 @@ class LeadAssigner
 
     private function loadCounts(): void
     {
-        $this->load = Lead::workable()->whereNotNull('assigned_to')
-            ->selectRaw('assigned_to, count(*) as open')->groupBy('assigned_to')
-            ->pluck('open', 'assigned_to')->map(fn ($n) => (int) $n)->all();
+        $this->load = Lead::workable()
+            ->whereNotNull('assigned_to')
+            ->selectRaw('assigned_to, count(*) as open')
+            ->groupBy('assigned_to')
+            ->pluck('open', 'assigned_to')
+            ->map(fn ($n) => (int) $n)
+            ->all();
     }
 }

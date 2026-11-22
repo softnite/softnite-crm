@@ -20,13 +20,18 @@ class CampaignController extends Controller
     public function index(): Response
     {
         return Inertia::render('admin/Campaigns', [
-            'campaigns' => Campaign::with('group:id,name', 'partner:id,name', 'scripts:id,campaign_id,language')->withCount([
-                'leads',
-                'leads as open_leads_count' => fn ($q) => $q->workable(),
-                'leads as qualified_count' => fn ($q) => $q->where('status', 'qualified'),
-            ])->latest()->get(),
+            'campaigns' => Campaign::with('group:id,name', 'partner:id,name', 'scripts:id,campaign_id,language')
+                ->withCount([
+                    'leads',
+                    'leads as open_leads_count' => fn ($q) => $q->workable(),
+                    'leads as qualified_count' => fn ($q) => $q->where('status', 'qualified'),
+                ])
+                ->latest()
+                ->get(),
             'groups' => Group::orderBy('name')->get(['id', 'name']),
-            'partners' => Partner::where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'partners' => Partner::where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name']),
         ]);
     }
 
@@ -44,9 +49,14 @@ class CampaignController extends Controller
         return Inertia::render('admin/CampaignShow', [
             'campaign' => $campaign,
             'groups' => Group::orderBy('name')->get(['id', 'name']),
-            'partners' => Partner::where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'partners' => Partner::where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name']),
             'languages' => Languages::options(),
-            'outcomes' => Lead::where('campaign_id', $campaign->id)->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status'),
+            'outcomes' => Lead::where('campaign_id', $campaign->id)
+                ->selectRaw('status, count(*) as n')
+                ->groupBy('status')
+                ->pluck('n', 'status'),
         ]);
     }
 

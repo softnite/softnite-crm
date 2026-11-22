@@ -26,7 +26,12 @@ use Illuminate\Support\Str;
  */
 class CallRecorder
 {
-    public function __construct(private LeadAssigner $assigner, private CallBilling $billing, private CallFlowRunner $flows, private CallLegs $legs) {}
+    public function __construct(
+        private LeadAssigner $assigner,
+        private CallBilling $billing,
+        private CallFlowRunner $flows,
+        private CallLegs $legs,
+    ) {}
 
     public function record(CallEvent $event, array $payload, ?string $ip = null): CallLog
     {
@@ -34,22 +39,27 @@ class CallRecorder
             $callId = $event->callId !== '' ? $event->callId : 'noid-'.Str::uuid();
             $log = CallLog::lockForUpdate()->firstOrNew(['call_id' => $callId]);
 
-            $log->fill(array_filter([
-                'direction' => $event->direction,
-                'dni' => $event->dni,
-                'cli' => $event->cli,
-                'agent_name' => $event->agentName,
-                'agent_number' => $event->agentNumber,
-                'dtmf' => $event->dtmf,
-                'dial_status' => $event->dialStatus,
-                'started_at' => $event->startedAt,
-                'ended_at' => $event->endedAt,
-                'agent_started_at' => $event->agentStartedAt,
-                'agent_ended_at' => $event->agentEndedAt,
-                'total_seconds' => $event->totalSeconds ?: null,
-                'talk_seconds' => $event->talkSeconds ?: null,
-                'recording_url' => $event->recordingUrl,
-            ], fn ($v) => $v !== null));
+            $log->fill(
+                array_filter(
+                    [
+                        'direction' => $event->direction,
+                        'dni' => $event->dni,
+                        'cli' => $event->cli,
+                        'agent_name' => $event->agentName,
+                        'agent_number' => $event->agentNumber,
+                        'dtmf' => $event->dtmf,
+                        'dial_status' => $event->dialStatus,
+                        'started_at' => $event->startedAt,
+                        'ended_at' => $event->endedAt,
+                        'agent_started_at' => $event->agentStartedAt,
+                        'agent_ended_at' => $event->agentEndedAt,
+                        'total_seconds' => $event->totalSeconds ?: null,
+                        'talk_seconds' => $event->talkSeconds ?: null,
+                        'recording_url' => $event->recordingUrl,
+                    ],
+                    fn ($v) => $v !== null,
+                ),
+            );
 
             $log->last_event = $event->event;
             $log->started_at ??= now();
@@ -70,7 +80,11 @@ class CallRecorder
             $this->legs->fromOperator($log, $event, $agent);
 
             RawCallEvent::create([
-                'call_log_id' => $log->id, 'event' => $event->event, 'payload' => $payload, 'ip' => $ip, 'received_at' => now(),
+                'call_log_id' => $log->id,
+                'event' => $event->event,
+                'payload' => $payload,
+                'ip' => $ip,
+                'received_at' => now(),
             ]);
 
             if ($log->is_missed) {
@@ -108,7 +122,7 @@ class CallRecorder
         $choice = $number?->flow ? $this->flows->walk($number->flow, (string) $log->dtmf) : [];
 
         return [
-            'group_id' => $choice['group_id'] ?? $number?->flow?->group_id ?? $number?->group_id,
+            'group_id' => $choice['group_id'] ?? ($number?->flow?->group_id ?? $number?->group_id),
             'language' => $choice['language'] ?? null,
             'campaign_id' => $choice['campaign_id'] ?? null,
         ];
@@ -145,7 +159,7 @@ class CallRecorder
             return;
         }
 
-        $agentId = $lead->assigned_to ?? $log->agent_id ?? $this->assigner->pickAgentFor($lead)?->id;
+        $agentId = $lead->assigned_to ?? ($log->agent_id ?? $this->assigner->pickAgentFor($lead)?->id);
         $lead->update([
             'status' => Lead::STATUS_MISSED_CALL,
             'reschedule_at' => now(),

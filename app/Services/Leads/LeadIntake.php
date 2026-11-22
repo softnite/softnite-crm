@@ -28,8 +28,11 @@ class LeadIntake
         $ref = isset($data['ref']) ? (string) $data['ref'] : null;
 
         $already = Lead::where('source', $source)
-            ->where(fn ($q) => $q->when($ref, fn ($w) => $w->where('source_ref', $ref))
-                ->orWhere(fn ($w) => $w->where('phone', $phone)->where('created_at', '>=', now()->subDays(30))))
+            ->where(
+                fn ($q) => $q
+                    ->when($ref, fn ($w) => $w->where('source_ref', $ref))
+                    ->orWhere(fn ($w) => $w->where('phone', $phone)->where('created_at', '>=', now()->subDays(30))),
+            )
             ->exists();
         if ($already || $phone === '') {
             return null;

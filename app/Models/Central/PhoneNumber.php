@@ -33,6 +33,7 @@ class PhoneNumber extends Model
         return ['is_active' => 'boolean', 'assigned_at' => 'datetime'];
     }
 
+    /** @return BelongsTo<Tenant, $this> */
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class);
@@ -53,9 +54,16 @@ class PhoneNumber extends Model
     {
         $search = trim((string) ($filters['search'] ?? ''));
         $query
-            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
-                ->where('number', 'like', "%$search%")->orWhere('operator', 'like', "%$search%")->orWhere('remark', 'like', "%$search%")
-                ->orWhereHas('tenant', fn ($t) => $t->where('company_name', 'like', "%$search%"))))
+            ->when(
+                $search !== '',
+                fn ($q) => $q->where(
+                    fn ($w) => $w
+                        ->where('number', 'like', "%$search%")
+                        ->orWhere('operator', 'like', "%$search%")
+                        ->orWhere('remark', 'like', "%$search%")
+                        ->orWhereHas('tenant', fn ($t) => $t->where('company_name', 'like', "%$search%")),
+                ),
+            )
             ->when($filters['direction'] ?? null, fn ($q, $direction) => $q->where('direction', $direction))
             ->when($filters['tenant'] ?? null, fn ($q, $tenant) => $q->where('tenant_id', $tenant));
 

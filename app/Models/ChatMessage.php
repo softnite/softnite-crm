@@ -25,7 +25,8 @@ class ChatMessage extends Model
     /** Messages between two people, both directions. */
     public function scopeBetween(Builder $query, int $a, int $b): Builder
     {
-        return $query->where(fn ($q) => $q->where('from_id', $a)->where('to_id', $b))
+        return $query
+            ->where(fn ($q) => $q->where('from_id', $a)->where('to_id', $b))
             ->orWhere(fn ($q) => $q->where('from_id', $b)->where('to_id', $a));
     }
 

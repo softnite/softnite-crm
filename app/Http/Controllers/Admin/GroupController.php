@@ -17,11 +17,27 @@ class GroupController extends Controller
     public function index(): Response
     {
         return Inertia::render('admin/Groups', [
-            'departments' => Group::with('users:id,name')->orderBy('name')->get()->map(fn (Group $group) => [
-                ...$group->only('id', 'name', 'description', 'ring_strategy', 'ring_seconds', 'no_answer', 'fallback_group_id', 'sticky_agent'),
-                'agents' => $group->users->map->only('id', 'name'),
-            ]),
-            'agents' => User::where('role', User::AGENT)->where('is_active', true)->orderBy('name')
+            'departments' => Group::with('users:id,name')
+                ->orderBy('name')
+                ->get()
+                ->map(
+                    fn (Group $group) => [
+                        ...$group->only(
+                            'id',
+                            'name',
+                            'description',
+                            'ring_strategy',
+                            'ring_seconds',
+                            'no_answer',
+                            'fallback_group_id',
+                            'sticky_agent',
+                        ),
+                        'agents' => $group->users->map->only('id', 'name'),
+                    ],
+                ),
+            'agents' => User::where('role', User::AGENT)
+                ->where('is_active', true)
+                ->orderBy('name')
                 ->get(['id', 'name', 'phone_1', 'languages', 'takes_incoming']),
             'ringOptions' => Group::RING,
             'noAnswerOptions' => Group::NO_ANSWER,
@@ -56,22 +72,32 @@ class GroupController extends Controller
     /** The order chosen on the screen is the ringing order. @param int[] $agentIds */
     private function saveAgents(Group $group, array $agentIds): void
     {
-        $group->users()->sync(collect($agentIds)->values()->mapWithKeys(fn ($id, $position) => [$id => ['position' => $position]])->all());
+        $group
+            ->users()
+            ->sync(collect($agentIds)->values()->mapWithKeys(fn ($id, $position) => [$id => ['position' => $position]])->all());
     }
 
     private function validated(Request $request, ?Group $group = null): array
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:80', Rule::unique('groups')->ignore($group)],
-            'description' => ['nullable', 'string', 'max:255'],
-            'ring_strategy' => ['required', Rule::in(array_keys(Group::RING))],
-            'ring_seconds' => ['required', 'integer', 'min:5', 'max:120'],
-            'no_answer' => ['required', Rule::in(array_keys(Group::NO_ANSWER))],
-            'fallback_group_id' => ['nullable', 'required_if:no_answer,department', 'exists:groups,id', Rule::notIn([$group?->id])],
-            'sticky_agent' => ['required', 'boolean'],
-            'agent_ids' => ['present', 'array'],
-            'agent_ids.*' => [Rule::exists('users', 'id')->where('role', User::AGENT)],
-        ], ['fallback_group_id.required_if' => __('Choose the other department.')]);
+        $data = $request->validate(
+            [
+                'name' => ['required', 'string', 'max:80', Rule::unique('groups')->ignore($group)],
+                'description' => ['nullable', 'string', 'max:255'],
+                'ring_strategy' => ['required', Rule::in(array_keys(Group::RING))],
+                'ring_seconds' => ['required', 'integer', 'min:5', 'max:120'],
+                'no_answer' => ['required', Rule::in(array_keys(Group::NO_ANSWER))],
+                'fallback_group_id' => [
+                    'nullable',
+                    'required_if:no_answer,department',
+                    'exists:groups,id',
+                    Rule::notIn([$group?->id]),
+                ],
+                'sticky_agent' => ['required', 'boolean'],
+                'agent_ids' => ['present', 'array'],
+                'agent_ids.*' => [Rule::exists('users', 'id')->where('role', User::AGENT)],
+            ],
+            ['fallback_group_id.required_if' => __('Choose the other department.')],
+        );
         if ($data['no_answer'] !== 'department') {
             $data['fallback_group_id'] = null;
         }

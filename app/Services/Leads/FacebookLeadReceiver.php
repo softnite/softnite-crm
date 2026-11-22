@@ -57,15 +57,16 @@ class FacebookLeadReceiver
         }
 
         // field_data: [{"name": "full_name", "values": ["Ravi"]}, {"name": "phone_number", "values": ["+91…"]}]
-        $answers = collect($response->json('field_data', []))
-            ->mapWithKeys(fn ($f) => [strtolower($f['name'] ?? '') => $f['values'][0] ?? null]);
+        $answers = collect($response->json('field_data', []))->mapWithKeys(
+            fn ($f) => [strtolower($f['name'] ?? '') => $f['values'][0] ?? null],
+        );
 
-        $phone = Phone::clean($answers['phone_number'] ?? $answers['phone'] ?? '');
-        $state = $answers['state'] ?? $answers['province'] ?? null;
+        $phone = Phone::clean($answers['phone_number'] ?? ($answers['phone'] ?? ''));
+        $state = $answers['state'] ?? ($answers['province'] ?? null);
 
         $lead = Lead::create([
             'campaign_id' => Setting::get('facebook_campaign_id'),
-            'name' => $answers['full_name'] ?? $answers['name'] ?? null,
+            'name' => $answers['full_name'] ?? ($answers['name'] ?? null),
             'phone' => $phone,
             'email' => $answers['email'] ?? null,
             'state' => $state,
@@ -75,7 +76,11 @@ class FacebookLeadReceiver
             'source_ref' => $leadgenId,
             'is_invalid' => ! Phone::isValid($phone),
             'is_dnd' => DndNumber::where('phone', $phone)->exists(),
-            'extra' => $answers->except(['full_name', 'name', 'phone_number', 'phone', 'email', 'state', 'city'])->filter()->all() ?: null,
+            'extra' => $answers
+                ->except(['full_name', 'name', 'phone_number', 'phone', 'email', 'state', 'city'])
+                ->filter()
+                ->all() ?:
+                null,
         ]);
         $this->assigner->assign(collect([$lead]));
 

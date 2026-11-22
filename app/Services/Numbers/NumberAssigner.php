@@ -33,8 +33,11 @@ class NumberAssigner
             $wanted = PhoneNumber::whereIn('id', $numberIds)->lockForUpdate()->get();
             $this->checkAvailable($tenant, $direction, $wanted);
 
-            $released = PhoneNumber::where('tenant_id', $tenant->id)->where('direction', $direction)
-                ->whereNotIn('id', $wanted->pluck('id'))->lockForUpdate()->get();
+            $released = PhoneNumber::where('tenant_id', $tenant->id)
+                ->where('direction', $direction)
+                ->whereNotIn('id', $wanted->pluck('id'))
+                ->lockForUpdate()
+                ->get();
             $released->each->update(['tenant_id' => null, 'assigned_at' => null]);
 
             $added = $wanted->whereNull('tenant_id');
@@ -59,7 +62,11 @@ class NumberAssigner
     /** Switching a number off / on in the Master list does the same in the Admin's copy. */
     public function copyActive(PhoneNumber $number): void
     {
-        $number->tenant?->run(fn () => VirtualNumber::where('number', $number->number)->whereNull('released_at')->update(['is_active' => $number->is_active]));
+        $number->tenant?->run(
+            fn () => VirtualNumber::where('number', $number->number)
+                ->whereNull('released_at')
+                ->update(['is_active' => $number->is_active]),
+        );
     }
 
     private function checkAvailable(?Tenant $tenant, string $direction, Collection $numbers): void
@@ -67,9 +74,16 @@ class NumberAssigner
         $field = $direction === PhoneNumber::IN ? 'incoming_ids' : 'outgoing_ids';
         foreach ($numbers as $number) {
             $problem = match (true) {
-                $number->tenant_id !== null && $number->tenant_id !== $tenant?->id => __('Number :number is already given to another Admin.', ['number' => $number->number]),
-                $number->direction !== $direction => __('Number :number is not for this kind of call.', ['number' => $number->number]),
-                ! $number->is_active && $number->tenant_id === null => __('Number :number is switched off.', ['number' => $number->number]),
+                $number->tenant_id !== null && $number->tenant_id !== $tenant?->id => __(
+                    'Number :number is already given to another Admin.',
+                    ['number' => $number->number],
+                ),
+                $number->direction !== $direction => __('Number :number is not for this kind of call.', [
+                    'number' => $number->number,
+                ]),
+                ! $number->is_active && $number->tenant_id === null => __('Number :number is switched off.', [
+                    'number' => $number->number,
+                ]),
                 default => null,
             };
             if ($problem) {
@@ -85,14 +99,25 @@ class NumberAssigner
         }
         $tenant->run(function () use ($added, $released) {
             foreach ($added as $number) {
-                VirtualNumber::updateOrCreate(['number' => $number->number], [
-                    'direction' => $number->direction, 'is_active' => true, 'released_at' => null,
-                ]);
+                VirtualNumber::updateOrCreate(
+                    ['number' => $number->number],
+                    [
+                        'direction' => $number->direction,
+                        'is_active' => true,
+                        'released_at' => null,
+                    ],
+                );
             }
             foreach ($released as $number) {
                 $copy = VirtualNumber::where('number', $number->number)->first();
                 $copy?->agents()->detach();
-                $copy?->update(['is_active' => false, 'released_at' => now(), 'call_flow_id' => null, 'group_id' => null, 'partner_id' => null]);
+                $copy?->update([
+                    'is_active' => false,
+                    'released_at' => now(),
+                    'call_flow_id' => null,
+                    'group_id' => null,
+                    'partner_id' => null,
+                ]);
             }
         });
     }

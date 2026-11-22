@@ -22,10 +22,10 @@ return new class extends Migration
 
         Schema::create('trusted_devices', function (Blueprint $table) {
             $table->id();
-            $table->string('token_hash', 64)->unique();   // sha256 of the cookie value; the cookie itself is never stored
-            $table->string('scope', 40);                   // "central" or "tenant:{admin code}" — which database the user is in
+            $table->string('token_hash', 64)->unique(); // sha256 of the cookie value; the cookie itself is never stored
+            $table->string('scope', 40); // "central" or "tenant:{admin code}" — which database the user is in
             $table->unsignedBigInteger('user_id');
-            $table->string('device', 200)->nullable();     // browser name, to show in My account
+            $table->string('device', 200)->nullable(); // browser name, to show in My account
             $table->string('ip', 45)->nullable();
             $table->timestamp('last_used_at')->nullable();
             $table->timestamp('expires_at');

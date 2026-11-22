@@ -72,7 +72,9 @@ class TwoFactorController extends Controller
         $request->validate(['code' => ['required', 'string', 'max:10']]);
         $secret = (string) $request->session()->get('two_factor_setup');
         if ($secret === '' || ! TwoFactor::checkCode($secret, $request->input('code'))) {
-            throw ValidationException::withMessages(['code' => __('This code is not right. Scan the QR again and type the newest code.')]);
+            throw ValidationException::withMessages([
+                'code' => __('This code is not right. Scan the QR again and type the newest code.'),
+            ]);
         }
         $codes = TwoFactor::enable($request->user(), $secret);
         $request->session()->forget('two_factor_setup');

@@ -19,7 +19,20 @@ class VideoCall extends Model
     /** A call nobody picks up for this many seconds counts as missed. */
     public const RING_SECONDS = 45;
 
-    protected $fillable = ['caller_id', 'callee_id', 'status', 'offer', 'answer', 'answered_at', 'ended_at', 'recording_path', 'recording_disk', 'recording_chunks', 'recording_bytes', 'end_reason'];
+    protected $fillable = [
+        'caller_id',
+        'callee_id',
+        'status',
+        'offer',
+        'answer',
+        'answered_at',
+        'ended_at',
+        'recording_path',
+        'recording_disk',
+        'recording_chunks',
+        'recording_bytes',
+        'end_reason',
+    ];
 
     protected $hidden = ['offer', 'answer'];
 
@@ -38,11 +51,13 @@ class VideoCall extends Model
         });
     }
 
+    /** @return BelongsTo<User, $this> */
     public function caller(): BelongsTo
     {
         return $this->belongsTo(User::class, 'caller_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function callee(): BelongsTo
     {
         return $this->belongsTo(User::class, 'callee_id');

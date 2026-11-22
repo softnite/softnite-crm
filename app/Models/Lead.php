@@ -29,8 +29,24 @@ class Lead extends Model
     public const OPEN_STATUSES = ['new', 'reschedule', 'not_connected', 'not_answered', 'missed_call'];
 
     protected $fillable = [
-        'campaign_id', 'name', 'phone', 'email', 'state', 'city', 'language', 'source', 'source_ref', 'status',
-        'assigned_to', 'reschedule_at', 'attempts', 'last_called_at', 'is_dnd', 'is_invalid', 'extra', 'created_by',
+        'campaign_id',
+        'name',
+        'phone',
+        'email',
+        'state',
+        'city',
+        'language',
+        'source',
+        'source_ref',
+        'status',
+        'assigned_to',
+        'reschedule_at',
+        'attempts',
+        'last_called_at',
+        'is_dnd',
+        'is_invalid',
+        'extra',
+        'created_by',
     ];
 
     protected function casts(): array
@@ -44,21 +60,25 @@ class Lead extends Model
         ];
     }
 
+    /** @return BelongsTo<Campaign, $this> */
     public function campaign(): BelongsTo
     {
         return $this->belongsTo(Campaign::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function agent(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to');
     }
 
+    /** @return HasMany<LeadActivity, $this> */
     public function activities(): HasMany
     {
         return $this->hasMany(LeadActivity::class)->latest('id');
     }
 
+    /** @return HasMany<CallLog, $this> */
     public function calls(): HasMany
     {
         return $this->hasMany(CallLog::class)->latest('id');

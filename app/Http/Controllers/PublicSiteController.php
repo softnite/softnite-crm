@@ -25,9 +25,13 @@ class PublicSiteController extends Controller
         // Stay inside the Admin's database until the page is sent (the page data is read while rendering).
         tenancy()->initialize($tenant);
 
-        $pages = SitePage::where('is_published', true)->orderBy('sort')->get(['slug', 'title']);
-        $page = SitePage::where('is_published', true)->where('slug', $slug ?? 'home')->first()
-            ?? SitePage::where('is_published', true)->orderBy('sort')->first();
+        $pages = SitePage::where('is_published', true)
+            ->orderBy('sort')
+            ->get(['slug', 'title']);
+        $page =
+            SitePage::where('is_published', true)
+                ->where('slug', $slug ?? 'home')
+                ->first() ?? SitePage::where('is_published', true)->orderBy('sort')->first();
 
         return Inertia::render('site/Page', [
             'code' => $tenant->id,

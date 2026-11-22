@@ -25,18 +25,20 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $user ? [
-                    'id' => $user->id,
-                    'name' => $user->name,
-                    'email' => $user->email,
-                    'agent_code' => $user->agent_code,
-                    'role' => $user->isMaster() ? 'master' : $user->role,
-                    'agent_kind' => $user->agent_kind,
-                    'status' => $user->status,
-                    'locale' => $user->locale ?? 'en',
-                ] : null,
+                'user' => $user
+                    ? [
+                        'id' => $user->id,
+                        'name' => $user->name,
+                        'email' => $user->email,
+                        'agent_code' => $user->agent_code,
+                        'role' => $user->isMaster() ? 'master' : $user->role,
+                        'agent_kind' => $user->agent_kind,
+                        'status' => $user->status,
+                        'locale' => $user->locale ?? 'en',
+                    ]
+                    : null,
                 // Menus a sub-admin may open (null = all)
-                'menus' => $user && tenancy()->initialized && $user->role === User::SUB_ADMIN ? ($user->menus ?? []) : null,
+                'menus' => $user && tenancy()->initialized && $user->role === User::SUB_ADMIN ? $user->menus ?? [] : null,
                 'loginAs' => (bool) $request->session()->get('impersonator_id'),
             ],
             'company' => tenancy()->initialized ? tenant('company_name') : 'Softnite',
@@ -46,8 +48,12 @@ class HandleInertiaRequests extends Middleware
             'videoEnabled' => tenancy()->initialized && (bool) tenant('video_enabled'),
             // Admin: show a "low balance" strip when the wallet is below the alert amount (only if a paid service is on:
             // video calls, or a per-minute call price).
-            'walletLow' => fn () => tenancy()->initialized && $user?->isAdmin() && (tenant('video_enabled') || tenant()->chargesCalls() || tenant()->paysFromWallet())
-                && (float) tenant('wallet_balance') < (float) tenant('wallet_alert_amount') ? (float) tenant('wallet_balance') : null,
+            'walletLow' => fn () => tenancy()->initialized &&
+            $user?->isAdmin() &&
+            (tenant('video_enabled') || tenant()->chargesCalls() || tenant()->paysFromWallet()) &&
+            (float) tenant('wallet_balance') < (float) tenant('wallet_alert_amount')
+                ? (float) tenant('wallet_balance')
+                : null,
             'locale' => $locale,
             'translations' => fn () => $this->translations($locale),
             'languages' => fn () => Languages::options(),
@@ -59,8 +65,13 @@ class HandleInertiaRequests extends Middleware
                 'recoveryCodes' => $request->session()->get('recoveryCodes'),
             ],
             // Admin: plan ends within 10 days → a "renew" strip (days left; 0 = ends today).
-            'planEndsIn' => fn () => tenancy()->initialized && $user?->isAdmin() && ! tenant()->paysFromWallet() && tenant('expiry_date')
-                && ($d = (int) today()->diffInDays(tenant()->expiry_date, false)) <= 10 ? max(0, $d) : null,
+            'planEndsIn' => fn () => tenancy()->initialized &&
+            $user?->isAdmin() &&
+            ! tenant()->paysFromWallet() &&
+            tenant('expiry_date') &&
+            ($d = (int) today()->diffInDays(tenant()->expiry_date, false)) <= 10
+                ? max(0, $d)
+                : null,
             // The Admin's own logo (set by the Master Admin) for the Admin, its people and the browser tab.
             'brandLogo' => tenancy()->initialized ? tenant()->logoUrl() : null,
         ];

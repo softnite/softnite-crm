@@ -25,17 +25,31 @@ class BillingTest extends AdminTestCase
     {
         parent::setUp();
         $this->package = Package::findOrFail($this->tenant->package_id); // ₹1000 per agent, 1 + 1 numbers, extra ₹300 in / ₹200 out
-        $this->tenant->update(['expiry_date' => today()->addDays(10), 'billing_state' => 'Karnataka', 'billing_mode' => 'invoice']);
+        $this->tenant->update([
+            'expiry_date' => today()->addDays(10),
+            'billing_state' => 'Karnataka',
+            'billing_mode' => 'invoice',
+        ]);
         PlatformSetting::put('seller_state', 'Rajasthan');
     }
 
     private function giveNumbers(int $in, int $out): void
     {
         foreach (range(1, $in) as $i) {
-            PhoneNumber::create(['number' => '98765000'.str_pad((string) $i, 2, '0', STR_PAD_LEFT), 'direction' => 'in', 'is_active' => true, 'tenant_id' => self::ADMIN]);
+            PhoneNumber::create([
+                'number' => '98765000'.str_pad((string) $i, 2, '0', STR_PAD_LEFT),
+                'direction' => 'in',
+                'is_active' => true,
+                'tenant_id' => self::ADMIN,
+            ]);
         }
         foreach (range(1, $out) as $i) {
-            PhoneNumber::create(['number' => '98766000'.str_pad((string) $i, 2, '0', STR_PAD_LEFT), 'direction' => 'out', 'is_active' => true, 'tenant_id' => self::ADMIN]);
+            PhoneNumber::create([
+                'number' => '98766000'.str_pad((string) $i, 2, '0', STR_PAD_LEFT),
+                'direction' => 'out',
+                'is_active' => true,
+                'tenant_id' => self::ADMIN,
+            ]);
         }
     }
 
@@ -43,13 +57,28 @@ class BillingTest extends AdminTestCase
     {
         PlatformSetting::put('razorpay_key_id', 'rzp_test_qa');
         PlatformSetting::put('razorpay_key_secret', 'qa-secret', secret: true);
-        Http::fake(['api.razorpay.com/*' => Http::response(['id' => 'plink_1', 'short_url' => 'https://rzp.io/i/qa', 'status' => 'created'])]);
+        Http::fake([
+            'api.razorpay.com/*' => Http::response([
+                'id' => 'plink_1',
+                'short_url' => 'https://rzp.io/i/qa',
+                'status' => 'created',
+            ]),
+        ]);
     }
 
     private function bill(array $changes = []): array
     {
-        return $changes + ['kind' => 'renewal', 'tenant_id' => self::ADMIN, 'package_id' => $this->package->id, 'months' => 3, 'seats' => 2, 'ai_seats' => 0,
-            'due_date' => today()->addDays(7)->toDateString(), 'with_link' => false, 'send_email' => false];
+        return $changes + [
+            'kind' => 'renewal',
+            'tenant_id' => self::ADMIN,
+            'package_id' => $this->package->id,
+            'months' => 3,
+            'seats' => 2,
+            'ai_seats' => 0,
+            'due_date' => today()->addDays(7)->toDateString(),
+            'with_link' => false,
+            'send_email' => false,
+        ];
     }
 
     private function makeBill(array $changes = []): WalletInvoice
@@ -63,9 +92,20 @@ class BillingTest extends AdminTestCase
     {
         $this->giveNumbers(2, 1);
 
-        $this->signInMaster()->getJson('/master/billing/admin/'.self::ADMIN)->assertOk()
-            ->assertJson(['company_name' => 'QA Calls', 'package' => 'Test plan', 'state' => 'Karnataka', 'incoming_numbers' => 2, 'outgoing_numbers' => 1]);
-        $this->getJson('/master/billing/quote/'.self::ADMIN.'?kind=renewal&months=3&seats=2&ai_seats=0&package_id='.$this->package->id)->assertOk()
+        $this->signInMaster()
+            ->getJson('/master/billing/admin/'.self::ADMIN)
+            ->assertOk()
+            ->assertJson([
+                'company_name' => 'QA Calls',
+                'package' => 'Test plan',
+                'state' => 'Karnataka',
+                'incoming_numbers' => 2,
+                'outgoing_numbers' => 1,
+            ]);
+        $this->getJson(
+            '/master/billing/quote/'.self::ADMIN.'?kind=renewal&months=3&seats=2&ai_seats=0&package_id='.$this->package->id,
+        )
+            ->assertOk()
             ->assertJson(['amount' => 6900, 'taxable' => 6900, 'igst' => 1242, 'total' => 8142]); // 2×1000×3 + 1×300×3, 18% IGST
     }
 
@@ -79,7 +119,9 @@ class BillingTest extends AdminTestCase
         $this->assertSame('8400.00', $bill->taxable);
         $this->assertSame('9912.00', $bill->total);
         $this->get("/master/billing/{$bill->id}")->assertOk();
-        $this->get("/master/billing/bills/{$bill->id}/pdf")->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->get("/master/billing/bills/{$bill->id}/pdf")
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
     }
 
     public function test_a_typed_plan_price_keeps_the_numbers_on_top(): void
@@ -107,7 +149,10 @@ class BillingTest extends AdminTestCase
 
         $this->assertSame('https://rzp.io/i/qa', $bill->razorpay_link_url);
         $this->assertNotNull($bill->emailed_at);
-        Mail::assertSent(SoftniteBill::class, fn (SoftniteBill $mail) => $mail->hasTo(self::ADMIN_EMAIL) && str_contains($mail->render(), 'https://rzp.io/i/qa'));
+        Mail::assertSent(
+            SoftniteBill::class,
+            fn (SoftniteBill $mail) => $mail->hasTo(self::ADMIN_EMAIL) && str_contains($mail->render(), 'https://rzp.io/i/qa'),
+        );
     }
 
     public function test_paying_the_link_renews_the_admin_once(): void
@@ -118,8 +163,17 @@ class BillingTest extends AdminTestCase
         $bill = $this->makeBill(['with_link' => true]);
         $till = $this->tenant->expiry_date->copy()->addDay()->addMonthsNoOverflow(3)->subDay()->toDateString();
 
-        $body = json_encode(['event' => 'payment_link.paid', 'payload' => ['payment_link' => ['entity' => ['id' => 'plink_1']], 'payment' => ['entity' => ['id' => 'pay_1', 'created_at' => time()]]]]);
-        $headers = ['HTTP_X-Razorpay-Signature' => hash_hmac('sha256', $body, 'hook-secret'), 'CONTENT_TYPE' => 'application/json'];
+        $body = json_encode([
+            'event' => 'payment_link.paid',
+            'payload' => [
+                'payment_link' => ['entity' => ['id' => 'plink_1']],
+                'payment' => ['entity' => ['id' => 'pay_1', 'created_at' => time()]],
+            ],
+        ]);
+        $headers = [
+            'HTTP_X-Razorpay-Signature' => hash_hmac('sha256', $body, 'hook-secret'),
+            'CONTENT_TYPE' => 'application/json',
+        ];
         $this->call('POST', '/hooks/razorpay', [], [], [], $headers, $body)->assertOk();
         $this->call('POST', '/hooks/razorpay', [], [], [], $headers, $body)->assertOk();
 
@@ -134,7 +188,15 @@ class BillingTest extends AdminTestCase
         $this->signInMaster();
         $bill = $this->makeBill(['with_link' => true]);
 
-        $this->call('POST', '/hooks/razorpay', [], [], [], ['HTTP_X-Razorpay-Signature' => 'wrong'], '{"event":"payment_link.paid"}')->assertUnauthorized();
+        $this->call(
+            'POST',
+            '/hooks/razorpay',
+            [],
+            [],
+            [],
+            ['HTTP_X-Razorpay-Signature' => 'wrong'],
+            '{"event":"payment_link.paid"}',
+        )->assertUnauthorized();
         $this->assertSame('unpaid', $bill->fresh()->status);
     }
 
@@ -145,7 +207,11 @@ class BillingTest extends AdminTestCase
         $bill = $this->makeBill();
         $this->assertSame('wallet', Tenant::find(self::ADMIN)->billing_mode, 'nothing changes before the payment');
 
-        $this->post("/master/billing/{$bill->id}/paid", ['method' => 'bank', 'reference' => 'UTR1', 'paid_on' => today()->toDateString()])->assertSessionHas('success');
+        $this->post("/master/billing/{$bill->id}/paid", [
+            'method' => 'bank',
+            'reference' => 'UTR1',
+            'paid_on' => today()->toDateString(),
+        ])->assertSessionHas('success');
 
         $this->assertSame('paid', $bill->fresh()->status);
         $this->assertSame('invoice', Tenant::find(self::ADMIN)->billing_mode);
@@ -168,7 +234,10 @@ class BillingTest extends AdminTestCase
 
     public function test_same_state_is_cgst_and_sgst(): void
     {
-        $this->assertSame([90.0, 90.0, 0], array_values(array_intersect_key(WalletRecharge::calculate(1000, 'Rajasthan'), array_flip(['cgst', 'sgst', 'igst']))));
+        $this->assertSame(
+            [90.0, 90.0, 0],
+            array_values(array_intersect_key(WalletRecharge::calculate(1000, 'Rajasthan'), array_flip(['cgst', 'sgst', 'igst']))),
+        );
     }
 
     public function test_the_list_filters_and_exports(): void
@@ -178,8 +247,15 @@ class BillingTest extends AdminTestCase
         $late->update(['due_date' => today()->subDay()]);
         $this->makeBill(['kind' => 'wallet', 'amount' => 500]);
 
-        $this->get('/master/billing?status=overdue')->assertOk()->assertInertia(fn ($page) => $page
-            ->component('master/billing/Index')->has('bills.data', 1)->where('bills.data.0.no', $late->invoice_no)->where('summary.overdue', 1));
+        $this->get('/master/billing?status=overdue')
+            ->assertOk()
+            ->assertInertia(
+                fn ($page) => $page
+                    ->component('master/billing/Index')
+                    ->has('bills.data', 1)
+                    ->where('bills.data.0.no', $late->invoice_no)
+                    ->where('summary.overdue', 1),
+            );
         $this->get('/master/billing?search=QA')->assertInertia(fn ($page) => $page->has('bills.data', 2));
         $this->get('/master/billing/export')->assertOk()->assertDownload();
         foreach (['/master/billing/create', '/master/billing/settings', '/master/packages'] as $screen) {

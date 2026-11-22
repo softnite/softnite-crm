@@ -28,19 +28,26 @@ class CallReport
         $answered = $total - $missed;
         $talk = (int) $calls->sum('talk_seconds');
 
-        $perAgent = $calls->whereNotNull('agent_id')->groupBy('agent_id')->map(fn ($rows) => [
-            'agent' => $rows->first()->agent?->name ?? '—',
-            'calls' => $rows->count(),
-            'answered' => $rows->where('is_missed', false)->count(),
-            'missed' => $rows->where('is_missed', true)->count(),
-            'talk_seconds' => (int) $rows->sum('talk_seconds'),
-        ])->sortByDesc('calls')->values();
+        $perAgent = $calls
+            ->whereNotNull('agent_id')
+            ->groupBy('agent_id')
+            ->map(
+                fn ($rows) => [
+                    'agent' => $rows->first()->agent?->name ?? '—',
+                    'calls' => $rows->count(),
+                    'answered' => $rows->where('is_missed', false)->count(),
+                    'missed' => $rows->where('is_missed', true)->count(),
+                    'talk_seconds' => (int) $rows->sum('talk_seconds'),
+                ],
+            )
+            ->sortByDesc('calls')
+            ->values();
 
         return [
             'total' => $total,
             'answered' => $answered,
             'missed' => $missed,
-            'missed_pct' => $total ? round($missed * 100 / $total, 1) : 0,
+            'missed_pct' => $total ? round(($missed * 100) / $total, 1) : 0,
             'talk_seconds' => $talk,
             'avg_talk_seconds' => $answered ? (int) round($talk / $answered) : 0,
             'called_back' => $calls->where('is_missed', true)->whereNotNull('called_back_at')->count(),

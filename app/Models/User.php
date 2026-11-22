@@ -56,10 +56,36 @@ class User extends Authenticatable
     public const PAYROLL_SOFTNITE = 'softnite';
 
     protected $fillable = [
-        'name', 'email', 'agent_code', 'partner_id', 'password', 'role', 'agent_kind', 'languages', 'phone_1', 'phone_2',
-        'takes_incoming', 'takes_outgoing', 'locale', 'status', 'status_changed_at', 'last_seen_at', 'is_active', 'payroll_by',
-        'cycle_start', 'billed_until', 'monthly_fee', 'billing_hold',
-        'agent_service_id', 'mobile', 'address', 'pincode', 'state', 'aadhaar', 'photo_path', 'menus',
+        'name',
+        'email',
+        'agent_code',
+        'partner_id',
+        'password',
+        'role',
+        'agent_kind',
+        'languages',
+        'phone_1',
+        'phone_2',
+        'takes_incoming',
+        'takes_outgoing',
+        'locale',
+        'status',
+        'status_changed_at',
+        'last_seen_at',
+        'is_active',
+        'payroll_by',
+        'cycle_start',
+        'billed_until',
+        'monthly_fee',
+        'billing_hold',
+        'agent_service_id',
+        'mobile',
+        'address',
+        'pincode',
+        'state',
+        'aadhaar',
+        'photo_path',
+        'menus',
     ];
 
     protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'aadhaar'];
@@ -110,17 +136,23 @@ class User extends Authenticatable
         });
     }
 
-    /** Numbers this agent takes calls on (in) or calls leads with (out). */
+    /**
+     * Numbers this agent takes calls on (in) or calls leads with (out).
+     *
+     * @return BelongsToMany<VirtualNumber, $this>
+     */
     public function numbers(): BelongsToMany
     {
         return $this->belongsToMany(VirtualNumber::class, 'number_user');
     }
 
+    /** @return BelongsToMany<Group, $this> */
     public function groups(): BelongsToMany
     {
         return $this->belongsToMany(Group::class);
     }
 
+    /** @return HasMany<Lead, $this> */
     public function leads(): HasMany
     {
         return $this->hasMany(Lead::class, 'assigned_to');
@@ -171,18 +203,27 @@ class User extends Authenticatable
         return $this->is_active && ! $this->billing_hold;
     }
 
-    /** What the agent does, with grade and price. */
+    /**
+     * What the agent does, with grade and price.
+     *
+     * @return BelongsTo<AgentService, $this>
+     */
     public function agentService(): BelongsTo
     {
         return $this->belongsTo(AgentService::class);
     }
 
-    /** A partner login's company, or the partner an agent works for. */
+    /**
+     * A partner login's company, or the partner an agent works for.
+     *
+     * @return BelongsTo<Partner, $this>
+     */
     public function partner(): BelongsTo
     {
         return $this->belongsTo(Partner::class);
     }
 
+    /** @return HasOne<SalaryProfile, $this> */
     public function salaryProfile(): HasOne
     {
         return $this->hasOne(SalaryProfile::class);

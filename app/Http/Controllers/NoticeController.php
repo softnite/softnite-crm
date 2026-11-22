@@ -26,26 +26,43 @@ class NoticeController extends Controller
             $readIds = $me->belongsToMany(Notice::class, 'notice_reads')->pluck('notices.id');
             $unread = $notices->pluck('id')->diff($readIds);
             $me->belongsToMany(Notice::class, 'notice_reads')->syncWithoutDetaching(
-                $unread->mapWithKeys(fn ($id) => [$id => ['read_at' => now()]])->all()
+                $unread->mapWithKeys(fn ($id) => [$id => ['read_at' => now()]])->all(),
             );
 
             return Inertia::render('agent/Notices', [
-                'notices' => $notices->map(fn (Notice $n) => [
-                    'id' => $n->id, 'title' => $n->title, 'body' => $n->body, 'important' => $n->is_important,
-                    'by' => $n->author?->name, 'at' => $n->created_at?->toIso8601String(), 'new' => $unread->contains($n->id),
-                ]),
+                'notices' => $notices->map(
+                    fn (Notice $n) => [
+                        'id' => $n->id,
+                        'title' => $n->title,
+                        'body' => $n->body,
+                        'important' => $n->is_important,
+                        'by' => $n->author?->name,
+                        'at' => $n->created_at?->toIso8601String(),
+                        'new' => $unread->contains($n->id),
+                    ],
+                ),
             ]);
         }
 
         $agents = User::where('role', User::AGENT)->where('is_active', true)->count();
 
         return Inertia::render('admin/Notices', [
-            'notices' => Notice::with(['group:id,name', 'author:id,name'])->withCount('readers')->latest('id')->paginate(30)
-                ->through(fn (Notice $n) => [
-                    'id' => $n->id, 'title' => $n->title, 'body' => $n->body, 'important' => $n->is_important,
-                    'group' => $n->group?->name, 'by' => $n->author?->name, 'at' => $n->created_at?->toIso8601String(),
-                    'read' => $n->readers_count,
-                ]),
+            'notices' => Notice::with(['group:id,name', 'author:id,name'])
+                ->withCount('readers')
+                ->latest('id')
+                ->paginate(30)
+                ->through(
+                    fn (Notice $n) => [
+                        'id' => $n->id,
+                        'title' => $n->title,
+                        'body' => $n->body,
+                        'important' => $n->is_important,
+                        'group' => $n->group?->name,
+                        'by' => $n->author?->name,
+                        'at' => $n->created_at?->toIso8601String(),
+                        'read' => $n->readers_count,
+                    ],
+                ),
             'groups' => Group::orderBy('name')->get(['id', 'name']),
             'agentCount' => $agents,
         ]);

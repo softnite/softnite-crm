@@ -65,6 +65,9 @@ class Menus
     /** For the sub-admin form. @return list<array{key: string, section: string, label: string}> */
     public static function options(): array
     {
-        return array_map(fn (string $key) => ['key' => $key, 'section' => self::ALL[$key][0], 'label' => self::ALL[$key][1]], array_keys(self::ALL));
+        return array_map(
+            fn (string $key) => ['key' => $key, 'section' => self::ALL[$key][0], 'label' => self::ALL[$key][1]],
+            array_keys(self::ALL),
+        );
     }
 }

@@ -70,7 +70,13 @@ abstract class AdminTestCase extends TestCase
         tenancy()->initialize($this->tenant);
         $db = DB::connection('tenant');
         $db->statement('SET FOREIGN_KEY_CHECKS = 0');
-        foreach (array_diff($db->getSchemaBuilder()->getTableListing($db->getDatabaseName(), false), ['migrations', 'settings', 'users']) as $table) {
+        foreach (
+            array_diff($db->getSchemaBuilder()->getTableListing($db->getDatabaseName(), false), [
+                'migrations',
+                'settings',
+                'users',
+            ]) as $table
+        ) {
             $db->table($table)->delete();
         }
         $db->table('users')->where('role', '!=', User::ADMIN)->delete();
@@ -89,7 +95,10 @@ abstract class AdminTestCase extends TestCase
     /** Acts as a logged-in person of this Admin, the way the login page leaves the session. */
     protected function signIn(?User $user = null): static
     {
-        return $this->actingAs($user ?? $this->admin)->withSession(['auth_scope' => 'tenant:'.self::ADMIN, 'two_factor_passed' => true]);
+        return $this->actingAs($user ?? $this->admin)->withSession([
+            'auth_scope' => 'tenant:'.self::ADMIN,
+            'two_factor_passed' => true,
+        ]);
     }
 
     /** Acts as the Master Admin (a user of the central database). */
@@ -97,8 +106,10 @@ abstract class AdminTestCase extends TestCase
     {
         $this->startNewRequest();
 
-        return $this->actingAs(User::where('email', self::MASTER_EMAIL)->firstOrFail())
-            ->withSession(['auth_scope' => 'central', 'two_factor_passed' => true]);
+        return $this->actingAs(User::where('email', self::MASTER_EMAIL)->firstOrFail())->withSession([
+            'auth_scope' => 'central',
+            'two_factor_passed' => true,
+        ]);
     }
 
     /** Fresh central + Admin databases, once per test run. */
@@ -106,7 +117,10 @@ abstract class AdminTestCase extends TestCase
     {
         $central = config('database.connections.mysql');
         // migrate:fresh wipes the database: stop if a cached config ignored phpunit.xml.
-        if (! str_starts_with($central['database'], 'crm_test_') || ! str_starts_with(config('tenancy.database.prefix'), 'crm_test_')) {
+        if (
+            ! str_starts_with($central['database'], 'crm_test_') ||
+            ! str_starts_with(config('tenancy.database.prefix'), 'crm_test_')
+        ) {
             $this->fail('Tests must use the crm_test_* databases. Run "php artisan config:clear" and try again.');
         }
         $pdo = new PDO("mysql:host={$central['host']};port={$central['port']}", $central['username'], $central['password']);
@@ -117,13 +131,29 @@ abstract class AdminTestCase extends TestCase
 
         User::create(['name' => 'QA Master', 'email' => self::MASTER_EMAIL, 'password' => self::PASSWORD]);
         $package = Package::create([
-            'name' => 'Test plan', 'price_per_agent' => 1000, 'max_agents' => 50, 'included_incoming' => 1, 'included_outgoing' => 1, 'price_extra_incoming' => 300, 'price_extra_outgoing' => 200,
-            'recording_days' => 90, 'features' => array_keys(Package::FEATURES), 'is_active' => true,
+            'name' => 'Test plan',
+            'price_per_agent' => 1000,
+            'max_agents' => 50,
+            'included_incoming' => 1,
+            'included_outgoing' => 1,
+            'price_extra_incoming' => 300,
+            'price_extra_outgoing' => 200,
+            'recording_days' => 90,
+            'features' => array_keys(Package::FEATURES),
+            'is_active' => true,
         ]);
-        app(CreateAdmin::class)->create([
-            'code' => self::ADMIN, 'company_name' => 'QA Calls', 'contact_person' => 'QA Admin', 'mobile' => '9000000001',
-            'email' => self::ADMIN_EMAIL, 'package_id' => $package->id, 'expiry_date' => now()->addYear()->toDateString(),
-        ], self::PASSWORD);
+        app(CreateAdmin::class)->create(
+            [
+                'code' => self::ADMIN,
+                'company_name' => 'QA Calls',
+                'contact_person' => 'QA Admin',
+                'mobile' => '9000000001',
+                'email' => self::ADMIN_EMAIL,
+                'package_id' => $package->id,
+                'expiry_date' => now()->addYear()->toDateString(),
+            ],
+            self::PASSWORD,
+        );
         LoginDirectory::point(self::ADMIN_EMAIL, self::ADMIN);
     }
 }

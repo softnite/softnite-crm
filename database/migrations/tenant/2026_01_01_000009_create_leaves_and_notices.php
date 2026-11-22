@@ -20,12 +20,12 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->date('from_date');
             $table->date('to_date');
-            $table->string('kind', 10)->default('paid');        // paid | unpaid
+            $table->string('kind', 10)->default('paid'); // paid | unpaid
             $table->string('reason', 500);
-            $table->string('status', 10)->default('pending');   // pending | approved | rejected | cancelled
+            $table->string('status', 10)->default('pending'); // pending | approved | rejected | cancelled
             $table->foreignId('decided_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('decided_at')->nullable();
-            $table->string('note', 300)->nullable();            // manager's reply
+            $table->string('note', 300)->nullable(); // manager's reply
             $table->timestamps();
             $table->index(['user_id', 'from_date']);
         });

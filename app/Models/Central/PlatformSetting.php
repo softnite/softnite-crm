@@ -33,9 +33,12 @@ class PlatformSetting extends Model
 
     public static function put(string $key, mixed $value, bool $secret = false): void
     {
-        static::updateOrCreate(['key' => $key], [
-            'value' => $value === null || $value === '' ? null : ($secret ? encrypt((string) $value) : (string) $value),
-            'is_secret' => $secret,
-        ]);
+        static::updateOrCreate(
+            ['key' => $key],
+            [
+                'value' => $value === null || $value === '' ? null : ($secret ? encrypt((string) $value) : (string) $value),
+                'is_secret' => $secret,
+            ],
+        );
     }
 }

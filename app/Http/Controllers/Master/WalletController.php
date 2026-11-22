@@ -41,7 +41,11 @@ class WalletController extends Controller
                 'billing_mode' => $tenant->billing_mode,
             ],
             'transactions' => $tenant->walletTransactions()->latest('id')->paginate(30)->through(fn ($t) => $t->toListArray()),
-            'bills' => WalletInvoice::where('tenant_id', $tenant->id)->latest('id')->limit(20)->get()->map(fn ($i) => $i->toListArray()),
+            'bills' => WalletInvoice::where('tenant_id', $tenant->id)
+                ->latest('id')
+                ->limit(20)
+                ->get()
+                ->map(fn ($i) => $i->toListArray()),
             'methods' => WalletInvoice::METHODS,
         ]);
     }
@@ -72,8 +76,15 @@ class WalletController extends Controller
             'minute_rate_human' => ['nullable', 'numeric', 'min:0', 'max:1000'],
             'minute_rate_ai' => ['nullable', 'numeric', 'min:0', 'max:1000'],
         ]);
-        $tenant->update(['minute_rate_human' => $data['minute_rate_human'] ?? null, 'minute_rate_ai' => $data['minute_rate_ai'] ?? null]);
-        MasterAuditLog::record('minute_rates', $tenant->id, 'human '.($data['minute_rate_human'] ?? 'package').' · AI '.($data['minute_rate_ai'] ?? 'package'));
+        $tenant->update([
+            'minute_rate_human' => $data['minute_rate_human'] ?? null,
+            'minute_rate_ai' => $data['minute_rate_ai'] ?? null,
+        ]);
+        MasterAuditLog::record(
+            'minute_rates',
+            $tenant->id,
+            'human '.($data['minute_rate_human'] ?? 'package').' · AI '.($data['minute_rate_ai'] ?? 'package'),
+        );
 
         return back()->with('success', __('Saved.'));
     }
@@ -94,7 +105,11 @@ class WalletController extends Controller
             'video_rate_per_minute' => ['required', 'numeric', 'min:0', 'max:1000'],
         ]);
         $tenant->update($data);
-        MasterAuditLog::record('video_settings', $tenant->id, ($data['video_enabled'] ? 'on' : 'off')." · ₹{$data['video_rate_per_minute']}/min");
+        MasterAuditLog::record(
+            'video_settings',
+            $tenant->id,
+            ($data['video_enabled'] ? 'on' : 'off')." · ₹{$data['video_rate_per_minute']}/min",
+        );
 
         return back()->with('success', __('Saved.'));
     }

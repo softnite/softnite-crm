@@ -34,20 +34,31 @@ class SpeechToText
         $response = Http::timeout(120)
             ->withHeaders(['Authorization' => "Token $key"])
             ->withBody($audio->body(), $audio->header('Content-Type') ?: 'audio/wav')
-            ->post(self::URL.'?'.http_build_query([
-                'model' => 'nova-3',
-                'language' => 'multi',
-                'smart_format' => 'true',
-                'diarize' => 'true',      // marks who speaks: agent / customer
-                'punctuate' => 'true',
-            ]));
+            ->post(
+                self::URL.
+                    '?'.
+                    http_build_query([
+                        'model' => 'nova-3',
+                        'language' => 'multi',
+                        'smart_format' => 'true',
+                        'diarize' => 'true', // marks who speaks: agent / customer
+                        'punctuate' => 'true',
+                    ]),
+            );
         if (! $response->ok()) {
             throw new RuntimeException("Speech-to-text failed (HTTP {$response->status()}).");
         }
 
         $channel = $response->json('results.channels.0');
         $paragraphs = collect($channel['alternatives'][0]['paragraphs']['paragraphs'] ?? [])
-            ->map(fn ($p) => 'Speaker '.(($p['speaker'] ?? 0) + 1).': '.collect($p['sentences'] ?? [])->pluck('text')->implode(' '))
+            ->map(
+                fn ($p) => 'Speaker '.
+                    (($p['speaker'] ?? 0) + 1).
+                    ': '.
+                    collect($p['sentences'] ?? [])
+                        ->pluck('text')
+                        ->implode(' '),
+            )
             ->implode("\n");
 
         return [

@@ -25,7 +25,10 @@ class AccountController extends Controller
 
         return Inertia::render($page, [
             'twoFactor' => TwoFactor::enabled($user),
-            'trustedComputers' => TrustedDevice::where('scope', $user->scope())->where('user_id', $user->id)->where('expires_at', '>', now())->count(),
+            'trustedComputers' => TrustedDevice::where('scope', $user->scope())
+                ->where('user_id', $user->id)
+                ->where('expires_at', '>', now())
+                ->count(),
         ]);
     }
 

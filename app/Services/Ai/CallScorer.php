@@ -26,13 +26,16 @@ class CallScorer
         $points = config('crm.quality_points');
         $pointList = collect($points)->map(fn ($label, $key) => "- $key: $label")->implode("\n");
 
-        $prompt = "You review telecalling calls for an Indian call center. The transcript may be in Hindi, English or another Indian language, often mixed.\n\n"
-            ."Score the agent on each point from 0 to 20 (20 = excellent):\n$pointList\n\n"
-            ."Then write a summary of at most 2 short sentences in simple English: what the customer wanted and how the call ended.\n"
-            .($campaignScript ? "\nThe agent was asked to follow this script:\n<script>\n$campaignScript\n</script>\n" : '')
-            ."\n<transcript>\n$transcript\n</transcript>";
+        $prompt =
+            "You review telecalling calls for an Indian call center. The transcript may be in Hindi, English or another Indian language, often mixed.\n\n".
+            "Score the agent on each point from 0 to 20 (20 = excellent):\n$pointList\n\n".
+            "Then write a summary of at most 2 short sentences in simple English: what the customer wanted and how the call ended.\n".
+            ($campaignScript ? "\nThe agent was asked to follow this script:\n<script>\n$campaignScript\n</script>\n" : '').
+            "\n<transcript>\n$transcript\n</transcript>";
 
-        $properties = collect($points)->mapWithKeys(fn ($label, $key) => [$key => ['type' => 'integer', 'description' => "$label, 0 to 20"]])->all();
+        $properties = collect($points)
+            ->mapWithKeys(fn ($label, $key) => [$key => ['type' => 'integer', 'description' => "$label, 0 to 20"]])
+            ->all();
 
         $client = new Client(apiKey: $key);
         $message = $client->messages->create(
@@ -46,7 +49,12 @@ class CallScorer
                     'schema' => [
                         'type' => 'object',
                         'properties' => [
-                            'marks' => ['type' => 'object', 'properties' => $properties, 'required' => array_keys($points), 'additionalProperties' => false],
+                            'marks' => [
+                                'type' => 'object',
+                                'properties' => $properties,
+                                'required' => array_keys($points),
+                                'additionalProperties' => false,
+                            ],
                             'summary' => ['type' => 'string'],
                         ],
                         'required' => ['marks', 'summary'],
@@ -71,7 +79,9 @@ class CallScorer
             throw new RuntimeException('The AI answer could not be read.');
         }
 
-        $marks = collect(array_keys($points))->mapWithKeys(fn ($k) => [$k => max(0, min(20, (int) ($json['marks'][$k] ?? 0)))])->all();
+        $marks = collect(array_keys($points))
+            ->mapWithKeys(fn ($k) => [$k => max(0, min(20, (int) ($json['marks'][$k] ?? 0)))])
+            ->all();
 
         return ['marks' => $marks, 'total' => array_sum($marks), 'summary' => (string) $json['summary']];
     }

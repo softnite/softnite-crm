@@ -19,9 +19,30 @@ use Illuminate\Support\Carbon;
 class CallLog extends Model
 {
     protected $fillable = [
-        'operator', 'call_id', 'direction', 'last_event', 'dni', 'cli', 'lead_id', 'agent_id', 'group_id', 'language', 'agent_name',
-        'agent_number', 'dtmf', 'dial_status', 'started_at', 'ended_at', 'agent_started_at', 'agent_ended_at',
-        'total_seconds', 'talk_seconds', 'recording_url', 'is_missed', 'called_back_at', 'charged_amount',
+        'operator',
+        'call_id',
+        'direction',
+        'last_event',
+        'dni',
+        'cli',
+        'lead_id',
+        'agent_id',
+        'group_id',
+        'language',
+        'agent_name',
+        'agent_number',
+        'dtmf',
+        'dial_status',
+        'started_at',
+        'ended_at',
+        'agent_started_at',
+        'agent_ended_at',
+        'total_seconds',
+        'talk_seconds',
+        'recording_url',
+        'is_missed',
+        'called_back_at',
+        'charged_amount',
     ];
 
     protected function casts(): array
@@ -36,28 +57,39 @@ class CallLog extends Model
         ];
     }
 
+    /** @return BelongsTo<Lead, $this> */
     public function lead(): BelongsTo
     {
         return $this->belongsTo(Lead::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function agent(): BelongsTo
     {
         return $this->belongsTo(User::class, 'agent_id');
     }
 
-    /** One part per agent who had the call, in order. */
+    /**
+     * One part per agent who had the call, in order.
+     *
+     * @return HasMany<CallLeg, $this>
+     */
     public function legs(): HasMany
     {
         return $this->hasMany(CallLeg::class)->orderBy('id');
     }
 
+    /** @return HasOne<QualityScore, $this> */
     public function quality(): HasOne
     {
         return $this->hasOne(QualityScore::class);
     }
 
-    /** The AI's transcript and score (Phase 2), when AI scoring is on. */
+    /**
+     * The AI's transcript and score (Phase 2), when AI scoring is on.
+     *
+     * @return HasOne<AiCallReview, $this>
+     */
     public function aiReview(): HasOne
     {
         return $this->hasOne(AiCallReview::class);

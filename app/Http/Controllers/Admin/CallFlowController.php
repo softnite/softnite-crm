@@ -29,10 +29,15 @@ class CallFlowController extends Controller
     public function index(): Response
     {
         return Inertia::render('admin/CallFlows', [
-            'flows' => CallFlow::with('numbers:id,number,call_flow_id')->orderBy('name')->get()->map(fn (CallFlow $flow) => [
-                'id' => $flow->id, 'name' => $flow->name, 'is_active' => $flow->is_active, 'numbers' => $flow->numbers->pluck('number'),
-                'keys' => collect($flow->menu['options'] ?? [])->map(fn ($option) => "{$option['key']} · {$option['label']}"),
-            ]),
+            'flows' => CallFlow::with('numbers:id,number,call_flow_id')->orderBy('name')->get()->map(
+                fn (CallFlow $flow) => [
+                    'id' => $flow->id,
+                    'name' => $flow->name,
+                    'is_active' => $flow->is_active,
+                    'numbers' => $flow->numbers->pluck('number'),
+                    'keys' => collect($flow->menu['options'] ?? [])->map(fn ($option) => "{$option['key']} · {$option['label']}"),
+                ],
+            ),
             'freeNumbers' => VirtualNumber::usable()->where('direction', 'in')->whereNull('call_flow_id')->pluck('number'),
             'incomingCount' => VirtualNumber::usable()->where('direction', 'in')->count(),
             'departmentCount' => Group::count(),
@@ -55,14 +60,30 @@ class CallFlowController extends Controller
 
         return Inertia::render('admin/CallFlowEdit', [
             'flow' => [
-                ...$flow->only('id', 'name', 'welcome_text', 'welcome_language', 'welcome_audio', 'menu', 'group_id', 'hours',
-                    'closed_text', 'closed_audio', 'closed_action', 'is_active'),
+                ...$flow->only(
+                    'id',
+                    'name',
+                    'welcome_text',
+                    'welcome_language',
+                    'welcome_audio',
+                    'menu',
+                    'group_id',
+                    'hours',
+                    'closed_text',
+                    'closed_audio',
+                    'closed_action',
+                    'is_active',
+                ),
                 'number_ids' => $incoming->where('call_flow_id', $flow->id)->pluck('id')->values(),
             ],
-            'numbers' => $incoming->map(fn (VirtualNumber $n) => [
-                'id' => $n->id, 'number' => $n->number, 'label' => $n->label,
-                'used_by' => $n->call_flow_id !== $flow->id ? $n->flow?->name : null,
-            ]),
+            'numbers' => $incoming->map(
+                fn (VirtualNumber $n) => [
+                    'id' => $n->id,
+                    'number' => $n->number,
+                    'label' => $n->label,
+                    'used_by' => $n->call_flow_id !== $flow->id ? $n->flow?->name : null,
+                ],
+            ),
             'departments' => Group::withCount('users')->orderBy('name')->get()->map->only('id', 'name', 'users_count'),
             'campaigns' => Campaign::orderBy('name')->get(['id', 'name']),
             'languages' => Languages::options(),
@@ -77,7 +98,9 @@ class CallFlowController extends Controller
 
         // A number follows one flow: choosing it here takes it from its old flow.
         $numberIds = $request->validated('number_ids');
-        VirtualNumber::where('call_flow_id', $flow->id)->whereNotIn('id', $numberIds)->update(['call_flow_id' => null]);
+        VirtualNumber::where('call_flow_id', $flow->id)
+            ->whereNotIn('id', $numberIds)
+            ->update(['call_flow_id' => null]);
         VirtualNumber::whereIn('id', $numberIds)->update(['call_flow_id' => $flow->id]);
 
         return back()->with('success', __('Call flow saved.'));
@@ -113,6 +136,8 @@ class CallFlowController extends Controller
         $request->validate(['audio' => ['required', 'file', 'mimes:mp3,wav,ogg', 'max:5120']]);
         $file = $request->file('audio');
 
-        return response()->json(['path' => $file->storeAs(CallFlowRequest::audioFolder(), Str::random(24).'.'.$file->extension(), 'public')]);
+        return response()->json([
+            'path' => $file->storeAs(CallFlowRequest::audioFolder(), Str::random(24).'.'.$file->extension(), 'public'),
+        ]);
     }
 }

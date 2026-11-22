@@ -18,6 +18,7 @@ class SoftnitePartner extends Model
         return ['is_active' => 'boolean'];
     }
 
+    /** @return HasMany<Tenant, $this> */
     public function tenants(): HasMany
     {
         return $this->hasMany(Tenant::class, 'softnite_partner_id');

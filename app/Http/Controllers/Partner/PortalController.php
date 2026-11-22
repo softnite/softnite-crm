@@ -30,12 +30,15 @@ class PortalController extends Controller
         $partnerId = $request->user()->partner_id;
 
         return Inertia::render('partner/Dashboard', [
-            'campaigns' => Campaign::where('partner_id', $partnerId)->withCount([
-                'leads',
-                'leads as open_count' => fn ($q) => $q->workable(),
-                'leads as qualified_count' => fn ($q) => $q->where('status', 'qualified'),
-                'leads as not_interested_count' => fn ($q) => $q->where('status', 'not_interested'),
-            ])->latest()->get(),
+            'campaigns' => Campaign::where('partner_id', $partnerId)
+                ->withCount([
+                    'leads',
+                    'leads as open_count' => fn ($q) => $q->workable(),
+                    'leads as qualified_count' => fn ($q) => $q->where('status', 'qualified'),
+                    'leads as not_interested_count' => fn ($q) => $q->where('status', 'not_interested'),
+                ])
+                ->latest()
+                ->get(),
             'openTickets' => Ticket::where('partner_id', $partnerId)->where('status', '!=', 'closed')->count(),
             'unpaid' => (float) Invoice::where('partner_id', $partnerId)->where('status', 'unpaid')->sum('total'),
         ]);
@@ -49,9 +52,15 @@ class PortalController extends Controller
         $result = $importer->import($request->file('file'), $campaign->id);
         $assigner->assign(Lead::where('campaign_id', $campaign->id)->whereNull('assigned_to')->with('campaign')->get());
 
-        return back()->with('success', __(':added leads added, :duplicates duplicates skipped, :dnd DND, :invalid invalid.', [
-            'added' => $result->added, 'duplicates' => $result->duplicates, 'dnd' => $result->dnd, 'invalid' => $result->invalid,
-        ]));
+        return back()->with(
+            'success',
+            __(':added leads added, :duplicates duplicates skipped, :dnd DND, :invalid invalid.', [
+                'added' => $result->added,
+                'duplicates' => $result->duplicates,
+                'dnd' => $result->dnd,
+                'invalid' => $result->invalid,
+            ]),
+        );
     }
 
     public function calls(Request $request): Response
@@ -59,7 +68,8 @@ class PortalController extends Controller
         $partnerId = $request->user()->partner_id;
         $calls = CallLog::with(['lead:id,name,campaign_id', 'agent:id,name', 'quality'])
             ->whereHas('lead.campaign', fn ($q) => $q->where('partner_id', $partnerId))
-            ->latest('started_at')->paginate(50)
+            ->latest('started_at')
+            ->paginate(50)
             ->through(fn (CallLog $c) => [...$c->toListArray(), 'marks' => $c->quality?->marks]);
 
         return Inertia::render('partner/Calls', ['calls' => $calls, 'qualityPoints' => config('crm.quality_points')]);
@@ -70,13 +80,21 @@ class PortalController extends Controller
     {
         abort_unless($call->safeRecordingUrl() && $call->lead?->campaign?->partner_id === $request->user()->partner_id, 403);
 
-        return response()->stream(function () use ($call) {
-            $body = Http::withOptions(['stream' => true])->timeout(60)->get($call->safeRecordingUrl())->toPsrResponse()->getBody();
-            while (! $body->eof()) {
-                echo $body->read(8192);
-                flush();
-            }
-        }, 200, ['Content-Type' => 'audio/wav']);
+        return response()->stream(
+            function () use ($call) {
+                $body = Http::withOptions(['stream' => true])
+                    ->timeout(60)
+                    ->get($call->safeRecordingUrl())
+                    ->toPsrResponse()
+                    ->getBody();
+                while (! $body->eof()) {
+                    echo $body->read(8192);
+                    flush();
+                }
+            },
+            200,
+            ['Content-Type' => 'audio/wav'],
+        );
     }
 
     public function billing(Request $request): Response
@@ -85,7 +103,10 @@ class PortalController extends Controller
 
         return Inertia::render('partner/Billing', [
             'invoices' => Invoice::where('partner_id', $partnerId)->latest('date')->get(),
-            'documents' => Document::where('owner_type', 'partner')->where('owner_id', $partnerId)->latest()->get(['id', 'type', 'title', 'period', 'created_at']),
+            'documents' => Document::where('owner_type', 'partner')
+                ->where('owner_id', $partnerId)
+                ->latest()
+                ->get(['id', 'type', 'title', 'period', 'created_at']),
             'documentTypes' => Document::TYPES,
         ]);
     }

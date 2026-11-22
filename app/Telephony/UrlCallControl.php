@@ -35,9 +35,10 @@ class UrlCallControl
         }
         UrlDialer::assertPublicHttps($url);
 
-        $response = Setting::get('call_control_method', 'GET') === 'POST'
-            ? Http::timeout(10)->acceptJson()->post($url, $values)
-            : Http::timeout(10)->acceptJson()->get($url);
+        $response =
+            Setting::get('call_control_method', 'GET') === 'POST'
+                ? Http::timeout(10)->acceptJson()->post($url, $values)
+                : Http::timeout(10)->acceptJson()->get($url);
 
         if ($response->failed()) {
             throw new RuntimeException('The operator did not accept it (HTTP '.$response->status().').');

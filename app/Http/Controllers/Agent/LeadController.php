@@ -21,16 +21,21 @@ class LeadController extends Controller
         $this->authorizeLead($request, $lead);
         $lead->load('campaign.scripts', 'activities.user:id,name');
 
-        $script = $lead->campaign?->scriptFor($request->user()->locale)
-            ?? $lead->campaign?->scriptFor($lead->language ?? 'hi');
+        $script = $lead->campaign?->scriptFor($request->user()->locale) ?? $lead->campaign?->scriptFor($lead->language ?? 'hi');
 
         return Inertia::render('agent/Lead', [
             'lead' => $lead->toAgentArray(),
             'script' => $script ? ['language' => $script->language, 'text' => $script->script, 'qa' => $script->qa ?? []] : null,
             'otherScripts' => $lead->campaign?->scripts->pluck('language') ?? [],
-            'history' => $lead->activities->take(20)->map(fn ($a) => [
-                'type' => $a->type, 'outcome' => $a->outcome, 'note' => $a->note, 'user' => $a->user?->name, 'at' => $a->created_at?->toIso8601String(),
-            ]),
+            'history' => $lead->activities->take(20)->map(
+                fn ($a) => [
+                    'type' => $a->type,
+                    'outcome' => $a->outcome,
+                    'note' => $a->note,
+                    'user' => $a->user?->name,
+                    'at' => $a->created_at?->toIso8601String(),
+                ],
+            ),
             'outcomes' => config('crm.outcomes'),
             'canCall' => $operators->current()->canDialOut(),
         ]);
@@ -59,7 +64,10 @@ class LeadController extends Controller
         $lead->log('outcome', $data['outcome'], $data['note'] ?? null);
 
         if ($wasMissedCall) {
-            CallLog::where('lead_id', $lead->id)->where('is_missed', true)->whereNull('called_back_at')->update(['called_back_at' => now()]);
+            CallLog::where('lead_id', $lead->id)
+                ->where('is_missed', true)
+                ->whereNull('called_back_at')
+                ->update(['called_back_at' => now()]);
         }
 
         return redirect('/agent')->with('success', __('Saved'));

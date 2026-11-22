@@ -43,7 +43,9 @@ class NumberUpload
                 continue;
             }
             PhoneNumber::create([
-                'number' => $number, 'direction' => $direction, 'is_active' => true,
+                'number' => $number,
+                'direction' => $direction,
+                'is_active' => true,
                 'operator' => Str::limit(trim((string) ($row['operator'] ?? '')), 40, '') ?: null,
                 'remark' => Str::limit(trim((string) ($row['remark'] ?? '')), 150, '') ?: null,
             ]);

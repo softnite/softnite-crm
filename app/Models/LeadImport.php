@@ -10,6 +10,7 @@ class LeadImport extends Model
 {
     protected $fillable = ['file_name', 'campaign_id', 'total', 'added', 'duplicates', 'dnd', 'invalid', 'created_by'];
 
+    /** @return BelongsTo<Campaign, $this> */
     public function campaign(): BelongsTo
     {
         return $this->belongsTo(Campaign::class);

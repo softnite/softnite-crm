@@ -33,7 +33,12 @@ use RuntimeException;
  */
 class WalletRecharge
 {
-    public function __construct(private SoftniteRazorpay $razorpay, private Wallet $wallet, private NumberFees $numberFees, private BillingMode $billingMode) {}
+    public function __construct(
+        private SoftniteRazorpay $razorpay,
+        private Wallet $wallet,
+        private NumberFees $numberFees,
+        private BillingMode $billingMode,
+    ) {}
 
     public static function settings(): array
     {
@@ -58,13 +63,17 @@ class WalletRecharge
     {
         $s = self::settings();
         $taxable = round($amount, 2);
-        $gst = round($taxable * $s['gst_rate'] / 100, 2);
+        $gst = round(($taxable * $s['gst_rate']) / 100, 2);
         $intra = $s['seller_state'] && $buyerState && strcasecmp($s['seller_state'], $buyerState) === 0;
         $cgst = $intra ? round($gst / 2, 2) : 0;
 
         return [
-            'taxable' => $taxable, 'gst_rate' => $s['gst_rate'], 'cgst' => $cgst, 'sgst' => $intra ? round($gst - $cgst, 2) : 0,
-            'igst' => $intra ? 0 : $gst, 'total' => round($taxable + $gst, 2),
+            'taxable' => $taxable,
+            'gst_rate' => $s['gst_rate'],
+            'cgst' => $cgst,
+            'sgst' => $intra ? round($gst - $cgst, 2) : 0,
+            'igst' => $intra ? 0 : $gst,
+            'total' => round($taxable + $gst, 2),
         ];
     }
 
@@ -72,10 +81,18 @@ class WalletRecharge
     {
         $s = self::settings();
 
-        return DB::connection((new WalletInvoice)->getConnectionName())->transaction(function () use ($tenant, $amount, $s, $askedBy) {
+        return DB::connection((new WalletInvoice)->getConnectionName())->transaction(function () use (
+            $tenant,
+            $amount,
+            $s,
+            $askedBy,
+        ) {
             // Next number in this financial year: SNC/26-27/0001, 0002 … (locked so two bills never share a number)
             $prefix = $s['invoice_prefix'].'/'.FinancialYear::label().'/';
-            $last = WalletInvoice::where('invoice_no', 'like', $prefix.'%')->lockForUpdate()->orderByDesc('id')->value('invoice_no');
+            $last = WalletInvoice::where('invoice_no', 'like', $prefix.'%')
+                ->lockForUpdate()
+                ->orderByDesc('id')
+                ->value('invoice_no');
             $seq = $last ? ((int) substr($last, strlen($prefix))) + 1 : 1;
 
             return WalletInvoice::create([
@@ -100,10 +117,12 @@ class WalletRecharge
     /** Active human and AI agents of an Admin (counted in its own database). @return array{human: int, ai: int} */
     public static function agentCounts(Tenant $tenant): array
     {
-        return $tenant->run(fn () => [
-            'human' => User::where('role', User::AGENT)->where('is_active', true)->where('agent_kind', '!=', 'ai')->count(),
-            'ai' => User::where('role', User::AGENT)->where('is_active', true)->where('agent_kind', 'ai')->count(),
-        ]);
+        return $tenant->run(
+            fn () => [
+                'human' => User::where('role', User::AGENT)->where('is_active', true)->where('agent_kind', '!=', 'ai')->count(),
+                'ai' => User::where('role', User::AGENT)->where('is_active', true)->where('agent_kind', 'ai')->count(),
+            ],
+        );
     }
 
     /**
@@ -113,8 +132,14 @@ class WalletRecharge
      *
      * @return array{seats: int, ai_seats: int, months: int, lines: list<array{label: string, detail: string, amount: float}>, amount: float}
      */
-    public function renewalQuote(Tenant $tenant, Package $package, int $months, ?int $seats = null, ?int $aiSeats = null, ?float $planAmount = null): array
-    {
+    public function renewalQuote(
+        Tenant $tenant,
+        Package $package,
+        int $months,
+        ?int $seats = null,
+        ?int $aiSeats = null,
+        ?float $planAmount = null,
+    ): array {
         if ($seats === null || $aiSeats === null) {
             $counts = self::agentCounts($tenant);
             $seats ??= max(1, $counts['human']);
@@ -131,7 +156,13 @@ class WalletRecharge
             ...$this->numberFees->lines($tenant, $package, $months),
         ];
 
-        return ['seats' => $seats, 'ai_seats' => $aiSeats, 'months' => $months, 'lines' => $lines, 'amount' => round(array_sum(array_column($lines, 'amount')), 2)];
+        return [
+            'seats' => $seats,
+            'ai_seats' => $aiSeats,
+            'months' => $months,
+            'lines' => $lines,
+            'amount' => round(array_sum(array_column($lines, 'amount')), 2),
+        ];
     }
 
     /** The months a renewal covers: from the day after "valid till" (or from today when already expired). */
@@ -143,14 +174,28 @@ class WalletRecharge
     }
 
     /** $amount = the plan's price typed by the Master Admin (numbers above the plan are added to it). */
-    public function createRenewal(Tenant $tenant, Package $package, int $months, ?int $seats = null, ?float $amount = null, ?string $askedBy = null, ?int $aiSeats = null): WalletInvoice
-    {
+    public function createRenewal(
+        Tenant $tenant,
+        Package $package,
+        int $months,
+        ?int $seats = null,
+        ?float $amount = null,
+        ?string $askedBy = null,
+        ?int $aiSeats = null,
+    ): WalletInvoice {
         $quote = $this->renewalQuote($tenant, $package, $months, $seats, $aiSeats, $amount);
         [$from, $to] = self::nextPeriod($tenant, $months);
         $invoice = $this->create($tenant, $quote['amount'], $askedBy);
         $invoice->update([
-            'kind' => WalletInvoice::KIND_RENEWAL, 'package_id' => $package->id, 'package_name' => $package->name,
-            'months' => $months, 'seats' => $quote['seats'], 'ai_seats' => $quote['ai_seats'], 'period_from' => $from, 'period_to' => $to, 'lines' => $quote['lines'],
+            'kind' => WalletInvoice::KIND_RENEWAL,
+            'package_id' => $package->id,
+            'package_name' => $package->name,
+            'months' => $months,
+            'seats' => $quote['seats'],
+            'ai_seats' => $quote['ai_seats'],
+            'period_from' => $from,
+            'period_to' => $to,
+            'lines' => $quote['lines'],
             'notes' => null, // the lines say it all
         ]);
 
@@ -171,12 +216,22 @@ class WalletRecharge
             'amount' => (int) round((float) $invoice->total * 100),
             'currency' => 'INR',
             'accept_partial' => false,
-            'description' => $invoice->isRenewal() ? "{$invoice->invoice_no} · Softnite CRM {$invoice->package_name} plan, {$invoice->months} month(s)" : "{$invoice->invoice_no} · Softnite CRM wallet recharge",
+            'description' => $invoice->isRenewal()
+                ? "{$invoice->invoice_no} · Softnite CRM {$invoice->package_name} plan, {$invoice->months} month(s)"
+                : "{$invoice->invoice_no} · Softnite CRM wallet recharge",
             'reference_id' => mb_substr($invoice->invoice_no.'-'.$attempt, 0, 40), // must be unique per link
             'expire_by' => now()->addDays(7)->timestamp,
-            'customer' => array_filter(['name' => $invoice->company_name, 'email' => $invoice->email, 'contact' => $invoice->mobile]),
+            'customer' => array_filter([
+                'name' => $invoice->company_name,
+                'email' => $invoice->email,
+                'contact' => $invoice->mobile,
+            ]),
             'notify' => ['sms' => false, 'email' => false],
-            'notes' => ['wallet_invoice_id' => (string) $invoice->id, 'invoice_no' => $invoice->invoice_no, 'admin' => $invoice->tenant_id],
+            'notes' => [
+                'wallet_invoice_id' => (string) $invoice->id,
+                'invoice_no' => $invoice->invoice_no,
+                'admin' => $invoice->tenant_id,
+            ],
             'callback_url' => url($invoice->isRenewal() ? '/admin/plan' : '/admin/wallet'),
             'callback_method' => 'get',
         ]);
@@ -196,16 +251,32 @@ class WalletRecharge
             return false;
         }
         $payment = collect($link['payments'] ?? [])->firstWhere('status', 'captured') ?? ($link['payments'][0] ?? []);
-        $this->markPaid($invoice, 'razorpay', $payment['payment_id'] ?? null,
-            isset($payment['created_at']) ? Carbon::createFromTimestamp($payment['created_at']) : now(), $payment['payment_id'] ?? null);
+        $this->markPaid(
+            $invoice,
+            'razorpay',
+            $payment['payment_id'] ?? null,
+            isset($payment['created_at']) ? Carbon::createFromTimestamp($payment['created_at']) : now(),
+            $payment['payment_id'] ?? null,
+        );
 
         return true;
     }
 
     /** Bill paid → its taxable amount into the wallet. Safe to call twice (webhook + check): money is added once. */
-    public function markPaid(WalletInvoice $invoice, string $method, ?string $reference, ?Carbon $paidAt = null, ?string $razorpayPaymentId = null): WalletInvoice
-    {
-        $paid = DB::connection($invoice->getConnectionName())->transaction(function () use ($invoice, $method, $reference, $paidAt, $razorpayPaymentId) {
+    public function markPaid(
+        WalletInvoice $invoice,
+        string $method,
+        ?string $reference,
+        ?Carbon $paidAt = null,
+        ?string $razorpayPaymentId = null,
+    ): WalletInvoice {
+        $paid = DB::connection($invoice->getConnectionName())->transaction(function () use (
+            $invoice,
+            $method,
+            $reference,
+            $paidAt,
+            $razorpayPaymentId,
+        ) {
             $invoice = WalletInvoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
             if ($invoice->status === WalletInvoice::PAID) {
                 return $invoice;
@@ -214,8 +285,11 @@ class WalletRecharge
                 throw new RuntimeException('This bill was cancelled.');
             }
             $invoice->update([
-                'status' => WalletInvoice::PAID, 'payment_method' => $method, 'payment_reference' => $reference,
-                'razorpay_payment_id' => $razorpayPaymentId ?? $invoice->razorpay_payment_id, 'paid_at' => $paidAt ?? now(),
+                'status' => WalletInvoice::PAID,
+                'payment_method' => $method,
+                'payment_reference' => $reference,
+                'razorpay_payment_id' => $razorpayPaymentId ?? $invoice->razorpay_payment_id,
+                'paid_at' => $paidAt ?? now(),
             ]);
             if ($invoice->isRenewal()) {
                 // Period worked out again at payment time (the Admin may have renewed meanwhile).
@@ -225,8 +299,17 @@ class WalletRecharge
                 $invoice->update(['period_from' => $from, 'period_to' => $to]);
                 $this->billingMode->set($tenant, BillingMode::INVOICE);
             } else {
-                $this->wallet->creditOnce($invoice->tenant, (float) $invoice->taxable, 'recharge', $invoice->invoice_no,
-                    'Bill '.$invoice->invoice_no.' paid by '.(WalletInvoice::METHODS[$method] ?? $method).($reference ? " ($reference)" : ''));
+                $this->wallet->creditOnce(
+                    $invoice->tenant,
+                    (float) $invoice->taxable,
+                    'recharge',
+                    $invoice->invoice_no,
+                    'Bill '.
+                        $invoice->invoice_no.
+                        ' paid by '.
+                        (WalletInvoice::METHODS[$method] ?? $method).
+                        ($reference ? " ($reference)" : ''),
+                );
             }
 
             return $invoice;
@@ -247,7 +330,10 @@ class WalletRecharge
         if ($invoice->razorpay_link_id) {
             rescue(fn () => $this->razorpay->cancelLink($invoice->razorpay_link_id), report: false);
         }
-        $invoice->update(['status' => WalletInvoice::CANCELLED, 'notes' => mb_substr(trim($invoice->notes."\nCancelled: ".($reason ?: '—')), 0, 500)]);
+        $invoice->update([
+            'status' => WalletInvoice::CANCELLED,
+            'notes' => mb_substr(trim($invoice->notes."\nCancelled: ".($reason ?: '—')), 0, 500),
+        ]);
     }
 
     /** Emails the bill (PDF + Pay button). Returns the address it went to. */

@@ -26,10 +26,23 @@ class ClearTestData extends Command
 
     /** Work tables, children first. */
     private const WORK = [
-        'ai_call_reviews', 'quality_scores', 'call_events', 'call_logs',
-        'lead_activities', 'leads', 'lead_imports',
-        'chat_messages', 'video_calls', 'notice_reads', 'notices', 'leave_requests',
-        'ticket_replies', 'tickets', 'agent_status_logs', 'attendances', 'audit_logs',
+        'ai_call_reviews',
+        'quality_scores',
+        'call_events',
+        'call_logs',
+        'lead_activities',
+        'leads',
+        'lead_imports',
+        'chat_messages',
+        'video_calls',
+        'notice_reads',
+        'notices',
+        'leave_requests',
+        'ticket_replies',
+        'tickets',
+        'agent_status_logs',
+        'attendances',
+        'audit_logs',
     ];
 
     private const ACCOUNTS = ['payslips', 'advances', 'invoices', 'documents', 'signups'];
@@ -42,10 +55,13 @@ class ClearTestData extends Command
 
             return self::FAILURE;
         }
-        $tables = [...self::WORK, ...($this->option('accounts') ? self::ACCOUNTS : [])];
+        $tables = [...self::WORK, ...$this->option('accounts') ? self::ACCOUNTS : []];
 
         $tenant->run(function () use ($tables) {
-            $this->table(['Table', 'Rows to delete'], collect($tables)->filter(fn ($t) => Schema::hasTable($t))->map(fn ($t) => [$t, DB::table($t)->count()]));
+            $this->table(
+                ['Table', 'Rows to delete'],
+                collect($tables)->filter(fn ($t) => Schema::hasTable($t))->map(fn ($t) => [$t, DB::table($t)->count()]),
+            );
         });
 
         $typed = $this->ask("Type the Admin code \"{$tenant->id}\" to delete these rows (anything else cancels)");
@@ -64,7 +80,9 @@ class ClearTestData extends Command
             }
             Schema::enableForeignKeyConstraints();
             // Agents start fresh: offline, no open status.
-            DB::table('users')->where('role', 'agent')->update(['status' => 'offline', 'status_changed_at' => null, 'last_seen_at' => null]);
+            DB::table('users')
+                ->where('role', 'agent')
+                ->update(['status' => 'offline', 'status_changed_at' => null, 'last_seen_at' => null]);
             // Files of the deleted rows.
             Storage::disk('local')->deleteDirectory('video-calls/'.$tenant->id);
             if ($this->option('accounts')) {

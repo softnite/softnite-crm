@@ -19,8 +19,14 @@ use Illuminate\Http\Request;
  */
 class OperatorWebhookController extends Controller
 {
-    public function __invoke(Request $request, string $operator, string $token, string $event, OperatorRegistry $operators, CallRecorder $recorder): JsonResponse
-    {
+    public function __invoke(
+        Request $request,
+        string $operator,
+        string $token,
+        string $event,
+        OperatorRegistry $operators,
+        CallRecorder $recorder,
+    ): JsonResponse {
         if (! SenderCheck::allows($request)) {
             return response()->json(['status' => 'forbidden'], 403);
         }

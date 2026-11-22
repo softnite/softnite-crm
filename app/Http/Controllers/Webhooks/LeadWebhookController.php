@@ -27,7 +27,7 @@ class LeadWebhookController extends Controller
         $lead = $intake->add('justdial', [
             'ref' => $f['leadid'] ?? null,
             'name' => trim(($f['prefix'] ?? '').' '.($f['name'] ?? '')),
-            'phone' => $f['mobile'] ?? $f['phone'] ?? '',
+            'phone' => $f['mobile'] ?? ($f['phone'] ?? ''),
             'email' => $f['email'] ?? null,
             'city' => $f['city'] ?? null,
             'extra' => ['area' => $f['area'] ?? null, 'category' => $f['category'] ?? null, 'branch' => $f['brancharea'] ?? null],
@@ -44,15 +44,31 @@ class LeadWebhookController extends Controller
         $source = in_array($f['source'] ?? '', ['privyr', 'website', 'zapier'], true) ? $f['source'] : 'webhook';
 
         $lead = $intake->add($source, [
-            'ref' => $f['ref'] ?? $f['id'] ?? null,
-            'name' => $f['name'] ?? $f['full_name'] ?? null,
-            'phone' => $f['phone'] ?? $f['mobile'] ?? $f['phone_number'] ?? '',
+            'ref' => $f['ref'] ?? ($f['id'] ?? null),
+            'name' => $f['name'] ?? ($f['full_name'] ?? null),
+            'phone' => $f['phone'] ?? ($f['mobile'] ?? ($f['phone_number'] ?? '')),
             'email' => $f['email'] ?? null,
             'city' => $f['city'] ?? null,
             'state' => $f['state'] ?? null,
             'language' => $f['language'] ?? null,
-            'extra' => collect($f)->except(['name', 'full_name', 'phone', 'mobile', 'phone_number', 'email', 'city', 'state', 'language', 'source', 'ref', 'id'])
-                ->filter(fn ($v) => is_scalar($v))->take(20)->all(),
+            'extra' => collect($f)
+                ->except([
+                    'name',
+                    'full_name',
+                    'phone',
+                    'mobile',
+                    'phone_number',
+                    'email',
+                    'city',
+                    'state',
+                    'language',
+                    'source',
+                    'ref',
+                    'id',
+                ])
+                ->filter(fn ($v) => is_scalar($v))
+                ->take(20)
+                ->all(),
         ]);
 
         return response()->json(['status' => 'ok', 'created' => (bool) $lead]);
@@ -69,8 +85,9 @@ class LeadWebhookController extends Controller
         abort_unless($saved !== '' && hash_equals($saved, (string) $request->input('google_key')), 403);
 
         // user_column_data: [{column_id: "FULL_NAME", string_value: "…"}, …]
-        $col = collect($request->input('user_column_data', []))
-            ->mapWithKeys(fn ($c) => [strtoupper((string) ($c['column_id'] ?? '')) => (string) ($c['string_value'] ?? '')]);
+        $col = collect($request->input('user_column_data', []))->mapWithKeys(
+            fn ($c) => [strtoupper((string) ($c['column_id'] ?? '')) => (string) ($c['string_value'] ?? '')],
+        );
         $name = $col['FULL_NAME'] ?? trim(($col['FIRST_NAME'] ?? '').' '.($col['LAST_NAME'] ?? ''));
 
         $lead = $intake->add('google', [
@@ -80,8 +97,11 @@ class LeadWebhookController extends Controller
             'email' => $col['EMAIL'] ?? null,
             'city' => $col['CITY'] ?? null,
             'state' => $col['REGION'] ?? null,
-            'extra' => ['google_campaign' => $request->input('campaign_id'), 'test' => $request->boolean('is_test') ? 'yes' : null]
-                + $col->except(['FULL_NAME', 'FIRST_NAME', 'LAST_NAME', 'PHONE_NUMBER', 'EMAIL', 'CITY', 'REGION'])->take(15)->all(),
+            'extra' => ['google_campaign' => $request->input('campaign_id'), 'test' => $request->boolean('is_test') ? 'yes' : null] +
+                $col
+                    ->except(['FULL_NAME', 'FIRST_NAME', 'LAST_NAME', 'PHONE_NUMBER', 'EMAIL', 'CITY', 'REGION'])
+                    ->take(15)
+                    ->all(),
         ]);
 
         return response()->json(['status' => 'ok', 'created' => (bool) $lead]);

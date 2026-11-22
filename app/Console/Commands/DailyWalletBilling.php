@@ -17,18 +17,20 @@ class DailyWalletBilling extends Command
 
     public function handle(AgentBilling $billing, NumberFees $numberFees): int
     {
-        Tenant::where('status', 'active')->get()->each(function (Tenant $tenant) use ($billing, $numberFees) {
-            try {
-                $done = $tenant->run(fn () => $billing->daily());
-                $done['numbers'] = $numberFees->chargeMonth($tenant);
-                if (array_sum($done)) {
-                    $this->info("{$tenant->id}: ".json_encode($done));
+        Tenant::where('status', 'active')
+            ->get()
+            ->each(function (Tenant $tenant) use ($billing, $numberFees) {
+                try {
+                    $done = $tenant->run(fn () => $billing->daily());
+                    $done['numbers'] = $numberFees->chargeMonth($tenant);
+                    if (array_sum($done)) {
+                        $this->info("{$tenant->id}: ".json_encode($done));
+                    }
+                } catch (Throwable $e) {
+                    report($e);
+                    $this->error("{$tenant->id}: {$e->getMessage()}");
                 }
-            } catch (Throwable $e) {
-                report($e);
-                $this->error("{$tenant->id}: {$e->getMessage()}");
-            }
-        });
+            });
 
         return self::SUCCESS;
     }

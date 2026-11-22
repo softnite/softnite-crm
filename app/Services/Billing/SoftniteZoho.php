@@ -37,8 +37,11 @@ class SoftniteZoho
     {
         $s = self::settings();
 
-        return $s['enabled'] && $s['client_id'] !== '' && $s['organization_id'] !== '' && filled(PlatformSetting::get('zoho_client_secret'))
-            && (filled(PlatformSetting::get('zoho_refresh_token')) || filled(PlatformSetting::get('zoho_grant_code')));
+        return $s['enabled'] &&
+            $s['client_id'] !== '' &&
+            $s['organization_id'] !== '' &&
+            filled(PlatformSetting::get('zoho_client_secret')) &&
+            (filled(PlatformSetting::get('zoho_refresh_token')) || filled(PlatformSetting::get('zoho_grant_code')));
     }
 
     private function z(): ZohoBooks
@@ -52,16 +55,23 @@ class SoftniteZoho
         $s = self::settings();
 
         // A used / refused grant code is forgotten either way (it never works twice).
-        return $this->z = new ZohoBooks([
-            'data_center' => $s['data_center'], 'organization_id' => $s['organization_id'], 'client_id' => $s['client_id'],
-            'client_secret' => PlatformSetting::get('zoho_client_secret'), 'refresh_token' => PlatformSetting::get('zoho_refresh_token'),
-            'grant_code' => PlatformSetting::get('zoho_grant_code'),
-        ], 'zoho:token:softnite-crm', function (?string $refresh) {
-            if ($refresh) {
-                PlatformSetting::put('zoho_refresh_token', $refresh, secret: true);
-            }
-            PlatformSetting::put('zoho_grant_code', null, secret: true);
-        });
+        return $this->z = new ZohoBooks(
+            [
+                'data_center' => $s['data_center'],
+                'organization_id' => $s['organization_id'],
+                'client_id' => $s['client_id'],
+                'client_secret' => PlatformSetting::get('zoho_client_secret'),
+                'refresh_token' => PlatformSetting::get('zoho_refresh_token'),
+                'grant_code' => PlatformSetting::get('zoho_grant_code'),
+            ],
+            'zoho:token:softnite-crm',
+            function (?string $refresh) {
+                if ($refresh) {
+                    PlatformSetting::put('zoho_refresh_token', $refresh, secret: true);
+                }
+                PlatformSetting::put('zoho_grant_code', null, secret: true);
+            },
+        );
     }
 
     /** Read-only check of the keys: [ok, message]. */
@@ -77,11 +87,29 @@ class SoftniteZoho
     {
         $since = now()->subDays(120)->toDateString();
         $todo = WalletInvoice::whereDate('invoice_date', '>=', $since)
-            ->where(fn ($q) => $q
-                ->where(fn ($w) => $w->where('status', '!=', WalletInvoice::CANCELLED)->where(fn ($x) => $x->whereNull('zoho_invoice_id')->orWhere('zoho_status', 'failed')))
-                ->orWhere(fn ($w) => $w->where('status', WalletInvoice::PAID)->whereNotNull('zoho_invoice_id')->whereNull('zoho_payment_id'))
-                ->orWhere(fn ($w) => $w->where('status', WalletInvoice::CANCELLED)->whereNotNull('zoho_invoice_id')->where('zoho_status', '!=', 'void')))
-            ->orderBy('id')->limit($limit)->get();
+            ->where(
+                fn ($q) => $q
+                    ->where(
+                        fn ($w) => $w
+                            ->where('status', '!=', WalletInvoice::CANCELLED)
+                            ->where(fn ($x) => $x->whereNull('zoho_invoice_id')->orWhere('zoho_status', 'failed')),
+                    )
+                    ->orWhere(
+                        fn ($w) => $w
+                            ->where('status', WalletInvoice::PAID)
+                            ->whereNotNull('zoho_invoice_id')
+                            ->whereNull('zoho_payment_id'),
+                    )
+                    ->orWhere(
+                        fn ($w) => $w
+                            ->where('status', WalletInvoice::CANCELLED)
+                            ->whereNotNull('zoho_invoice_id')
+                            ->where('zoho_status', '!=', 'void'),
+                    ),
+            )
+            ->orderBy('id')
+            ->limit($limit)
+            ->get();
         $c = ['ok' => 0, 'failed' => 0];
         $errors = [];
         foreach ($todo as $inv) {
@@ -110,7 +138,11 @@ class SoftniteZoho
 
             if (! $inv->zoho_invoice_id) {
                 $found = $this->z()->get('invoices', ['invoice_number' => $inv->invoice_no])['invoices'][0]['invoice_id'] ?? null;
-                $id = $found ?: ($this->z()->post('invoices', $this->body($inv), ['ignore_auto_number_generation' => 'true'])['invoice']['invoice_id'] ?? null);
+                $id =
+                    $found ?:
+                    $this->z()->post('invoices', $this->body($inv), ['ignore_auto_number_generation' => 'true'])['invoice'][
+                            'invoice_id'
+                        ] ?? null;
                 if (! $id) {
                     throw new RuntimeException('Zoho did not return an invoice id.');
                 }
@@ -123,23 +155,35 @@ class SoftniteZoho
 
             if ($inv->status === WalletInvoice::PAID && ! $inv->zoho_payment_id) {
                 $mode = match ($inv->payment_method) {
-                    'cash' => 'cash', 'cheque' => 'check', default => 'banktransfer'
+                    'cash' => 'cash',
+                    'cheque' => 'check',
+                    default => 'banktransfer',
                 };
                 $pay = $this->z()->post('customerpayments', [
                     'customer_id' => $this->contact($inv),
                     'payment_mode' => $mode,
                     'amount' => (float) $inv->total,
                     'date' => ($inv->paid_at ?? now())->toDateString(),
-                    'reference_number' => Str::limit((string) ($inv->razorpay_payment_id ?: $inv->payment_reference ?: $inv->invoice_no), 50, ''),
+                    'reference_number' => Str::limit(
+                        (string) ($inv->razorpay_payment_id ?: $inv->payment_reference ?: $inv->invoice_no),
+                        50,
+                        '',
+                    ),
                     'description' => 'Softnite CRM — '.(WalletInvoice::METHODS[$inv->payment_method] ?? $inv->payment_method),
                     'invoices' => [['invoice_id' => $inv->zoho_invoice_id, 'amount_applied' => (float) $inv->total]],
                 ]);
-                $this->mark($inv, ['zoho_payment_id' => (string) ($pay['payment']['payment_id'] ?? 'recorded'), 'zoho_status' => 'paid']);
+                $this->mark($inv, [
+                    'zoho_payment_id' => (string) ($pay['payment']['payment_id'] ?? 'recorded'),
+                    'zoho_status' => 'paid',
+                ]);
             }
 
             return [true, "{$inv->invoice_no}: in Zoho Books"];
         } catch (\Throwable $e) {
-            $this->mark($inv, ['zoho_status' => $inv->zoho_invoice_id ? $inv->zoho_status : 'failed', 'zoho_error' => mb_substr($e->getMessage(), 0, 300)]);
+            $this->mark($inv, [
+                'zoho_status' => $inv->zoho_invoice_id ? $inv->zoho_status : 'failed',
+                'zoho_error' => mb_substr($e->getMessage(), 0, 300),
+            ]);
 
             return [false, "{$inv->invoice_no}: ".mb_substr($e->getMessage(), 0, 160)];
         }
@@ -164,16 +208,19 @@ class SoftniteZoho
             'reference_number' => 'Softnite CRM '.$inv->tenant_id,
             'place_of_supply' => $this->stateCode($inv->state),
             'gst_treatment' => $inv->gstin ? 'business_gst' : 'business_none',
-            ...($inv->gstin ? ['gst_no' => strtoupper($inv->gstin)] : []),
+            ...$inv->gstin ? ['gst_no' => strtoupper($inv->gstin)] : [],
             'is_inclusive_tax' => false,
-            'line_items' => array_map(fn (array $line) => [
-                'name' => mb_substr($line['label'], 0, 100),
-                'description' => mb_substr($line['detail'].$period, 0, 2000),
-                'hsn_or_sac' => $s['sac_code'],
-                'quantity' => 1,
-                'rate' => (float) $line['amount'],
-                'tax_id' => $taxId,
-            ], $inv->billLines()),
+            'line_items' => array_map(
+                fn (array $line) => [
+                    'name' => mb_substr($line['label'], 0, 100),
+                    'description' => mb_substr($line['detail'].$period, 0, 2000),
+                    'hsn_or_sac' => $s['sac_code'],
+                    'quantity' => 1,
+                    'rate' => (float) $line['amount'],
+                    'tax_id' => $taxId,
+                ],
+                $inv->billLines(),
+            ),
             'notes' => $inv->notes,
         ];
     }
@@ -185,17 +232,32 @@ class SoftniteZoho
         if (isset($this->contacts[$key])) {
             return $this->contacts[$key];
         }
-        $list = $this->z()->get('contacts', array_filter(['contact_name' => $inv->gstin ? null : $inv->company_name, 'gst_no' => $inv->gstin, 'contact_type' => 'customer']))['contacts'] ?? [];
-        $id = collect($list)->first(fn ($c) => $inv->gstin ? true : strcasecmp($c['contact_name'] ?? '', $inv->company_name) === 0)['contact_id'] ?? null;
-        $id ??= $this->z()->post('contacts', array_filter([
-            'contact_name' => $inv->company_name,
-            'contact_type' => 'customer',
-            'gst_treatment' => $inv->gstin ? 'business_gst' : 'business_none',
-            'gst_no' => $inv->gstin ? strtoupper($inv->gstin) : null,
-            'place_of_contact' => $this->stateCode($inv->state),
-            'email' => $inv->email,
-            'mobile' => $inv->mobile,
-        ]))['contact']['contact_id'] ?? null;
+        $list =
+            $this->z()->get(
+                'contacts',
+                array_filter([
+                    'contact_name' => $inv->gstin ? null : $inv->company_name,
+                    'gst_no' => $inv->gstin,
+                    'contact_type' => 'customer',
+                ]),
+            )['contacts'] ?? [];
+        $id =
+            collect($list)->first(fn ($c) => $inv->gstin ? true : strcasecmp($c['contact_name'] ?? '', $inv->company_name) === 0)[
+                'contact_id'
+            ] ?? null;
+        $id ??=
+            $this->z()->post(
+                'contacts',
+                array_filter([
+                    'contact_name' => $inv->company_name,
+                    'contact_type' => 'customer',
+                    'gst_treatment' => $inv->gstin ? 'business_gst' : 'business_none',
+                    'gst_no' => $inv->gstin ? strtoupper($inv->gstin) : null,
+                    'place_of_contact' => $this->stateCode($inv->state),
+                    'email' => $inv->email,
+                    'mobile' => $inv->mobile,
+                ]),
+            )['contact']['contact_id'] ?? null;
         if (! $id) {
             throw new RuntimeException("Could not find or create the Zoho customer \"{$inv->company_name}\".");
         }
@@ -205,26 +267,63 @@ class SoftniteZoho
 
     private function taxId(float $rate, bool $igst): string
     {
-        $this->taxes = $this->taxes ?: ($this->z()->get('settings/taxes')['taxes'] ?? []);
+        $this->taxes = $this->taxes ?: $this->z()->get('settings/taxes')['taxes'] ?? [];
         $match = collect($this->taxes)->first(function ($t) use ($rate, $igst) {
             $isGroup = (bool) ($t['is_tax_group'] ?? false) || strtolower((string) ($t['tax_type'] ?? '')) === 'tax_group';
             $kind = strtolower((string) ($t['tax_specific_type'] ?? ''));
 
-            return abs((float) ($t['tax_percentage'] ?? -1) - $rate) < 0.01
-                && ($igst ? ($kind === 'igst' || (! $isGroup && str_contains(strtolower((string) ($t['tax_name'] ?? '')), 'igst'))) : $isGroup);
+            return abs((float) ($t['tax_percentage'] ?? -1) - $rate) < 0.01 &&
+                ($igst
+                    ? $kind === 'igst' || (! $isGroup && str_contains(strtolower((string) ($t['tax_name'] ?? '')), 'igst'))
+                    : $isGroup);
         });
 
-        return (string) ($match['tax_id'] ?? throw new RuntimeException(($igst ? 'IGST' : 'GST group').' '.$rate.'% is not set up in Zoho Books (Settings → Taxes).'));
+        return (string) ($match['tax_id'] ??
+            throw new RuntimeException(
+                ($igst ? 'IGST' : 'GST group').' '.$rate.'% is not set up in Zoho Books (Settings → Taxes).',
+            ));
     }
 
     private function stateCode(?string $state): ?string
     {
-        $codes = ['Andaman and Nicobar Islands' => 'AN', 'Andhra Pradesh' => 'AP', 'Arunachal Pradesh' => 'AR', 'Assam' => 'AS', 'Bihar' => 'BR', 'Chandigarh' => 'CH',
-            'Chhattisgarh' => 'CG', 'Dadra and Nagar Haveli and Daman and Diu' => 'DN', 'Delhi' => 'DL', 'Goa' => 'GA', 'Gujarat' => 'GJ', 'Haryana' => 'HR',
-            'Himachal Pradesh' => 'HP', 'Jammu and Kashmir' => 'JK', 'Jharkhand' => 'JH', 'Karnataka' => 'KA', 'Kerala' => 'KL', 'Ladakh' => 'LA', 'Lakshadweep' => 'LD',
-            'Madhya Pradesh' => 'MP', 'Maharashtra' => 'MH', 'Manipur' => 'MN', 'Meghalaya' => 'ML', 'Mizoram' => 'MZ', 'Nagaland' => 'NL', 'Odisha' => 'OD',
-            'Puducherry' => 'PY', 'Punjab' => 'PB', 'Rajasthan' => 'RJ', 'Sikkim' => 'SK', 'Tamil Nadu' => 'TN', 'Telangana' => 'TS', 'Tripura' => 'TR',
-            'Uttar Pradesh' => 'UP', 'Uttarakhand' => 'UK', 'West Bengal' => 'WB'];
+        $codes = [
+            'Andaman and Nicobar Islands' => 'AN',
+            'Andhra Pradesh' => 'AP',
+            'Arunachal Pradesh' => 'AR',
+            'Assam' => 'AS',
+            'Bihar' => 'BR',
+            'Chandigarh' => 'CH',
+            'Chhattisgarh' => 'CG',
+            'Dadra and Nagar Haveli and Daman and Diu' => 'DN',
+            'Delhi' => 'DL',
+            'Goa' => 'GA',
+            'Gujarat' => 'GJ',
+            'Haryana' => 'HR',
+            'Himachal Pradesh' => 'HP',
+            'Jammu and Kashmir' => 'JK',
+            'Jharkhand' => 'JH',
+            'Karnataka' => 'KA',
+            'Kerala' => 'KL',
+            'Ladakh' => 'LA',
+            'Lakshadweep' => 'LD',
+            'Madhya Pradesh' => 'MP',
+            'Maharashtra' => 'MH',
+            'Manipur' => 'MN',
+            'Meghalaya' => 'ML',
+            'Mizoram' => 'MZ',
+            'Nagaland' => 'NL',
+            'Odisha' => 'OD',
+            'Puducherry' => 'PY',
+            'Punjab' => 'PB',
+            'Rajasthan' => 'RJ',
+            'Sikkim' => 'SK',
+            'Tamil Nadu' => 'TN',
+            'Telangana' => 'TS',
+            'Tripura' => 'TR',
+            'Uttar Pradesh' => 'UP',
+            'Uttarakhand' => 'UK',
+            'West Bengal' => 'WB',
+        ];
 
         return $codes[$state] ?? null;
     }

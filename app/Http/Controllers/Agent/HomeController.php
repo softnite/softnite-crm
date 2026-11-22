@@ -31,14 +31,26 @@ class HomeController extends Controller
         $mine = Lead::workable()->where('assigned_to', $me->id)->with('campaign:id,name');
 
         return Inertia::render('agent/Home', [
-            'due' => (clone $mine)->whereNotNull('reschedule_at')->where('reschedule_at', '<=', now()->addMinutes(15))
-                ->orderBy('reschedule_at')->limit(50)->get()->map->toAgentArray(),
+            'due' => (clone $mine)
+                ->whereNotNull('reschedule_at')
+                ->where('reschedule_at', '<=', now()->addMinutes(15))
+                ->orderBy('reschedule_at')
+                ->limit(50)
+                ->get()
+                ->map->toAgentArray(),
             'fresh' => (clone $mine)->where('status', Lead::STATUS_NEW)->oldest('id')->limit(100)->get()->map->toAgentArray(),
-            'later' => (clone $mine)->whereNotNull('reschedule_at')->where('reschedule_at', '>', now()->addMinutes(15))
-                ->orderBy('reschedule_at')->limit(50)->get()->map->toAgentArray(),
+            'later' => (clone $mine)
+                ->whereNotNull('reschedule_at')
+                ->where('reschedule_at', '>', now()->addMinutes(15))
+                ->orderBy('reschedule_at')
+                ->limit(50)
+                ->get()
+                ->map->toAgentArray(),
             'today' => [
                 'calls' => CallLog::where('agent_id', $me->id)->whereDate('started_at', today())->count(),
-                'talk_seconds' => (int) CallLog::where('agent_id', $me->id)->whereDate('started_at', today())->sum('talk_seconds'),
+                'talk_seconds' => (int) CallLog::where('agent_id', $me->id)
+                    ->whereDate('started_at', today())
+                    ->sum('talk_seconds'),
                 'done' => $me->leads()->whereDate('updated_at', today())->whereNotIn('status', Lead::OPEN_STATUSES)->count(),
             ],
             'languages' => Languages::options(),
@@ -58,19 +70,25 @@ class HomeController extends Controller
             ->where('agent_id', $me->id)
             ->where('last_event', CallEvent::DIAL)
             ->where('updated_at', '>=', now()->subMinutes(2))
-            ->latest('updated_at')->first();
+            ->latest('updated_at')
+            ->first();
 
         return response()->json([
             'call' => $this->callNow($me, $control),
             'status' => $me->status,
-            'ringing' => $ringing ? [
-                'call_id' => $ringing->id,
-                'event' => $ringing->last_event,
-                'lead' => $ringing->lead?->toAgentArray(),
-                'dtmf' => $ringing->dtmf,
-            ] : null,
-            'dueCount' => Lead::workable()->where('assigned_to', $me->id)
-                ->whereNotNull('reschedule_at')->where('reschedule_at', '<=', now())->count(),
+            'ringing' => $ringing
+                ? [
+                    'call_id' => $ringing->id,
+                    'event' => $ringing->last_event,
+                    'lead' => $ringing->lead?->toAgentArray(),
+                    'dtmf' => $ringing->dtmf,
+                ]
+                : null,
+            'dueCount' => Lead::workable()
+                ->where('assigned_to', $me->id)
+                ->whereNotNull('reschedule_at')
+                ->where('reschedule_at', '<=', now())
+                ->count(),
             'chatUnread' => ChatController::unreadFor($me),
             'noticeUnread' => NoticeController::unreadFor($me),
         ]);
@@ -80,16 +98,18 @@ class HomeController extends Controller
     {
         $leg = $control->liveLeg($me)?->load('call.lead.campaign', 'transferredBy:id,name');
 
-        return $leg ? [
-            'id' => $leg->call_log_id,
-            'lead' => $leg->call->lead?->toAgentArray(),
-            'direction' => $leg->call->direction,
-            'answered_at' => $leg->answered_at?->toIso8601String(),
-            'on_hold' => $leg->held_at !== null,
-            'from' => $leg->transferredBy?->name,
-            'note' => $leg->note,
-            'can_control' => $control->available(),
-        ] : null;
+        return $leg
+            ? [
+                'id' => $leg->call_log_id,
+                'lead' => $leg->call->lead?->toAgentArray(),
+                'direction' => $leg->call->direction,
+                'answered_at' => $leg->answered_at?->toIso8601String(),
+                'on_hold' => $leg->held_at !== null,
+                'from' => $leg->transferredBy?->name,
+                'note' => $leg->note,
+                'can_control' => $control->available(),
+            ]
+            : null;
     }
 
     public function status(Request $request, AgentPresence $presence): RedirectResponse
@@ -111,9 +131,16 @@ class HomeController extends Controller
     public function calls(Request $request): Response
     {
         return Inertia::render('agent/Calls', [
-            'calls' => CallLog::with('lead:id,name')->where(fn ($q) => $q->where('agent_id', $request->user()->id)
-                ->orWhereHas('legs', fn ($leg) => $leg->where('agent_id', $request->user()->id)))
-                ->latest('started_at')->limit(100)->get()->map->toListArray(),
+            'calls' => CallLog::with('lead:id,name')
+                ->where(
+                    fn ($q) => $q
+                        ->where('agent_id', $request->user()->id)
+                        ->orWhereHas('legs', fn ($leg) => $leg->where('agent_id', $request->user()->id)),
+                )
+                ->latest('started_at')
+                ->limit(100)
+                ->get()
+                ->map->toListArray(),
         ]);
     }
 }

@@ -15,7 +15,7 @@ return new class extends Migration
     {
         Schema::create('login_directory', function (Blueprint $table) {
             $table->id();
-            $table->string('login', 150)->unique();       // lower-case email or agent ID
+            $table->string('login', 150)->unique(); // lower-case email or agent ID
             $table->string('tenant_id');
             $table->foreign('tenant_id')->references('id')->on('tenants')->cascadeOnDelete();
             $table->timestamps();
@@ -23,7 +23,7 @@ return new class extends Migration
 
         Schema::create('master_audit_logs', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->nullable()->constrained();   // the Master Admin
+            $table->foreignId('user_id')->nullable()->constrained(); // the Master Admin
             $table->string('tenant_id')->nullable();
             $table->string('action', 40);
             $table->text('details')->nullable();

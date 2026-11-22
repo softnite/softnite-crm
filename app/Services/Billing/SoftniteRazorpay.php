@@ -33,8 +33,13 @@ class SoftniteRazorpay
             throw new RuntimeException('Add Softnite\'s Razorpay keys in Billing settings first.');
         }
 
-        return Http::withBasicAuth((string) PlatformSetting::get('razorpay_key_id'), (string) PlatformSetting::get('razorpay_key_secret'))
-            ->acceptJson()->asJson()->timeout(30);
+        return Http::withBasicAuth(
+            (string) PlatformSetting::get('razorpay_key_id'),
+            (string) PlatformSetting::get('razorpay_key_secret'),
+        )
+            ->acceptJson()
+            ->asJson()
+            ->timeout(30);
     }
 
     /** Read-only key check for the settings page. @return array{0: bool, 1: string} */
@@ -45,7 +50,12 @@ class SoftniteRazorpay
             return [true, 'Connected to Softnite\'s Razorpay ('.strtoupper((string) self::mode()).' mode).'];
         }
 
-        return [false, $res->status() === 401 ? 'Razorpay rejected the Key ID / Key secret.' : 'Razorpay replied with error '.$res->status().'.'];
+        return [
+            false,
+            $res->status() === 401
+                ? 'Razorpay rejected the Key ID / Key secret.'
+                : 'Razorpay replied with error '.$res->status().'.',
+        ];
     }
 
     public function createLink(array $data): array
@@ -66,7 +76,7 @@ class SoftniteRazorpay
     private function handle($res): array
     {
         if (! $res->successful()) {
-            $msg = $res->json('error.description') ?? ('error '.$res->status());
+            $msg = $res->json('error.description') ?? 'error '.$res->status();
             throw new RuntimeException('Razorpay: '.mb_substr((string) $msg, 0, 200));
         }
 

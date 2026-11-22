@@ -18,11 +18,33 @@ use Inertia\Response;
 /** Master Admin → Billing → Settings: Softnite's seller details, Razorpay and Zoho Books. */
 class BillingSettingsController extends Controller
 {
-    private const SECRETS = ['razorpay_key_secret', 'razorpay_webhook_secret', 'zoho_client_secret', 'zoho_refresh_token', 'zoho_grant_code'];
+    private const SECRETS = [
+        'razorpay_key_secret',
+        'razorpay_webhook_secret',
+        'zoho_client_secret',
+        'zoho_refresh_token',
+        'zoho_grant_code',
+    ];
 
-    private const FIELDS = ['seller_name', 'seller_gstin', 'seller_address', 'seller_state', 'seller_email', 'seller_phone',
-        'invoice_prefix', 'sac_code', 'gst_rate', 'due_days', 'recharge_min', 'recharge_max', 'razorpay_key_id',
-        'zoho_enabled', 'zoho_data_center', 'zoho_organization_id', 'zoho_client_id'];
+    private const FIELDS = [
+        'seller_name',
+        'seller_gstin',
+        'seller_address',
+        'seller_state',
+        'seller_email',
+        'seller_phone',
+        'invoice_prefix',
+        'sac_code',
+        'gst_rate',
+        'due_days',
+        'recharge_min',
+        'recharge_max',
+        'razorpay_key_id',
+        'zoho_enabled',
+        'zoho_data_center',
+        'zoho_organization_id',
+        'zoho_client_id',
+    ];
 
     public function show(): Response
     {
@@ -74,7 +96,8 @@ class BillingSettingsController extends Controller
             PlatformSetting::put($key, $data[$key] ?? null);
         }
         foreach (self::SECRETS as $key) {
-            if (filled($data[$key] ?? null)) { // empty box = keep the saved one
+            if (filled($data[$key] ?? null)) {
+                // empty box = keep the saved one
                 PlatformSetting::put($key, $data[$key], secret: true);
             }
         }

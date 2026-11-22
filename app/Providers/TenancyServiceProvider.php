@@ -31,9 +31,11 @@ class TenancyServiceProvider extends ServiceProvider
                     // Our own migrate job: stancl's MigrateDatabase uses Artisan::call('tenants:migrate'),
                     // which fails when started from another console command (e.g. db:seed).
                     MigrateTenantDatabase::class,
-                ])->send(function (Events\TenantCreated $event) {
-                    return $event->tenant;
-                })->shouldBeQueued(false), // `false` by default, but you probably want to make this `true` for production.
+                ])
+                    ->send(function (Events\TenantCreated $event) {
+                        return $event->tenant;
+                    })
+                    ->shouldBeQueued(false), // `false` by default, but you probably want to make this `true` for production.
             ],
             Events\SavingTenant::class => [],
             Events\TenantSaved::class => [],
@@ -41,11 +43,11 @@ class TenancyServiceProvider extends ServiceProvider
             Events\TenantUpdated::class => [],
             Events\DeletingTenant::class => [],
             Events\TenantDeleted::class => [
-                JobPipeline::make([
-                    Jobs\DeleteDatabase::class,
-                ])->send(function (Events\TenantDeleted $event) {
-                    return $event->tenant;
-                })->shouldBeQueued(false), // `false` by default, but you probably want to make this `true` for production.
+                JobPipeline::make([Jobs\DeleteDatabase::class])
+                    ->send(function (Events\TenantDeleted $event) {
+                        return $event->tenant;
+                    })
+                    ->shouldBeQueued(false), // `false` by default, but you probably want to make this `true` for production.
             ],
 
             // Domain events
@@ -67,14 +69,10 @@ class TenancyServiceProvider extends ServiceProvider
 
             // Tenancy events
             Events\InitializingTenancy::class => [],
-            Events\TenancyInitialized::class => [
-                Listeners\BootstrapTenancy::class,
-            ],
+            Events\TenancyInitialized::class => [Listeners\BootstrapTenancy::class],
 
             Events\EndingTenancy::class => [],
-            Events\TenancyEnded::class => [
-                Listeners\RevertToCentralContext::class,
-            ],
+            Events\TenancyEnded::class => [Listeners\RevertToCentralContext::class],
 
             Events\BootstrappingTenancy::class => [],
             Events\TenancyBootstrapped::class => [],
@@ -82,9 +80,7 @@ class TenancyServiceProvider extends ServiceProvider
             Events\RevertedToCentralContext::class => [],
 
             // Resource syncing
-            Events\SyncedResourceSaved::class => [
-                Listeners\UpdateSyncedResource::class,
-            ],
+            Events\SyncedResourceSaved::class => [Listeners\UpdateSyncedResource::class],
 
             // Fired only when a synced resource is changed in a different DB than the origin DB (to avoid infinite loops)
             Events\SyncedResourceChangedInForeignDatabase::class => [],
@@ -121,8 +117,7 @@ class TenancyServiceProvider extends ServiceProvider
     {
         $this->app->booted(function () {
             if (file_exists(base_path('routes/tenant.php'))) {
-                Route::namespace(static::$controllerNamespace)
-                    ->group(base_path('routes/tenant.php'));
+                Route::namespace(static::$controllerNamespace)->group(base_path('routes/tenant.php'));
             }
         });
     }

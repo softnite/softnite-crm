@@ -21,7 +21,10 @@ class RazorpayWebhookController extends Controller
     {
         $secret = (string) PlatformSetting::get('razorpay_webhook_secret');
         $raw = $request->getContent();
-        if ($secret === '' || ! hash_equals(hash_hmac('sha256', $raw, $secret), (string) $request->header('X-Razorpay-Signature'))) {
+        if (
+            $secret === '' ||
+            ! hash_equals(hash_hmac('sha256', $raw, $secret), (string) $request->header('X-Razorpay-Signature'))
+        ) {
             Log::warning('Softnite Razorpay webhook: bad or missing signature');
 
             return response()->json(['ok' => false], 401);
@@ -34,14 +37,20 @@ class RazorpayWebhookController extends Controller
 
         $link = $json['payload']['payment_link']['entity'] ?? [];
         $payment = $json['payload']['payment']['entity'] ?? [];
-        $invoice = WalletInvoice::where('razorpay_link_id', $link['id'] ?? '')->first()
-            ?? WalletInvoice::find($link['notes']['wallet_invoice_id'] ?? 0);
+        $invoice =
+            WalletInvoice::where('razorpay_link_id', $link['id'] ?? '')->first() ??
+            WalletInvoice::find($link['notes']['wallet_invoice_id'] ?? 0);
         if (! $invoice) {
             return response()->json(['ok' => true, 'unknown_link' => true]);
         }
 
-        $recharge->markPaid($invoice, 'razorpay', $payment['id'] ?? null,
-            isset($payment['created_at']) ? Carbon::createFromTimestamp((int) $payment['created_at']) : now(), $payment['id'] ?? null);
+        $recharge->markPaid(
+            $invoice,
+            'razorpay',
+            $payment['id'] ?? null,
+            isset($payment['created_at']) ? Carbon::createFromTimestamp((int) $payment['created_at']) : now(),
+            $payment['id'] ?? null,
+        );
 
         return response()->json(['ok' => true]);
     }

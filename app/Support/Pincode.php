@@ -15,9 +15,11 @@ class Pincode
         return Cache::remember("pincode:$pincode", now()->addDays(30), function () use ($pincode) {
             try {
                 // India Post drops requests without a browser-like User-Agent.
-                $office = Http::timeout(8)->acceptJson()
+                $office = Http::timeout(8)
+                    ->acceptJson()
                     ->withHeaders(['User-Agent' => 'Mozilla/5.0 (compatible)'])
-                    ->get("https://api.postalpincode.in/pincode/$pincode")->json('0.PostOffice.0');
+                    ->get("https://api.postalpincode.in/pincode/$pincode")
+                    ->json('0.PostOffice.0');
             } catch (Throwable) {
                 return null;
             }

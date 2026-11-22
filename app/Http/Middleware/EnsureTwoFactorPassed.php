@@ -16,8 +16,12 @@ class EnsureTwoFactorPassed
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        if ($user && TwoFactor::enabled($user) && ! $request->session()->get('two_factor_passed')
-            && ! $request->is('two-factor', 'logout')) {
+        if (
+            $user &&
+            TwoFactor::enabled($user) &&
+            ! $request->session()->get('two_factor_passed') &&
+            ! $request->is('two-factor', 'logout')
+        ) {
             return $request->expectsJson() && ! $request->header('X-Inertia')
                 ? response()->json(['message' => 'Two-step verification needed.'], 403)
                 : redirect('/two-factor');

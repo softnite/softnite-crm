@@ -19,8 +19,15 @@ class NewServerTest extends AdminTestCase
         $master = User::where('email', 'crm@softnite.test')->firstOrFail();
 
         $this->assertTrue(Hash::check($found[1], $master->password));
-        $this->actingAs($master)->withSession(['auth_scope' => 'central'])->get('/master')->assertRedirect('/account');
-        $this->put('/account', ['current_password' => $found[1], 'password' => 'My-own-pass-1', 'password_confirmation' => 'My-own-pass-1'])->assertSessionHasNoErrors();
+        $this->actingAs($master)
+            ->withSession(['auth_scope' => 'central'])
+            ->get('/master')
+            ->assertRedirect('/account');
+        $this->put('/account', [
+            'current_password' => $found[1],
+            'password' => 'My-own-pass-1',
+            'password_confirmation' => 'My-own-pass-1',
+        ])->assertSessionHasNoErrors();
         $this->get('/master')->assertOk();
     }
 
@@ -35,7 +42,9 @@ class NewServerTest extends AdminTestCase
         $this->startNewRequest();
         $this->assertSame(1, Artisan::call('crm:security-check'));
         $output = Artisan::output();
-        foreach (['APP_ENV must be production', 'qa: admin@qa.test has a test password', 'Master master@qa.test has no 2-step'] as $line) {
+        foreach (
+            ['APP_ENV must be production', 'qa: admin@qa.test has a test password', 'Master master@qa.test has no 2-step'] as $line
+        ) {
             $this->assertStringContainsString($line, $output);
         }
     }
@@ -50,6 +59,9 @@ class NewServerTest extends AdminTestCase
 
     public function test_every_page_has_the_security_headers(): void
     {
-        $this->signIn()->get('/admin')->assertHeader('X-Frame-Options', 'SAMEORIGIN')->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->signIn()
+            ->get('/admin')
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
     }
 }

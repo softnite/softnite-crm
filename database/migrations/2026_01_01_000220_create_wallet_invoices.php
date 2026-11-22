@@ -39,7 +39,7 @@ return new class extends Migration
             $table->foreign('tenant_id')->references('id')->on('tenants')->cascadeOnDelete();
             $table->string('invoice_no', 30)->unique();
             $table->date('invoice_date');
-            $table->string('status', 10)->default('unpaid');   // unpaid | paid | cancelled
+            $table->string('status', 10)->default('unpaid'); // unpaid | paid | cancelled
             // Buyer as on the day of the bill (an old bill never changes)
             $table->string('company_name', 150);
             $table->string('gstin', 15)->nullable();
@@ -58,11 +58,11 @@ return new class extends Migration
             $table->string('razorpay_link_id', 40)->nullable()->index();
             $table->string('razorpay_link_url', 255)->nullable();
             $table->string('razorpay_payment_id', 40)->nullable();
-            $table->string('payment_method', 20)->nullable();   // razorpay | upi | bank | cash
+            $table->string('payment_method', 20)->nullable(); // razorpay | upi | bank | cash
             $table->string('payment_reference', 100)->nullable();
             $table->timestamp('paid_at')->nullable();
             $table->string('notes', 500)->nullable();
-            $table->string('asked_by', 150)->nullable();         // who pressed Recharge
+            $table->string('asked_by', 150)->nullable(); // who pressed Recharge
             $table->timestamps();
             $table->index(['tenant_id', 'id']);
         });

@@ -25,11 +25,11 @@ return new class extends Migration
             $table->id();
             $table->string('tenant_id');
             $table->foreign('tenant_id')->references('id')->on('tenants')->cascadeOnDelete();
-            $table->string('type', 6);                 // credit | debit
-            $table->decimal('amount', 12, 2);          // always positive
+            $table->string('type', 6); // credit | debit
+            $table->decimal('amount', 12, 2); // always positive
             $table->decimal('balance_after', 12, 2);
-            $table->string('reason', 20);              // top_up | adjustment | video_call
-            $table->string('ref', 40)->nullable();     // e.g. "video:15" — one charge per call
+            $table->string('reason', 20); // top_up | adjustment | video_call
+            $table->string('ref', 40)->nullable(); // e.g. "video:15" — one charge per call
             $table->string('note', 255)->nullable();
             $table->unsignedBigInteger('created_by')->nullable(); // Master Admin user for credits
             $table->timestamps();

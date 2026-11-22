@@ -44,40 +44,79 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public static function getCustomColumns(): array
     {
         return [
-            'id', 'company_name', 'contact_person', 'mobile', 'email', 'package_id',
-            'expiry_date', 'numbers_billed_until', 'status', 'webhook_token', 'wallet_balance', 'video_enabled', 'video_rate_per_minute',
-            'billing_name', 'billing_gstin', 'billing_address', 'billing_state', 'billing_pincode', 'wallet_alert_amount', 'logo_path', 'minute_rate_human', 'minute_rate_ai', 'billing_mode', 'softnite_partner_id',
-            'created_at', 'updated_at',
+            'id',
+            'company_name',
+            'contact_person',
+            'mobile',
+            'email',
+            'package_id',
+            'expiry_date',
+            'numbers_billed_until',
+            'status',
+            'webhook_token',
+            'wallet_balance',
+            'video_enabled',
+            'video_rate_per_minute',
+            'billing_name',
+            'billing_gstin',
+            'billing_address',
+            'billing_state',
+            'billing_pincode',
+            'wallet_alert_amount',
+            'logo_path',
+            'minute_rate_human',
+            'minute_rate_ai',
+            'billing_mode',
+            'softnite_partner_id',
+            'created_at',
+            'updated_at',
         ];
     }
 
     protected function casts(): array
     {
-        return ['expiry_date' => 'date', 'numbers_billed_until' => 'date', 'wallet_balance' => 'decimal:2', 'video_enabled' => 'boolean', 'video_rate_per_minute' => 'decimal:2'];
+        return [
+            'expiry_date' => 'date',
+            'numbers_billed_until' => 'date',
+            'wallet_balance' => 'decimal:2',
+            'video_enabled' => 'boolean',
+            'video_rate_per_minute' => 'decimal:2',
+        ];
     }
 
+    /** @return BelongsTo<Package, $this> */
     public function package(): BelongsTo
     {
         return $this->belongsTo(Package::class);
     }
 
-    /** The Softnite partner who brought this Admin (if any). */
+    /**
+     * The Softnite partner who brought this Admin (if any).
+     *
+     * @return BelongsTo<SoftnitePartner, $this>
+     */
     public function softnitePartner(): BelongsTo
     {
         return $this->belongsTo(SoftnitePartner::class, 'softnite_partner_id');
     }
 
-    /** Softnite's numbers this Admin has now. */
+    /**
+     * Softnite's numbers this Admin has now.
+     *
+     * @return HasMany<PhoneNumber, $this>
+     */
     public function phoneNumbers(): HasMany
     {
         return $this->hasMany(PhoneNumber::class);
     }
 
+    /** @return HasMany<WalletInvoice, $this> */
     public function walletInvoices(): HasMany
     {
         return $this->hasMany(WalletInvoice::class);
     }
 
+    /** @return HasMany<WalletTransaction, $this> */
     public function walletTransactions(): HasMany
     {
         return $this->hasMany(WalletTransaction::class);
@@ -90,8 +129,8 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public function minuteRate(string $kind): float
     {
         return $kind === 'ai'
-            ? (float) ($this->minute_rate_ai ?? $this->package?->price_per_minute_ai ?? 0)
-            : (float) ($this->minute_rate_human ?? $this->package?->price_per_minute_human ?? 0);
+            ? (float) ($this->minute_rate_ai ?? ($this->package?->price_per_minute_ai ?? 0))
+            : (float) ($this->minute_rate_human ?? ($this->package?->price_per_minute_human ?? 0));
     }
 
     /** Any per-minute price set (then calls use the wallet). */
@@ -115,7 +154,8 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public function isUsable(): bool
     {
         // Wallet billing: everything is prepaid from the wallet, so "valid till" is not used.
-        return $this->status === 'active' && ($this->paysFromWallet() || ! $this->expiry_date || $this->expiry_date->endOfDay()->isFuture());
+        return $this->status === 'active' &&
+            ($this->paysFromWallet() || ! $this->expiry_date || $this->expiry_date->endOfDay()->isFuture());
     }
 
     /** "Softnite Ltd" → "softniteltd" (letters and digits only). */

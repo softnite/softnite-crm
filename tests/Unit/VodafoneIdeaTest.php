@@ -13,8 +13,14 @@ use Tests\TestCase;
 class VodafoneIdeaTest extends TestCase
 {
     private const FIELDS = [
-        'callid' => 'C1', 'dni' => '8045001234', 'cli' => '919876543210', 'agentnumber' => '9811111111',
-        'dialstatus' => 'Success', 'starttime' => '15112026101500', 'totaldur' => '180', 'ogdur' => '170',
+        'callid' => 'C1',
+        'dni' => '8045001234',
+        'cli' => '919876543210',
+        'agentnumber' => '9811111111',
+        'dialstatus' => 'Success',
+        'starttime' => '15112026101500',
+        'totaldur' => '180',
+        'ogdur' => '170',
         'voice' => 'https://cts.vodafoneidea.com/rec/C1.wav',
     ];
 
@@ -25,7 +31,15 @@ class VodafoneIdeaTest extends TestCase
 
     public function test_json_body(): void
     {
-        $request = Request::create('/hook', 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode(self::FIELDS));
+        $request = Request::create(
+            '/hook',
+            'POST',
+            [],
+            [],
+            [],
+            ['CONTENT_TYPE' => 'application/json'],
+            json_encode(self::FIELDS),
+        );
         $this->assertCall((new VodafoneIdea)->parse($request, 'post'));
     }
 
@@ -39,7 +53,9 @@ class VodafoneIdeaTest extends TestCase
     /** Call Now only accepts public https addresses (never our own server or the office network). */
     public function test_call_now_address_must_be_public_https(): void
     {
-        foreach (['http://203.0.113.10/c2c', 'https://127.0.0.1/c2c', 'https://10.0.0.5/c2c', 'https://192.168.1.5/c2c'] as $url) {
+        foreach (
+            ['http://203.0.113.10/c2c', 'https://127.0.0.1/c2c', 'https://10.0.0.5/c2c', 'https://192.168.1.5/c2c'] as $url
+        ) {
             try {
                 UrlDialer::assertPublicHttps($url);
                 $this->fail("$url should be refused");
@@ -54,7 +70,7 @@ class VodafoneIdeaTest extends TestCase
     private function assertCall(CallEvent $e): void
     {
         $this->assertSame('C1', $e->callId);
-        $this->assertSame('9876543210', $e->cli);           // +91 removed
+        $this->assertSame('9876543210', $e->cli); // +91 removed
         $this->assertSame('9811111111', $e->agentNumber);
         $this->assertTrue($e->wasAnswered());
         $this->assertSame(170, $e->talkSeconds);

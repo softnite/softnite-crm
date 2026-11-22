@@ -30,13 +30,21 @@ return new class extends Migration
         $central = DB::connection(config('tenancy.database.central_connection'));
         foreach (DB::table('virtual_numbers')->get() as $row) {
             if ($central->table('phone_numbers')->where('number', $row->number)->exists()) {
-                DB::table('virtual_numbers')->where('id', $row->id)->update(['is_active' => false, 'released_at' => now()]);
+                DB::table('virtual_numbers')
+                    ->where('id', $row->id)
+                    ->update(['is_active' => false, 'released_at' => now()]);
 
                 continue;
             }
             $central->table('phone_numbers')->insert([
-                'number' => $row->number, 'direction' => 'in', 'remark' => $row->label, 'is_active' => true,
-                'tenant_id' => tenant('id'), 'assigned_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+                'number' => $row->number,
+                'direction' => 'in',
+                'remark' => $row->label,
+                'is_active' => true,
+                'tenant_id' => tenant('id'),
+                'assigned_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
         }
     }

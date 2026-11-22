@@ -29,7 +29,9 @@ class SecurityCheck extends Command
             'DB_USERNAME must not be root' => config('database.connections.mysql.username') === 'root',
             'DB_PASSWORD is empty' => blank(config('database.connections.mysql.password')),
             'MAIL_MAILER is log: no email goes out' => config('mail.default') === 'log',
-            'VI_ALLOWED_IPS is empty: operator calls are refused until the operator gives its server IPs' => ! config('crm.vi_allowed_ips'),
+            'VI_ALLOWED_IPS is empty: operator calls are refused until the operator gives its server IPs' => ! config(
+                'crm.vi_allowed_ips',
+            ),
             'public/storage is missing: run php artisan storage:link' => ! file_exists(public_path('storage')),
             'storage must be writable' => ! is_writable(storage_path()),
         ]);
@@ -61,7 +63,15 @@ class SecurityCheck extends Command
             }
         }
         foreach (Tenant::all() as $tenant) {
-            foreach ($tenant->run(fn () => User::where('is_active', true)->get()->filter(fn (User $u) => $this->hasTestPassword($u))->map(fn (User $u) => $u->email ?? $u->agent_code)->all()) as $login) {
+            foreach (
+                $tenant->run(
+                    fn () => User::where('is_active', true)
+                        ->get()
+                        ->filter(fn (User $u) => $this->hasTestPassword($u))
+                        ->map(fn (User $u) => $u->email ?? $u->agent_code)
+                        ->all(),
+                ) as $login
+            ) {
                 $problems[] = "{$tenant->id}: $login has a test password";
             }
         }

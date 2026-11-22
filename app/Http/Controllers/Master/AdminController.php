@@ -33,35 +33,46 @@ class AdminController extends Controller
     public function index(): Response
     {
         return Inertia::render('master/Admins', [
-            'admins' => Tenant::with(['package:id,name', 'softnitePartner:id,name', 'phoneNumbers:id,number,direction,tenant_id'])->orderBy('company_name')->get()->map(fn (Tenant $t) => [
-                'partner_id' => $t->softnite_partner_id,
-                'partner' => $t->softnitePartner?->name,
-                'id' => $t->id,
-                'company_name' => $t->company_name,
-                'contact_person' => $t->contact_person,
-                'mobile' => $t->mobile,
-                'email' => $t->email,
-                'package_id' => $t->package_id,
-                'package' => $t->package?->name,
-                'expiry_date' => $t->expiry_date?->toDateString(),
-                'status' => $t->status,
-                'address' => $t->billing_address,
-                'pincode' => $t->billing_pincode,
-                'state' => $t->billing_state,
-                'gstin' => $t->billing_gstin,
-                'incoming_ids' => $t->phoneNumbers->where('direction', PhoneNumber::IN)->pluck('id')->values(),
-                'outgoing_ids' => $t->phoneNumbers->where('direction', PhoneNumber::OUT)->pluck('id')->values(),
-                'logo' => $t->logoUrl(),
-                'balance' => (float) $t->wallet_balance,
-                'video_enabled' => (bool) $t->video_enabled,
-                'video_rate' => (float) $t->video_rate_per_minute,
-            ]),
-            'packages' => Package::where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'admins' => Tenant::with(['package:id,name', 'softnitePartner:id,name', 'phoneNumbers:id,number,direction,tenant_id'])
+                ->orderBy('company_name')
+                ->get()
+                ->map(
+                    fn (Tenant $t) => [
+                        'partner_id' => $t->softnite_partner_id,
+                        'partner' => $t->softnitePartner?->name,
+                        'id' => $t->id,
+                        'company_name' => $t->company_name,
+                        'contact_person' => $t->contact_person,
+                        'mobile' => $t->mobile,
+                        'email' => $t->email,
+                        'package_id' => $t->package_id,
+                        'package' => $t->package?->name,
+                        'expiry_date' => $t->expiry_date?->toDateString(),
+                        'status' => $t->status,
+                        'address' => $t->billing_address,
+                        'pincode' => $t->billing_pincode,
+                        'state' => $t->billing_state,
+                        'gstin' => $t->billing_gstin,
+                        'incoming_ids' => $t->phoneNumbers->where('direction', PhoneNumber::IN)->pluck('id')->values(),
+                        'outgoing_ids' => $t->phoneNumbers->where('direction', PhoneNumber::OUT)->pluck('id')->values(),
+                        'logo' => $t->logoUrl(),
+                        'balance' => (float) $t->wallet_balance,
+                        'video_enabled' => (bool) $t->video_enabled,
+                        'video_rate' => (float) $t->video_rate_per_minute,
+                    ],
+                ),
+            'packages' => Package::where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name']),
             'canLoginAs' => (bool) config('crm.master_login_as'),
             'states' => array_values(config('crm.gst_states')),
             // Free numbers, and those already given (shown only on their own Admin's form)
-            'numbers' => PhoneNumber::where(fn ($q) => $q->where('is_active', true)->orWhereNotNull('tenant_id'))->orderBy('number')->get(['id', 'number', 'direction', 'operator', 'tenant_id']),
-            'partners' => SoftnitePartner::where('is_active', true)->orderBy('name')->get(['id', 'name', 'city']),
+            'numbers' => PhoneNumber::where(fn ($q) => $q->where('is_active', true)->orWhereNotNull('tenant_id'))
+                ->orderBy('number')
+                ->get(['id', 'number', 'direction', 'operator', 'tenant_id']),
+            'partners' => SoftnitePartner::where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'city']),
         ]);
     }
 
@@ -89,8 +100,14 @@ class AdminController extends Controller
             throw ValidationException::withMessages(['gstin' => __('This GSTIN belongs to another state.')]);
         }
 
-        return ['softnite_partner_id' => $data['softnite_partner_id'] ?? null, 'billing_name' => $data['company_name'], 'billing_address' => $data['address'], 'billing_pincode' => $data['pincode'],
-            'billing_state' => $data['state'], 'billing_gstin' => $gstin];
+        return [
+            'softnite_partner_id' => $data['softnite_partner_id'] ?? null,
+            'billing_name' => $data['company_name'],
+            'billing_address' => $data['address'],
+            'billing_pincode' => $data['pincode'],
+            'billing_state' => $data['state'],
+            'billing_gstin' => $gstin,
+        ];
     }
 
     private function giveNumbers(Tenant $tenant, array $data, NumberAssigner $numbers): void
@@ -135,7 +152,11 @@ class AdminController extends Controller
             'status' => ['required', Rule::in(['active', 'suspended'])],
             ...$this->addressRules(),
         ]);
-        $tenant->update(collect($data)->only(['company_name', 'contact_person', 'mobile', 'package_id', 'expiry_date', 'status'])->all() + $this->billingFields($data));
+        $tenant->update(
+            collect($data)
+                ->only(['company_name', 'contact_person', 'mobile', 'package_id', 'expiry_date', 'status'])
+                ->all() + $this->billingFields($data),
+        );
         $this->giveNumbers($tenant, $data, $numbers);
         MasterAuditLog::record('admin_updated', $tenant->id, "status {$data['status']}");
 
@@ -167,9 +188,13 @@ class AdminController extends Controller
 
             return back()->with('success', __('Logo removed.'));
         }
-        $request->validate(['logo' => ['required', 'image', 'mimes:png,jpg,jpeg,webp', 'max:1024', 'dimensions:max_width=2000,max_height=2000']]);
+        $request->validate([
+            'logo' => ['required', 'image', 'mimes:png,jpg,jpeg,webp', 'max:1024', 'dimensions:max_width=2000,max_height=2000'],
+        ]);
         $tenant->logo_path && Storage::disk('public')->delete($tenant->logo_path);
-        $path = $request->file('logo')->storeAs('logos', $tenant->id.'-'.Str::random(8).'.'.$request->file('logo')->extension(), 'public');
+        $path = $request
+            ->file('logo')
+            ->storeAs('logos', $tenant->id.'-'.Str::random(8).'.'.$request->file('logo')->extension(), 'public');
         $tenant->update(['logo_path' => $path]);
         MasterAuditLog::record('logo_changed', $tenant->id, 'Logo updated');
 
@@ -179,14 +204,31 @@ class AdminController extends Controller
     /** Master Admin sets a new password for the Admin's main login (and can switch off its 2-step code if the phone is lost). */
     public function resetPassword(Request $request, Tenant $tenant): RedirectResponse
     {
-        $data = $request->validate(['password' => ['required', 'string', 'min:8', 'confirmed'], 'disable_two_factor' => ['boolean']]);
+        $data = $request->validate([
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'disable_two_factor' => ['boolean'],
+        ]);
         $tenant->run(function () use ($data) {
             $admin = User::where('role', User::ADMIN)->orderBy('id')->firstOrFail();
-            $admin->forceFill(['password' => $data['password']] + (! empty($data['disable_two_factor'])
-                ? ['two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null] : []))->save();
+            $admin
+                ->forceFill(
+                    ['password' => $data['password']] +
+                        (! empty($data['disable_two_factor'])
+                            ? [
+                                'two_factor_secret' => null,
+                                'two_factor_recovery_codes' => null,
+                                'two_factor_confirmed_at' => null,
+                            ]
+                            : []),
+                )
+                ->save();
         });
         TrustedDevices::forgetUser('tenant:'.$tenant->id, null); // every trusted computer of this Admin logs in again
-        MasterAuditLog::record('admin_password_reset', $tenant->id, ! empty($data['disable_two_factor']) ? 'Password reset + 2-step off' : 'Password reset');
+        MasterAuditLog::record(
+            'admin_password_reset',
+            $tenant->id,
+            ! empty($data['disable_two_factor']) ? 'Password reset + 2-step off' : 'Password reset',
+        );
 
         return back()->with('success', __('New password saved. Tell it to the Admin.'));
     }

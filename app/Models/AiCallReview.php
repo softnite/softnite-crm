@@ -15,6 +15,7 @@ class AiCallReview extends Model
         return ['marks' => 'array'];
     }
 
+    /** @return BelongsTo<CallLog, $this> */
     public function call(): BelongsTo
     {
         return $this->belongsTo(CallLog::class, 'call_log_id');

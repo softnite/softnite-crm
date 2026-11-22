@@ -46,8 +46,8 @@ return new class extends Migration
             $table->foreignId('partner_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('campaign_id')->nullable()->constrained()->nullOnDelete();
             $table->string('subject', 200);
-            $table->string('category', 30)->default('general');    // new_campaign | agents | leads | report | billing | general
-            $table->string('priority', 10)->default('normal');     // low | normal | high
+            $table->string('category', 30)->default('general'); // new_campaign | agents | leads | report | billing | general
+            $table->string('priority', 10)->default('normal'); // low | normal | high
             $table->string('status', 12)->default('open')->index(); // open | in_progress | closed
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
@@ -71,7 +71,7 @@ return new class extends Migration
             $table->decimal('tds_percent', 5, 2)->default(0);
             $table->string('pan', 10)->nullable();
             $table->string('bank_name', 80)->nullable();
-            $table->text('account_number')->nullable();              // stored encrypted
+            $table->text('account_number')->nullable(); // stored encrypted
             $table->string('ifsc', 11)->nullable();
             $table->timestamps();
         });
@@ -82,14 +82,14 @@ return new class extends Migration
             $table->date('date');
             $table->decimal('amount', 10, 2);
             $table->string('note', 200)->nullable();
-            $table->foreignId('payslip_id')->nullable();               // set when recovered in a salary slip
+            $table->foreignId('payslip_id')->nullable(); // set when recovered in a salary slip
             $table->timestamps();
         });
 
         Schema::create('payslips', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string('month', 7);                                // 2026-11
+            $table->string('month', 7); // 2026-11
             $table->unsignedTinyInteger('days_in_month');
             $table->unsignedTinyInteger('absent_days')->default(0);
             $table->decimal('payable_days', 5, 1);
@@ -101,7 +101,7 @@ return new class extends Migration
             $table->decimal('tds', 10, 2)->default(0);
             $table->decimal('advance', 10, 2)->default(0);
             $table->decimal('net', 10, 2);
-            $table->string('status', 8)->default('draft');            // draft | paid
+            $table->string('status', 8)->default('draft'); // draft | paid
             $table->timestamp('paid_at')->nullable();
             $table->string('payment_ref', 60)->nullable();
             $table->timestamps();
@@ -111,26 +111,26 @@ return new class extends Migration
         Schema::create('invoices', function (Blueprint $table) {
             $table->id();
             $table->foreignId('partner_id')->constrained()->cascadeOnDelete();
-            $table->string('number', 30)->unique();                    // SN/26-27/0001
+            $table->string('number', 30)->unique(); // SN/26-27/0001
             $table->date('date');
-            $table->string('period', 60)->nullable();                  // "November 2026"
-            $table->json('items');                                     // [{description, qty, rate}]
+            $table->string('period', 60)->nullable(); // "November 2026"
+            $table->json('items'); // [{description, qty, rate}]
             $table->decimal('subtotal', 12, 2);
             $table->decimal('gst_percent', 5, 2)->default(18);
             $table->decimal('gst_amount', 12, 2);
             $table->decimal('total', 12, 2);
-            $table->string('status', 8)->default('unpaid');           // unpaid | paid
+            $table->string('status', 8)->default('unpaid'); // unpaid | paid
             $table->timestamp('paid_at')->nullable();
             $table->timestamps();
         });
 
         Schema::create('documents', function (Blueprint $table) {
             $table->id();
-            $table->string('owner_type', 10);                          // user | partner
+            $table->string('owner_type', 10); // user | partner
             $table->unsignedBigInteger('owner_id');
-            $table->string('type', 20);                                // tds_certificate | kyc | agreement | other
+            $table->string('type', 20); // tds_certificate | kyc | agreement | other
             $table->string('title', 150);
-            $table->string('period', 20)->nullable();                  // e.g. "2026-27 Q2"
+            $table->string('period', 20)->nullable(); // e.g. "2026-27 Q2"
             $table->string('path', 255);
             $table->foreignId('uploaded_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
@@ -139,9 +139,9 @@ return new class extends Migration
 
         Schema::create('site_pages', function (Blueprint $table) {
             $table->id();
-            $table->string('slug', 60)->unique();                      // home, services, about, contact
+            $table->string('slug', 60)->unique(); // home, services, about, contact
             $table->string('title', 150);
-            $table->text('body')->nullable();                          // plain text with blank lines between paragraphs
+            $table->text('body')->nullable(); // plain text with blank lines between paragraphs
             $table->boolean('is_published')->default(true);
             $table->unsignedSmallInteger('sort')->default(0);
             $table->timestamps();
@@ -149,7 +149,7 @@ return new class extends Migration
 
         Schema::create('signups', function (Blueprint $table) {
             $table->id();
-            $table->string('type', 10);                                // agent | partner
+            $table->string('type', 10); // agent | partner
             $table->string('name', 120);
             $table->string('mobile', 15);
             $table->string('email', 150)->nullable();
@@ -157,7 +157,7 @@ return new class extends Migration
             $table->string('company', 150)->nullable();
             $table->json('languages')->nullable();
             $table->text('message')->nullable();
-            $table->string('status', 10)->default('new')->index();    // new | approved | rejected
+            $table->string('status', 10)->default('new')->index(); // new | approved | rejected
             $table->timestamps();
         });
     }

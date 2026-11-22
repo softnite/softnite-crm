@@ -78,8 +78,15 @@ class CallControl
     {
         $busy = CallLeg::live()->pluck('agent_id')->all();
 
-        return User::where('role', User::AGENT)->where('is_active', true)->where('id', '!=', $me->id)
-            ->where('agent_kind', 'human')->where('status', 'available')->whereNotNull('phone_1')->with('groups:id,name')->orderBy('name')->get()
+        return User::where('role', User::AGENT)
+            ->where('is_active', true)
+            ->where('id', '!=', $me->id)
+            ->where('agent_kind', 'human')
+            ->where('status', 'available')
+            ->whereNotNull('phone_1')
+            ->with('groups:id,name')
+            ->orderBy('name')
+            ->get()
             ->filter(fn (User $agent) => $agent->mayUseApp())
             ->each(fn (User $agent) => $agent->setAttribute('on_call', in_array($agent->id, $busy, true)))
             ->values();

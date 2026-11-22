@@ -101,7 +101,19 @@ class LeadImporter
 
     private function extraColumns(array $data): array
     {
-        $known = array_merge(self::PHONE_COLUMNS, ['name', 'customer_name', 'full_name', 'email', 'email_id', 'mail', 'state', 'city', 'district', 'language', 'lang']);
+        $known = array_merge(self::PHONE_COLUMNS, [
+            'name',
+            'customer_name',
+            'full_name',
+            'email',
+            'email_id',
+            'mail',
+            'state',
+            'city',
+            'district',
+            'language',
+            'lang',
+        ]);
 
         return array_filter(
             array_diff_key($data, array_flip($known)),

@@ -26,13 +26,17 @@ class LeaveController extends Controller
             // Managers see only agents they employ; Softnite-payroll agents' leave goes to the Master Admin.
             ->when(! $me->isAgent(), fn ($q) => $q->payrollBy(User::PAYROLL_ADMIN))
             ->when(! $me->isAgent() && $request->input('status'), fn ($q, $s) => $q->where('status', $request->input('status')))
-            ->latest('id')->paginate(30)->withQueryString();
+            ->latest('id')
+            ->paginate(30)
+            ->withQueryString();
 
         return Inertia::render($me->isAgent() ? 'agent/Leave' : 'admin/Leaves', [
             'leaves' => $leaves->through(fn (LeaveRequest $l) => $l->toListArray()),
             'kinds' => LeaveRequest::KINDS,
             'filters' => $request->only('status'),
-            'pendingCount' => LeaveRequest::where('status', 'pending')->when($me->isAgent(), fn ($q) => $q->where('user_id', $me->id), fn ($q) => $q->payrollBy(User::PAYROLL_ADMIN))->count(),
+            'pendingCount' => LeaveRequest::where('status', 'pending')
+                ->when($me->isAgent(), fn ($q) => $q->where('user_id', $me->id), fn ($q) => $q->payrollBy(User::PAYROLL_ADMIN))
+                ->count(),
         ]);
     }
 
@@ -47,8 +51,11 @@ class LeaveController extends Controller
         ]);
         $me = $request->user();
 
-        $overlaps = LeaveRequest::where('user_id', $me->id)->whereIn('status', ['pending', 'approved'])
-            ->where('from_date', '<=', $data['to_date'])->where('to_date', '>=', $data['from_date'])->exists();
+        $overlaps = LeaveRequest::where('user_id', $me->id)
+            ->whereIn('status', ['pending', 'approved'])
+            ->where('from_date', '<=', $data['to_date'])
+            ->where('to_date', '>=', $data['from_date'])
+            ->exists();
         if ($overlaps) {
             return back()->withErrors(['from_date' => __('You already asked for leave on these dates.')]);
         }

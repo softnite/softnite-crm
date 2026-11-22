@@ -17,7 +17,9 @@ class InvoiceController extends Controller
     {
         return Inertia::render('admin/Invoices', [
             'invoices' => Invoice::with('partner:id,name')->latest('date')->latest('id')->paginate(30),
-            'partners' => Partner::where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'partners' => Partner::where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name']),
             'gstPercent' => config('crm.gst_percent'),
         ]);
     }
@@ -38,7 +40,10 @@ class InvoiceController extends Controller
         $invoice = new Invoice($data + ['number' => $this->nextNumber(), 'status' => 'unpaid']);
         $invoice->calculate()->save();
 
-        return redirect("/admin/invoices/{$invoice->id}")->with('success', __('Invoice :number made.', ['number' => $invoice->number]));
+        return redirect("/admin/invoices/{$invoice->id}")->with(
+            'success',
+            __('Invoice :number made.', ['number' => $invoice->number]),
+        );
     }
 
     public function markPaid(Invoice $invoice): RedirectResponse

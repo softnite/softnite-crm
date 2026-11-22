@@ -9,8 +9,22 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Payslip extends Model
 {
     protected $fillable = [
-        'user_id', 'month', 'days_in_month', 'absent_days', 'payable_days', 'monthly_salary', 'gross',
-        'pf', 'esi', 'pt', 'tds', 'advance', 'net', 'status', 'paid_at', 'payment_ref',
+        'user_id',
+        'month',
+        'days_in_month',
+        'absent_days',
+        'payable_days',
+        'monthly_salary',
+        'gross',
+        'pf',
+        'esi',
+        'pt',
+        'tds',
+        'advance',
+        'net',
+        'status',
+        'paid_at',
+        'payment_ref',
     ];
 
     protected function casts(): array
@@ -18,6 +32,7 @@ class Payslip extends Model
         return ['paid_at' => 'datetime'];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

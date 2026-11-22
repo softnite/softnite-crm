@@ -19,12 +19,33 @@ class Signup extends Model
     public const AGENT = 'agent';
 
     public const STATUSES = [
-        self::PARTNER => ['open' => 'Open', 'registered' => 'Registered', 'cancelled' => 'Cancelled', 'rescheduled' => 'Rescheduled'],
+        self::PARTNER => [
+            'open' => 'Open',
+            'registered' => 'Registered',
+            'cancelled' => 'Cancelled',
+            'rescheduled' => 'Rescheduled',
+        ],
         self::AGENT => ['open' => 'Open', 'joined' => 'Joined', 'cancelled' => 'Cancelled'],
     ];
 
-    protected $fillable = ['type', 'name', 'mobile', 'email', 'city', 'address', 'state', 'company', 'agents_needed', 'experience', 'languages', 'message',
-        'status', 'remark', 'follow_up_at', 'status_at'];
+    protected $fillable = [
+        'type',
+        'name',
+        'mobile',
+        'email',
+        'city',
+        'address',
+        'state',
+        'company',
+        'agents_needed',
+        'experience',
+        'languages',
+        'message',
+        'status',
+        'remark',
+        'follow_up_at',
+        'status_at',
+    ];
 
     protected function casts(): array
     {

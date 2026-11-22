@@ -36,12 +36,16 @@ class DocumentController extends Controller
     public function download(Request $request, Document $document): StreamedResponse
     {
         $user = $request->user();
-        $allowed = $user->isManager()
-            || ($document->owner_type === 'user' && $document->owner_id === $user->id)
-            || ($document->owner_type === 'partner' && $user->isPartner() && $document->owner_id === $user->partner_id);
+        $allowed =
+            $user->isManager() ||
+            ($document->owner_type === 'user' && $document->owner_id === $user->id) ||
+            ($document->owner_type === 'partner' && $user->isPartner() && $document->owner_id === $user->partner_id);
         abort_unless($allowed, 403);
 
-        return Storage::disk('local')->download($document->path, $document->title.'.'.pathinfo($document->path, PATHINFO_EXTENSION));
+        return Storage::disk('local')->download(
+            $document->path,
+            $document->title.'.'.pathinfo($document->path, PATHINFO_EXTENSION),
+        );
     }
 
     public function destroy(Document $document): RedirectResponse

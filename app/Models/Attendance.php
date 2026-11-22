@@ -15,6 +15,7 @@ class Attendance extends Model
         return ['date' => 'date', 'first_in' => 'datetime', 'last_out' => 'datetime'];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

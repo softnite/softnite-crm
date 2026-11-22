@@ -23,18 +23,32 @@ class ServiceController extends Controller
     public function index(): Response
     {
         return Inertia::render('admin/Services', [
-            'agentServices' => AgentService::with('agents:id,name,agent_code,agent_service_id')->withCount('partnerServices')->orderBy('name')->orderBy('grade')->get()
-                ->map(fn (AgentService $s) => [
-                    'id' => $s->id, 'name' => $s->name, 'grade' => $s->grade, 'price' => (float) $s->price,
-                    'used_by' => $s->agents->map(fn ($agent) => "{$agent->name} ({$agent->agent_code})"),
-                    'locked' => $s->agents->isNotEmpty() || $s->partner_services_count > 0,
-                ]),
-            'partnerServices' => PartnerService::with('agentService', 'partners:id,name,code')->get()
-                ->map(fn (PartnerService $s) => $s->toOption() + [
-                    'agent_service_id' => $s->agent_service_id,
-                    'used_by' => $s->partners->map(fn ($partner) => "{$partner->name} ({$partner->code})"),
-                    'locked' => $s->partners->isNotEmpty(),
-                ])->sortBy('name')->values(),
+            'agentServices' => AgentService::with('agents:id,name,agent_code,agent_service_id')
+                ->withCount('partnerServices')
+                ->orderBy('name')
+                ->orderBy('grade')
+                ->get()
+                ->map(
+                    fn (AgentService $s) => [
+                        'id' => $s->id,
+                        'name' => $s->name,
+                        'grade' => $s->grade,
+                        'price' => (float) $s->price,
+                        'used_by' => $s->agents->map(fn ($agent) => "{$agent->name} ({$agent->agent_code})"),
+                        'locked' => $s->agents->isNotEmpty() || $s->partner_services_count > 0,
+                    ],
+                ),
+            'partnerServices' => PartnerService::with('agentService', 'partners:id,name,code')
+                ->get()
+                ->map(
+                    fn (PartnerService $s) => $s->toOption() + [
+                        'agent_service_id' => $s->agent_service_id,
+                        'used_by' => $s->partners->map(fn ($partner) => "{$partner->name} ({$partner->code})"),
+                        'locked' => $s->partners->isNotEmpty(),
+                    ],
+                )
+                ->sortBy('name')
+                ->values(),
         ]);
     }
 
@@ -67,10 +81,15 @@ class ServiceController extends Controller
 
     public function storePartnerService(Request $request): RedirectResponse
     {
-        PartnerService::create($request->validate([
-            'agent_service_id' => ['required', 'exists:agent_services,id', 'unique:partner_services'],
-            'price' => ['required', 'numeric', 'min:0', 'max:10000000'],
-        ], ['agent_service_id.unique' => __('This service is already in the list.')]));
+        PartnerService::create(
+            $request->validate(
+                [
+                    'agent_service_id' => ['required', 'exists:agent_services,id', 'unique:partner_services'],
+                    'price' => ['required', 'numeric', 'min:0', 'max:10000000'],
+                ],
+                ['agent_service_id.unique' => __('This service is already in the list.')],
+            ),
+        );
 
         return back()->with('success', __('Service added.'));
     }
@@ -98,12 +117,30 @@ class ServiceController extends Controller
     /** kind = agent | partner: one row per agent / partner that has the service. */
     public function export(string $kind): BinaryFileResponse
     {
-        $rows = $kind === 'agent'
-            ? AgentService::with('agents')->get()->flatMap(fn (AgentService $s) => $this->exportRows([$s->name, $s->grade, (float) $s->price], $s->agents->map(fn ($a) => [$a->name, $a->agent_code])->all()))
-            : PartnerService::with('agentService', 'partners')->get()->flatMap(fn (PartnerService $s) => $this->exportRows([$s->agentService->name, $s->agentService->grade, (float) $s->price], $s->partners->map(fn ($p) => [$p->name, $p->code])->all()));
+        $rows =
+            $kind === 'agent'
+                ? AgentService::with('agents')
+                    ->get()
+                    ->flatMap(
+                        fn (AgentService $s) => $this->exportRows(
+                            [$s->name, $s->grade, (float) $s->price],
+                            $s->agents->map(fn ($a) => [$a->name, $a->agent_code])->all(),
+                        ),
+                    )
+                : PartnerService::with('agentService', 'partners')
+                    ->get()
+                    ->flatMap(
+                        fn (PartnerService $s) => $this->exportRows(
+                            [$s->agentService->name, $s->agentService->grade, (float) $s->price],
+                            $s->partners->map(fn ($p) => [$p->name, $p->code])->all(),
+                        ),
+                    );
         $who = $kind === 'agent' ? 'Agent' : 'Partner';
 
-        return Excel::download(new ArrayExport(['Service', 'Grade', 'Price', "$who name", "$who ID"], $rows->all()), "$kind-services.xlsx");
+        return Excel::download(
+            new ArrayExport(['Service', 'Grade', 'Price', "$who name", "$who ID"], $rows->all()),
+            "$kind-services.xlsx",
+        );
     }
 
     /** @return list<array> */
@@ -119,10 +156,18 @@ class ServiceController extends Controller
 
     private function agentServiceData(Request $request, ?AgentService $service = null): array
     {
-        return $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'grade' => ['required', 'string', 'max:30', Rule::unique('agent_services')->where('name', $request->input('name'))->ignore($service)],
-            'price' => ['required', 'numeric', 'min:0', 'max:10000000'],
-        ], ['grade.unique' => __('This service with this grade is already in the list.')]);
+        return $request->validate(
+            [
+                'name' => ['required', 'string', 'max:100'],
+                'grade' => [
+                    'required',
+                    'string',
+                    'max:30',
+                    Rule::unique('agent_services')->where('name', $request->input('name'))->ignore($service),
+                ],
+                'price' => ['required', 'numeric', 'min:0', 'max:10000000'],
+            ],
+            ['grade.unique' => __('This service with this grade is already in the list.')],
+        );
     }
 }

@@ -17,7 +17,7 @@ return new class extends Migration
         Schema::create('phone_numbers', function (Blueprint $table) {
             $table->id();
             $table->string('number', 15)->unique();
-            $table->string('direction', 3);                      // in = incoming calls | out = outgoing calls
+            $table->string('direction', 3); // in = incoming calls | out = outgoing calls
             $table->string('operator', 40)->nullable();
             $table->string('remark', 150)->nullable();
             $table->boolean('is_active')->default(true);
@@ -33,7 +33,10 @@ return new class extends Migration
             $table->decimal('price_extra_incoming', 10, 2)->default(0)->after('included_outgoing'); // ₹ per number per month
             $table->decimal('price_extra_outgoing', 10, 2)->default(0)->after('price_extra_incoming');
         });
-        DB::table('packages')->update(['included_incoming' => DB::raw('max_numbers'), 'included_outgoing' => DB::raw('max_numbers')]);
+        DB::table('packages')->update([
+            'included_incoming' => DB::raw('max_numbers'),
+            'included_outgoing' => DB::raw('max_numbers'),
+        ]);
         Schema::table('packages', fn (Blueprint $table) => $table->dropColumn('max_numbers'));
 
         Schema::table('tenants', function (Blueprint $table) {
@@ -45,7 +48,15 @@ return new class extends Migration
     {
         Schema::table('tenants', fn (Blueprint $table) => $table->dropColumn('numbers_billed_until'));
         Schema::table('packages', fn (Blueprint $table) => $table->unsignedInteger('max_numbers')->default(1));
-        Schema::table('packages', fn (Blueprint $table) => $table->dropColumn(['included_incoming', 'included_outgoing', 'price_extra_incoming', 'price_extra_outgoing']));
+        Schema::table(
+            'packages',
+            fn (Blueprint $table) => $table->dropColumn([
+                'included_incoming',
+                'included_outgoing',
+                'price_extra_incoming',
+                'price_extra_outgoing',
+            ]),
+        );
         Schema::dropIfExists('phone_numbers');
     }
 };

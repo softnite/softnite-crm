@@ -18,10 +18,17 @@ class LiveCallController extends Controller
     /** Agents this call can go to. */
     public function agents(Request $request): JsonResponse
     {
-        return response()->json($this->control->agentsFor($request->user())->map(fn (User $agent) => [
-            'id' => $agent->id, 'name' => $agent->name, 'languages' => $agent->languages ?? [],
-            'departments' => $agent->groups->pluck('name'), 'on_call' => $agent->getAttribute('on_call'),
-        ]));
+        return response()->json(
+            $this->control->agentsFor($request->user())->map(
+                fn (User $agent) => [
+                    'id' => $agent->id,
+                    'name' => $agent->name,
+                    'languages' => $agent->languages ?? [],
+                    'departments' => $agent->groups->pluck('name'),
+                    'on_call' => $agent->getAttribute('on_call'),
+                ],
+            ),
+        );
     }
 
     public function hold(Request $request, CallLog $call): JsonResponse
@@ -38,7 +45,9 @@ class LiveCallController extends Controller
     {
         $data = $request->validate(['agent_id' => ['required', 'integer'], 'note' => ['nullable', 'string', 'max:255']]);
 
-        return $this->attempt(fn () => $this->control->transfer($call, $request->user(), User::findOrFail($data['agent_id']), $data['note'] ?? null));
+        return $this->attempt(
+            fn () => $this->control->transfer($call, $request->user(), User::findOrFail($data['agent_id']), $data['note'] ?? null),
+        );
     }
 
     private function attempt(callable $action): JsonResponse

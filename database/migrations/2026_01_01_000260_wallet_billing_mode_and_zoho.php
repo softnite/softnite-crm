@@ -21,7 +21,7 @@ return new class extends Migration
         Schema::table('wallet_invoices', function (Blueprint $table) {
             $table->string('zoho_invoice_id', 40)->nullable();
             $table->string('zoho_payment_id', 40)->nullable();
-            $table->string('zoho_status', 10)->nullable();   // sent | paid | void | failed
+            $table->string('zoho_status', 10)->nullable(); // sent | paid | void | failed
             $table->string('zoho_error', 300)->nullable();
             $table->timestamp('zoho_at')->nullable();
         });

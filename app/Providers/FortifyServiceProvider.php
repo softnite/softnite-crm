@@ -33,29 +33,34 @@ class FortifyServiceProvider extends ServiceProvider
     {
         // After the password: the 2-step code if switched on, then each role's home page.
         // "Trust this computer?" is asked only after a correct code (TwoFactorController, TrustedDevices).
-        $this->app->instance(LoginResponse::class, new class implements LoginResponse
-        {
-            public function toResponse($request)
+        $this->app->instance(
+            LoginResponse::class,
+            new class implements LoginResponse
             {
-                $user = $request->user();
-                if (TwoFactor::enabled($user) && ! TrustedDevices::trusts($request, $user->scope(), $user->id)) {
-                    $request->session()->put('two_factor_passed', false);
+                public function toResponse($request)
+                {
+                    $user = $request->user();
+                    if (TwoFactor::enabled($user) && ! TrustedDevices::trusts($request, $user->scope(), $user->id)) {
+                        $request->session()->put('two_factor_passed', false);
 
-                    return redirect('/two-factor');
+                        return redirect('/two-factor');
+                    }
+                    $request->session()->put('two_factor_passed', true);
+
+                    return redirect()->intended($user->homeUrl());
                 }
-                $request->session()->put('two_factor_passed', true);
-
-                return redirect()->intended($user->homeUrl());
-            }
-        });
+            },
+        );
     }
 
     public function boot(): void
     {
-        Fortify::loginView(fn (Request $request) => Inertia::render('auth/Login', [
-            'status' => $request->session()->get('status'),
-            'languages' => Languages::options(),
-        ]));
+        Fortify::loginView(
+            fn (Request $request) => Inertia::render('auth/Login', [
+                'status' => $request->session()->get('status'),
+                'languages' => Languages::options(),
+            ]),
+        );
 
         Fortify::authenticateUsing(fn (Request $request) => $this->authenticate($request));
 
@@ -65,10 +70,7 @@ class FortifyServiceProvider extends ServiceProvider
         RateLimiter::for('login', function (Request $request) {
             $login = Str::transliterate(Str::lower((string) $request->input(Fortify::username())));
 
-            return [
-                Limit::perMinute(5)->by($login.'|'.$request->ip()),
-                Limit::perMinute(30)->by('ip|'.$request->ip()),
-            ];
+            return [Limit::perMinute(5)->by($login.'|'.$request->ip()), Limit::perMinute(30)->by('ip|'.$request->ip())];
         });
     }
 
@@ -106,7 +108,11 @@ class FortifyServiceProvider extends ServiceProvider
 
         if ($user->billing_hold) {
             tenancy()->end();
-            throw ValidationException::withMessages([Fortify::username() => __('The wallet balance is too low for your monthly fee. Please ask your Admin to recharge.')]);
+            throw ValidationException::withMessages([
+                Fortify::username() => __(
+                    'The wallet balance is too low for your monthly fee. Please ask your Admin to recharge.',
+                ),
+            ]);
         }
 
         if (! $user->is_active || ! $tenant->isUsable()) {

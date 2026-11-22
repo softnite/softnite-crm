@@ -63,8 +63,9 @@ class SettingsController extends Controller
             'googleWebhook' => "$base/hooks/google/$token",
             'operators' => $operators->keys(),
             'canDialOut' => $operators->current()->canDialOut(),
-            'webhooks' => collect(['dial', 'attended', 'post', 'missed'])
-                ->mapWithKeys(fn ($e) => [$e => "$base/hooks/$operator/$token/$e"]),
+            'webhooks' => collect(['dial', 'attended', 'post', 'missed'])->mapWithKeys(
+                fn ($e) => [$e => "$base/hooks/$operator/$token/$e"],
+            ),
             'facebookWebhook' => "$base/hooks/facebook/$token",
             'campaigns' => Campaign::orderBy('name')->get(['id', 'name']),
             'dndCount' => DndNumber::count(),
@@ -102,8 +103,24 @@ class SettingsController extends Controller
             'anthropic_api_key' => ['nullable', 'string', 'max:300'],
         ]);
 
-        foreach (['operator', 'work_start', 'work_end', 'lunch_minutes', 'facebook_campaign_id', 'pt_amount', 'pt_from',
-            'indiamart_campaign_id', 'justdial_campaign_id', 'webhook_campaign_id', 'google_campaign_id', 'ai_scoring_enabled', 'click_to_call_method', 'call_control_method'] as $key) {
+        foreach (
+            [
+                'operator',
+                'work_start',
+                'work_end',
+                'lunch_minutes',
+                'facebook_campaign_id',
+                'pt_amount',
+                'pt_from',
+                'indiamart_campaign_id',
+                'justdial_campaign_id',
+                'webhook_campaign_id',
+                'google_campaign_id',
+                'ai_scoring_enabled',
+                'click_to_call_method',
+                'call_control_method',
+            ] as $key
+        ) {
             Setting::put($key, $data[$key] ?? null);
         }
         // Secrets: saved encrypted, only when a new value is typed (an empty box keeps the saved one).
@@ -119,7 +136,16 @@ class SettingsController extends Controller
                 Setting::put($name.'_url', null);
             }
         }
-        foreach (['click_to_call_url', 'call_control_url', 'indiamart_crm_key', 'google_lead_key', 'deepgram_api_key', 'anthropic_api_key'] as $key) {
+        foreach (
+            [
+                'click_to_call_url',
+                'call_control_url',
+                'indiamart_crm_key',
+                'google_lead_key',
+                'deepgram_api_key',
+                'anthropic_api_key',
+            ] as $key
+        ) {
             if (! empty($data[$key])) {
                 Setting::putSecret($key, $data[$key]);
             }
@@ -140,7 +166,9 @@ class SettingsController extends Controller
     {
         $request->validate(['numbers' => ['required', 'string', 'max:200000']]);
         $phones = collect(preg_split('/[\s,;]+/', $request->input('numbers')))
-            ->map(fn ($p) => Phone::clean($p))->filter(fn ($p) => Phone::isValid($p))->unique();
+            ->map(fn ($p) => Phone::clean($p))
+            ->filter(fn ($p) => Phone::isValid($p))
+            ->unique();
 
         foreach ($phones as $phone) {
             DndNumber::firstOrCreate(['phone' => $phone], ['reason' => 'Added by Admin']);
@@ -152,10 +180,12 @@ class SettingsController extends Controller
 
     public function addHoliday(Request $request): RedirectResponse
     {
-        Holiday::create($request->validate([
-            'date' => ['required', 'date', 'unique:holidays,date'],
-            'name' => ['required', 'string', 'max:80'],
-        ]));
+        Holiday::create(
+            $request->validate([
+                'date' => ['required', 'date', 'unique:holidays,date'],
+                'name' => ['required', 'string', 'max:80'],
+            ]),
+        );
 
         return back()->with('success', 'Holiday added.');
     }

@@ -36,9 +36,12 @@ class UrlDialer
         $url = strtr($template, array_map('rawurlencode', $values));
         self::assertPublicHttps($url);
 
-        $response = Setting::get('click_to_call_method', 'GET') === 'POST'
-            ? Http::timeout(10)->acceptJson()->post($url, ['agent' => $agent, 'customer' => $customer, 'number' => $number])
-            : Http::timeout(10)->acceptJson()->get($url);
+        $response =
+            Setting::get('click_to_call_method', 'GET') === 'POST'
+                ? Http::timeout(10)
+                    ->acceptJson()
+                    ->post($url, ['agent' => $agent, 'customer' => $customer, 'number' => $number])
+                : Http::timeout(10)->acceptJson()->get($url);
 
         if ($response->failed()) {
             throw new RuntimeException('The operator did not accept the call (HTTP '.$response->status().').');

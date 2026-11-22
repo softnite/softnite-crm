@@ -15,22 +15,40 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  */
 class Group extends Model
 {
-    public const RING = ['in_order' => 'One by one, in the order below', 'rotate' => 'Take turns (who waited longest)', 'all' => 'All phones together'];
+    public const RING = [
+        'in_order' => 'One by one, in the order below',
+        'rotate' => 'Take turns (who waited longest)',
+        'all' => 'All phones together',
+    ];
 
-    public const NO_ANSWER = ['callback' => 'Make a call-back for an agent', 'voicemail' => 'Voicemail', 'department' => 'Another department'];
+    public const NO_ANSWER = [
+        'callback' => 'Make a call-back for an agent',
+        'voicemail' => 'Voicemail',
+        'department' => 'Another department',
+    ];
 
-    protected $fillable = ['name', 'description', 'ring_strategy', 'ring_seconds', 'no_answer', 'fallback_group_id', 'sticky_agent'];
+    protected $fillable = [
+        'name',
+        'description',
+        'ring_strategy',
+        'ring_seconds',
+        'no_answer',
+        'fallback_group_id',
+        'sticky_agent',
+    ];
 
     protected function casts(): array
     {
         return ['sticky_agent' => 'boolean', 'ring_seconds' => 'integer'];
     }
 
+    /** @return BelongsToMany<User, $this> */
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class)->withPivot('position')->orderByPivot('position');
     }
 
+    /** @return BelongsTo<self, $this> */
     public function fallback(): BelongsTo
     {
         return $this->belongsTo(self::class, 'fallback_group_id');

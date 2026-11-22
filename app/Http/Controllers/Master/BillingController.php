@@ -42,12 +42,19 @@ class BillingController extends Controller
         $year = [FinancialYear::start()->toDateString(), FinancialYear::end()->toDateString()];
 
         return Inertia::render('master/billing/Index', [
-            'bills' => WalletInvoice::filtered($request->only(self::FILTERS))->latest('id')->paginate(25)->withQueryString()
+            'bills' => WalletInvoice::filtered($request->only(self::FILTERS))
+                ->latest('id')
+                ->paginate(25)
+                ->withQueryString()
                 ->through(fn (WalletInvoice $bill) => $this->row($bill)),
             'summary' => [
                 'year' => FinancialYear::label(),
-                'billed' => (float) WalletInvoice::where('status', '!=', WalletInvoice::CANCELLED)->whereBetween('invoice_date', $year)->sum('total'),
-                'collected' => (float) WalletInvoice::where('status', WalletInvoice::PAID)->whereBetween('paid_at', [$year[0].' 00:00:00', $year[1].' 23:59:59'])->sum('total'),
+                'billed' => (float) WalletInvoice::where('status', '!=', WalletInvoice::CANCELLED)
+                    ->whereBetween('invoice_date', $year)
+                    ->sum('total'),
+                'collected' => (float) WalletInvoice::where('status', WalletInvoice::PAID)
+                    ->whereBetween('paid_at', [$year[0].' 00:00:00', $year[1].' 23:59:59'])
+                    ->sum('total'),
                 'outstanding' => (float) WalletInvoice::where('status', WalletInvoice::UNPAID)->sum('total'),
                 'overdue' => WalletInvoice::filtered(['status' => 'overdue'])->count(),
             ],
@@ -59,25 +66,71 @@ class BillingController extends Controller
 
     public function export(Request $request): BinaryFileResponse
     {
-        $rows = WalletInvoice::filtered($request->only(self::FILTERS))->latest('id')->get()->map(fn (WalletInvoice $bill) => [
-            $bill->invoice_no, $bill->invoice_date->format('d-m-Y'), $bill->due_date?->format('d-m-Y'), $bill->company_name, $bill->tenant_id,
-            $bill->toListArray()['what'], $bill->gstin, (float) $bill->taxable, (float) $bill->cgst, (float) $bill->sgst, (float) $bill->igst, (float) $bill->total,
-            $bill->isOverdue() ? 'overdue' : $bill->status, $bill->paid_at?->format('d-m-Y'), $bill->payment_method, $bill->payment_reference,
-        ])->all();
+        $rows = WalletInvoice::filtered($request->only(self::FILTERS))
+            ->latest('id')
+            ->get()
+            ->map(
+                fn (WalletInvoice $bill) => [
+                    $bill->invoice_no,
+                    $bill->invoice_date->format('d-m-Y'),
+                    $bill->due_date?->format('d-m-Y'),
+                    $bill->company_name,
+                    $bill->tenant_id,
+                    $bill->toListArray()['what'],
+                    $bill->gstin,
+                    (float) $bill->taxable,
+                    (float) $bill->cgst,
+                    (float) $bill->sgst,
+                    (float) $bill->igst,
+                    (float) $bill->total,
+                    $bill->isOverdue() ? 'overdue' : $bill->status,
+                    $bill->paid_at?->format('d-m-Y'),
+                    $bill->payment_method,
+                    $bill->payment_reference,
+                ],
+            )
+            ->all();
 
-        return Excel::download(new ArrayExport(['Bill no.', 'Date', 'Due', 'Admin', 'Code', 'What', 'GSTIN', 'Taxable', 'CGST', 'SGST', 'IGST', 'Total',
-            'Status', 'Paid on', 'Method', 'Reference'], $rows), 'softnite-crm-bills-'.now()->format('Y-m-d').'.xlsx');
+        return Excel::download(
+            new ArrayExport(
+                [
+                    'Bill no.',
+                    'Date',
+                    'Due',
+                    'Admin',
+                    'Code',
+                    'What',
+                    'GSTIN',
+                    'Taxable',
+                    'CGST',
+                    'SGST',
+                    'IGST',
+                    'Total',
+                    'Status',
+                    'Paid on',
+                    'Method',
+                    'Reference',
+                ],
+                $rows,
+            ),
+            'softnite-crm-bills-'.now()->format('Y-m-d').'.xlsx',
+        );
     }
 
     public function create(Request $request): Response
     {
         return Inertia::render('master/billing/Create', [
-            'admins' => Tenant::orderBy('company_name')->get(['id', 'company_name', 'email', 'mobile'])
+            'admins' => Tenant::orderBy('company_name')
+                ->get(['id', 'company_name', 'email', 'mobile'])
                 ->map(fn (Tenant $t) => ['id' => $t->id, 'name' => $t->company_name, 'hint' => "{$t->id} · {$t->email}"]),
-            'packages' => Package::where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'packages' => Package::where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name']),
             'preselect' => $request->input('admin'),
             'razorpay' => $this->razorpay(),
-            'dueDate' => today()->addDays(WalletRecharge::settings()['due_days'])->toDateString(),
+            'dueDate' => today()
+                ->addDays(WalletRecharge::settings()['due_days'])
+                ->toDateString(),
         ]);
     }
 
@@ -100,7 +153,10 @@ class BillingController extends Controller
             'ai_agents' => $counts['ai'],
             'incoming_numbers' => $tenant->phoneNumbers()->where('direction', PhoneNumber::IN)->count(),
             'outgoing_numbers' => $tenant->phoneNumbers()->where('direction', PhoneNumber::OUT)->count(),
-            'unpaid' => WalletInvoice::where('tenant_id', $tenant->id)->where('status', WalletInvoice::UNPAID)->latest('id')->get()
+            'unpaid' => WalletInvoice::where('tenant_id', $tenant->id)
+                ->where('status', WalletInvoice::UNPAID)
+                ->latest('id')
+                ->get()
                 ->map(fn (WalletInvoice $bill) => ['id' => $bill->id, 'no' => $bill->invoice_no, 'total' => (float) $bill->total]),
         ]);
     }
@@ -112,26 +168,38 @@ class BillingController extends Controller
         if ($data['kind'] === WalletInvoice::KIND_WALLET) {
             $amount = (float) ($data['amount'] ?? 0);
 
-            return response()->json(['lines' => [['label' => 'Softnite CRM — wallet recharge', 'detail' => '', 'amount' => $amount]]]
-                + WalletRecharge::calculate($amount, $tenant->billing_state));
+            return response()->json(
+                ['lines' => [['label' => 'Softnite CRM — wallet recharge', 'detail' => '', 'amount' => $amount]]] +
+                    WalletRecharge::calculate($amount, $tenant->billing_state),
+            );
         }
-        $quote = $this->billing->renewalQuote($tenant, Package::findOrFail($data['package_id']), (int) $data['months'],
-            $data['seats'] ?? null, $data['ai_seats'] ?? null, isset($data['amount']) ? (float) $data['amount'] : null);
+        $quote = $this->billing->renewalQuote(
+            $tenant,
+            Package::findOrFail($data['package_id']),
+            (int) $data['months'],
+            $data['seats'] ?? null,
+            $data['ai_seats'] ?? null,
+            isset($data['amount']) ? (float) $data['amount'] : null,
+        );
         [$from, $to] = WalletRecharge::nextPeriod($tenant, (int) $data['months']);
 
-        return response()->json($quote + ['from' => $from->toDateString(), 'to' => $to->toDateString()]
-            + WalletRecharge::calculate($quote['amount'], $tenant->billing_state));
+        return response()->json(
+            $quote + ['from' => $from->toDateString(), 'to' => $to->toDateString()] +
+                WalletRecharge::calculate($quote['amount'], $tenant->billing_state),
+        );
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $data = $request->validate($this->billRules() + [
-            'tenant_id' => ['required', 'exists:tenants,id'],
-            'due_date' => ['required', 'date', 'after_or_equal:today'],
-            'notes' => ['nullable', 'string', 'max:300'],
-            'with_link' => ['boolean'],
-            'send_email' => ['boolean'],
-        ]);
+        $data = $request->validate(
+            $this->billRules() + [
+                'tenant_id' => ['required', 'exists:tenants,id'],
+                'due_date' => ['required', 'date', 'after_or_equal:today'],
+                'notes' => ['nullable', 'string', 'max:300'],
+                'with_link' => ['boolean'],
+                'send_email' => ['boolean'],
+            ],
+        );
         $tenant = Tenant::findOrFail($data['tenant_id']);
         $by = $request->user()->name.' (Master)';
 
@@ -139,8 +207,15 @@ class BillingController extends Controller
             $request->validate(['amount' => ['required']]);
             $bill = $this->billing->create($tenant, round((float) $data['amount'], 2), $by);
         } else {
-            $bill = $this->billing->createRenewal($tenant, Package::findOrFail($data['package_id']), (int) $data['months'],
-                $data['seats'] ?? null, isset($data['amount']) ? (float) $data['amount'] : null, $by, $data['ai_seats'] ?? null);
+            $bill = $this->billing->createRenewal(
+                $tenant,
+                Package::findOrFail($data['package_id']),
+                (int) $data['months'],
+                $data['seats'] ?? null,
+                isset($data['amount']) ? (float) $data['amount'] : null,
+                $by,
+                $data['ai_seats'] ?? null,
+            );
         }
         $bill->update(['due_date' => $data['due_date'], 'notes' => trim($bill->notes."\n".($data['notes'] ?? ''))]);
         $this->log('bill_made', $bill, "₹{$bill->total}");
@@ -154,8 +229,10 @@ class BillingController extends Controller
         }
         $problems = array_filter($problems);
 
-        return redirect("/master/billing/{$bill->id}")->with($problems ? 'error' : 'success',
-            __('Bill :no made.', ['no' => $bill->invoice_no]).($problems ? ' '.implode('; ', $problems) : ''));
+        return redirect("/master/billing/{$bill->id}")->with(
+            $problems ? 'error' : 'success',
+            __('Bill :no made.', ['no' => $bill->invoice_no]).($problems ? ' '.implode('; ', $problems) : ''),
+        );
     }
 
     public function show(WalletInvoice $invoice): Response
@@ -165,23 +242,52 @@ class BillingController extends Controller
         return Inertia::render('master/billing/Show', [
             'bill' => [
                 ...$this->row($invoice),
-                ...$invoice->only('gstin', 'address', 'state', 'email', 'mobile', 'notes', 'payment_reference', 'razorpay_payment_id', 'razorpay_link_url', 'zoho_status', 'zoho_error', 'asked_by'),
+                ...$invoice->only(
+                    'gstin',
+                    'address',
+                    'state',
+                    'email',
+                    'mobile',
+                    'notes',
+                    'payment_reference',
+                    'razorpay_payment_id',
+                    'razorpay_link_url',
+                    'zoho_status',
+                    'zoho_error',
+                    'asked_by',
+                ),
                 'lines' => $invoice->billLines(),
                 'period_from' => $invoice->period_from?->toDateString(),
-                'taxable' => (float) $invoice->taxable, 'gst_rate' => (float) $invoice->gst_rate,
-                'cgst' => (float) $invoice->cgst, 'sgst' => (float) $invoice->sgst, 'igst' => (float) $invoice->igst,
+                'taxable' => (float) $invoice->taxable,
+                'gst_rate' => (float) $invoice->gst_rate,
+                'cgst' => (float) $invoice->cgst,
+                'sgst' => (float) $invoice->sgst,
+                'igst' => (float) $invoice->igst,
                 'paid_at' => $invoice->paid_at?->toIso8601String(),
                 'emailed_at' => $invoice->emailed_at?->toIso8601String(),
             ],
-            'admin' => $tenant ? [
-                'package' => $tenant->package?->name, 'valid_till' => $tenant->expiry_date?->toDateString(),
-                'balance' => (float) $tenant->wallet_balance, 'status' => $tenant->status,
-            ] : null,
+            'admin' => $tenant
+                ? [
+                    'package' => $tenant->package?->name,
+                    'valid_till' => $tenant->expiry_date?->toDateString(),
+                    'balance' => (float) $tenant->wallet_balance,
+                    'status' => $tenant->status,
+                ]
+                : null,
             'methods' => collect(WalletInvoice::METHODS)->except('razorpay'),
             'razorpay' => $this->razorpay(),
             'zohoOn' => SoftniteZoho::configured(),
-            'history' => MasterAuditLog::where('tenant_id', $invoice->tenant_id)->where('details', 'like', "%{$invoice->invoice_no}%")
-                ->latest('id')->limit(20)->get()->map(fn ($log) => ['at' => $log->created_at?->toIso8601String(), 'text' => str_replace('_', ' ', $log->action).' · '.$log->details]),
+            'history' => MasterAuditLog::where('tenant_id', $invoice->tenant_id)
+                ->where('details', 'like', "%{$invoice->invoice_no}%")
+                ->latest('id')
+                ->limit(20)
+                ->get()
+                ->map(
+                    fn ($log) => [
+                        'at' => $log->created_at?->toIso8601String(),
+                        'text' => str_replace('_', ' ', $log->action).' · '.$log->details,
+                    ],
+                ),
             'today' => today()->toDateString(),
         ]);
     }
@@ -197,7 +303,9 @@ class BillingController extends Controller
 
     public function check(WalletInvoice $invoice): RedirectResponse
     {
-        return $this->attempt(fn () => $this->billing->checkLink($invoice) ? __('Paid at Razorpay.') : __('Not paid at Razorpay yet.'));
+        return $this->attempt(
+            fn () => $this->billing->checkLink($invoice) ? __('Paid at Razorpay.') : __('Not paid at Razorpay yet.'),
+        );
     }
 
     /** Paid outside Razorpay: a renewal moves "valid till", a recharge goes into the wallet. */
@@ -210,11 +318,19 @@ class BillingController extends Controller
         ]);
 
         return $this->attempt(function () use ($invoice, $data) {
-            $bill = $this->billing->markPaid($invoice, $data['method'], $data['reference'], Carbon::parse($data['paid_on'])->setTimeFrom(now()));
+            $bill = $this->billing->markPaid(
+                $invoice,
+                $data['method'],
+                $data['reference'],
+                Carbon::parse($data['paid_on'])->setTimeFrom(now()),
+            );
             $this->log('bill_paid', $bill, "{$data['method']} {$data['reference']}");
 
             return $bill->isRenewal()
-                ? __('Bill marked paid. :admin is valid till :date.', ['admin' => $bill->company_name, 'date' => $bill->period_to->format('d M Y')])
+                ? __('Bill marked paid. :admin is valid till :date.', [
+                    'admin' => $bill->company_name,
+                    'date' => $bill->period_to->format('d M Y'),
+                ])
                 : __('Bill marked paid — the wallet is recharged.');
         });
     }

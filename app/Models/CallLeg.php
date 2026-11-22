@@ -21,24 +21,40 @@ class CallLeg extends Model
 
     public const TRANSFER = 'transfer';
 
-    protected $fillable = ['call_log_id', 'agent_id', 'agent_name', 'agent_number', 'how', 'transferred_by', 'note', 'started_at', 'answered_at',
-        'ended_at', 'held_at', 'hold_seconds', 'talk_seconds'];
+    protected $fillable = [
+        'call_log_id',
+        'agent_id',
+        'agent_name',
+        'agent_number',
+        'how',
+        'transferred_by',
+        'note',
+        'started_at',
+        'answered_at',
+        'ended_at',
+        'held_at',
+        'hold_seconds',
+        'talk_seconds',
+    ];
 
     protected function casts(): array
     {
         return ['started_at' => 'datetime', 'answered_at' => 'datetime', 'ended_at' => 'datetime', 'held_at' => 'datetime'];
     }
 
+    /** @return BelongsTo<CallLog, $this> */
     public function call(): BelongsTo
     {
         return $this->belongsTo(CallLog::class, 'call_log_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function agent(): BelongsTo
     {
         return $this->belongsTo(User::class, 'agent_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function transferredBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'transferred_by');
@@ -55,7 +71,7 @@ class CallLeg extends Model
     {
         return [
             'id' => $this->id,
-            'agent' => $this->agent_name ?? $this->agent?->name ?? '—',
+            'agent' => $this->agent_name ?? ($this->agent?->name ?? '—'),
             'number' => $this->agent_number,
             'how' => $this->how,
             'from' => $this->transferredBy?->name,

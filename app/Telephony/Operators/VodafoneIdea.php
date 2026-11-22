@@ -69,17 +69,17 @@ class VodafoneIdea implements Operator
             direction: 'in',
             dni: Phone::clean($f['dni'] ?? '') ?: null,
             cli: Phone::clean($f['cli'] ?? '') ?: null,
-            agentName: ($f['agentname'] ?? '') ?: null,
+            agentName: $f['agentname'] ?? '' ?: null,
             agentNumber: Phone::clean($f['agentnumber'] ?? '') ?: null,
-            dtmf: ($f['dtmf'] ?? '') ?: null,
-            dialStatus: ($f['dialstatus'] ?? '') ?: null,
+            dtmf: $f['dtmf'] ?? '' ?: null,
+            dialStatus: $f['dialstatus'] ?? '' ?: null,
             startedAt: $this->time($f['starttime'] ?? null),
             endedAt: $this->time($f['endtime'] ?? null),
             agentStartedAt: $this->time($f['ogstarttime'] ?? null),
             agentEndedAt: $this->time($f['ogendtime'] ?? null),
             totalSeconds: (int) ($f['totaldur'] ?? 0),
             talkSeconds: (int) ($f['ogdur'] ?? 0),
-            recordingUrl: ($f['voice'] ?? '') ?: null,
+            recordingUrl: $f['voice'] ?? '' ?: null,
         );
     }
 

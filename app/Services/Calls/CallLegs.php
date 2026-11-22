@@ -42,8 +42,14 @@ class CallLegs
         $this->close($leg, now());
 
         return CallLeg::create([
-            'call_log_id' => $leg->call_log_id, 'agent_id' => $to->id, 'agent_name' => $to->name, 'agent_number' => $to->phone_1,
-            'how' => CallLeg::TRANSFER, 'transferred_by' => $by->id, 'note' => $note, 'started_at' => now(),
+            'call_log_id' => $leg->call_log_id,
+            'agent_id' => $to->id,
+            'agent_name' => $to->name,
+            'agent_number' => $to->phone_1,
+            'how' => CallLeg::TRANSFER,
+            'transferred_by' => $by->id,
+            'note' => $note,
+            'started_at' => now(),
         ]);
     }
 
@@ -59,8 +65,14 @@ class CallLegs
             $this->close($open, $at); // the operator itself moved the call
         }
         CallLeg::create([
-            'call_log_id' => $call->id, 'agent_id' => $agent?->id, 'agent_name' => $agent?->name ?? $call->agent_name, 'agent_number' => $number,
-            'how' => $open ? CallLeg::TRANSFER : CallLeg::FIRST, 'transferred_by' => $open?->agent_id, 'started_at' => $open ? $at : ($call->started_at ?? $at), 'answered_at' => $at,
+            'call_log_id' => $call->id,
+            'agent_id' => $agent?->id,
+            'agent_name' => $agent?->name ?? $call->agent_name,
+            'agent_number' => $number,
+            'how' => $open ? CallLeg::TRANSFER : CallLeg::FIRST,
+            'transferred_by' => $open?->agent_id,
+            'started_at' => $open ? $at : $call->started_at ?? $at,
+            'answered_at' => $at,
         ]);
     }
 
@@ -68,18 +80,22 @@ class CallLegs
     {
         $open = $this->open($call);
         if ($open) {
-            $this->close($open, $event->agentEndedAt ?? $event->endedAt ?? now());
+            $this->close($open, $event->agentEndedAt ?? ($event->endedAt ?? now()));
 
             return;
         }
         // The operator reported only the end: one part, from the times it sent.
         if ($event->wasAnswered() && ! $call->legs()->exists()) {
-            $answered = $event->agentStartedAt ?? $call->started_at ?? now();
+            $answered = $event->agentStartedAt ?? ($call->started_at ?? now());
             $leg = CallLeg::create([
-                'call_log_id' => $call->id, 'agent_id' => $agent?->id, 'agent_name' => $agent?->name ?? $event->agentName,
-                'agent_number' => $event->agentNumber, 'started_at' => $call->started_at ?? $answered, 'answered_at' => $answered,
+                'call_log_id' => $call->id,
+                'agent_id' => $agent?->id,
+                'agent_name' => $agent?->name ?? $event->agentName,
+                'agent_number' => $event->agentNumber,
+                'started_at' => $call->started_at ?? $answered,
+                'answered_at' => $answered,
             ]);
-            $this->close($leg, $event->agentEndedAt ?? $event->endedAt ?? $answered->copy()->addSeconds($event->talkSeconds));
+            $this->close($leg, $event->agentEndedAt ?? ($event->endedAt ?? $answered->copy()->addSeconds($event->talkSeconds)));
         }
     }
 
@@ -87,7 +103,9 @@ class CallLegs
     {
         $hold = $leg->hold_seconds + ($leg->held_at ? $this->seconds($leg->held_at, $at) : 0);
         $leg->update([
-            'ended_at' => $at, 'held_at' => null, 'hold_seconds' => $hold,
+            'ended_at' => $at,
+            'held_at' => null,
+            'hold_seconds' => $hold,
             'talk_seconds' => $leg->answered_at ? max(0, $this->seconds($leg->answered_at, $at) - $hold) : 0,
         ]);
     }

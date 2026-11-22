@@ -15,8 +15,13 @@ use RuntimeException;
 class Wallet
 {
     /** Master Admin adds money (after the Admin paid Softnite). */
-    public function credit(Tenant $tenant, float $amount, string $note, ?int $by = null, string $reason = 'top_up'): WalletTransaction
-    {
+    public function credit(
+        Tenant $tenant,
+        float $amount,
+        string $note,
+        ?int $by = null,
+        string $reason = 'top_up',
+    ): WalletTransaction {
         if ($amount <= 0) {
             throw new RuntimeException('Amount must be more than 0.');
         }
@@ -53,14 +58,32 @@ class Wallet
         return (float) Tenant::whereKey($tenant->id)->value('wallet_balance');
     }
 
-    private function change(Tenant $tenant, string $type, float $amount, string $reason, ?string $ref, string $note, ?int $by): WalletTransaction
-    {
+    private function change(
+        Tenant $tenant,
+        string $type,
+        float $amount,
+        string $reason,
+        ?string $ref,
+        string $note,
+        ?int $by,
+    ): WalletTransaction {
         $amount = round($amount, 2);
 
-        return DB::connection((new Tenant)->getConnectionName())->transaction(function () use ($tenant, $type, $amount, $reason, $ref, $note, $by) {
+        return DB::connection((new Tenant)->getConnectionName())->transaction(function () use (
+            $tenant,
+            $type,
+            $amount,
+            $reason,
+            $ref,
+            $note,
+            $by,
+        ) {
             $row = Tenant::whereKey($tenant->id)->lockForUpdate()->firstOrFail();
             // Looked up while the wallet is locked, so two calls at the same moment cannot both pass.
-            $already = $ref === null ? null : WalletTransaction::where(['tenant_id' => $tenant->id, 'reason' => $reason, 'ref' => $ref])->first();
+            $already =
+                $ref === null
+                    ? null
+                    : WalletTransaction::where(['tenant_id' => $tenant->id, 'reason' => $reason, 'ref' => $ref])->first();
             if ($already) {
                 return $already;
             }
@@ -69,8 +92,14 @@ class Wallet
             $tenant->setAttribute('wallet_balance', $balance);
 
             return WalletTransaction::create([
-                'tenant_id' => $tenant->id, 'type' => $type, 'amount' => $amount, 'balance_after' => $balance,
-                'reason' => $reason, 'ref' => $ref, 'note' => mb_substr($note, 0, 255), 'created_by' => $by,
+                'tenant_id' => $tenant->id,
+                'type' => $type,
+                'amount' => $amount,
+                'balance_after' => $balance,
+                'reason' => $reason,
+                'ref' => $ref,
+                'note' => mb_substr($note, 0, 255),
+                'created_by' => $by,
             ]);
         });
     }

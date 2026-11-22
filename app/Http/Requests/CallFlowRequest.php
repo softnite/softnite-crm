@@ -77,7 +77,11 @@ class CallFlowRequest extends FormRequest
             $options[$clean['key']] = $clean;
         }
 
-        return ['say' => $this->text($menu['say'] ?? null), 'audio' => self::ownAudio($menu['audio'] ?? null), 'options' => array_values($options)];
+        return [
+            'say' => $this->text($menu['say'] ?? null),
+            'audio' => self::ownAudio($menu['audio'] ?? null),
+            'options' => array_values($options),
+        ];
     }
 
     /** One key: it opens another menu, or sends the call to a department. */
@@ -119,7 +123,10 @@ class CallFlowRequest extends FormRequest
     /** Only a file this Admin uploaded. */
     public static function ownAudio(mixed $path): ?string
     {
-        return is_string($path) && preg_match('#^'.preg_quote(self::audioFolder(), '#').'/[A-Za-z0-9]+\.[a-z0-9]{2,4}$#', $path) ? $path : null;
+        return is_string($path) &&
+            preg_match('#^'.preg_quote(self::audioFolder(), '#').'/[A-Za-z0-9]+\.[a-z0-9]{2,4}$#', $path)
+            ? $path
+            : null;
     }
 
     private function refuse(string $message): never

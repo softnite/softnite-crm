@@ -36,10 +36,16 @@ class CreateMaster extends Command
         $password = Str::password(16, symbols: false);
         $user = User::firstOrNew(['email' => $email]);
         $isNew = ! $user->exists;
-        $user->forceFill([
-            'name' => $user->name ?: 'Softnite Master', 'password' => $password, 'must_change_password' => true,
-            'two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null,
-        ])->save();
+        $user
+            ->forceFill([
+                'name' => $user->name ?: 'Softnite Master',
+                'password' => $password,
+                'must_change_password' => true,
+                'two_factor_secret' => null,
+                'two_factor_recovery_codes' => null,
+                'two_factor_confirmed_at' => null,
+            ])
+            ->save();
         TrustedDevice::where('scope', 'central')->where('user_id', $user->id)->delete();
 
         $this->info($isNew ? 'Master Admin created.' : 'Master Admin password reset (2-step verification is off).');

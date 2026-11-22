@@ -19,16 +19,16 @@ return new class extends Migration
             $table->id();
             $table->string('name', 120);
             $table->string('email', 150)->nullable()->unique();
-            $table->string('agent_code', 30)->nullable()->unique();   // login ID for agents, e.g. SN-A001
+            $table->string('agent_code', 30)->nullable()->unique(); // login ID for agents, e.g. SN-A001
             $table->string('password');
             $table->string('role', 12)->default('agent')->index();
             $table->string('agent_kind', 8)->default('human');
-            $table->json('languages')->nullable();                    // ["hi","en","ta"]
-            $table->string('phone_1', 15)->nullable();                // the operator rings these numbers
+            $table->json('languages')->nullable(); // ["hi","en","ta"]
+            $table->string('phone_1', 15)->nullable(); // the operator rings these numbers
             $table->string('phone_2', 15)->nullable();
             $table->boolean('takes_incoming')->default(true);
             $table->boolean('takes_outgoing')->default(true);
-            $table->string('locale', 5)->default('en');               // app language for this person
+            $table->string('locale', 5)->default('en'); // app language for this person
             $table->string('status', 10)->default('offline');
             $table->timestamp('status_changed_at')->nullable();
             $table->timestamp('last_seen_at')->nullable();

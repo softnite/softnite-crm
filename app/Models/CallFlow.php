@@ -27,19 +27,32 @@ class CallFlow extends Model
 
     public const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
-    protected $fillable = ['name', 'welcome_text', 'welcome_language', 'welcome_audio', 'menu', 'group_id', 'hours',
-        'closed_text', 'closed_audio', 'closed_action', 'is_active'];
+    protected $fillable = [
+        'name',
+        'welcome_text',
+        'welcome_language',
+        'welcome_audio',
+        'menu',
+        'group_id',
+        'hours',
+        'closed_text',
+        'closed_audio',
+        'closed_action',
+        'is_active',
+    ];
 
     protected function casts(): array
     {
         return ['menu' => 'array', 'hours' => 'array', 'is_active' => 'boolean'];
     }
 
+    /** @return BelongsTo<Group, $this> */
     public function department(): BelongsTo
     {
         return $this->belongsTo(Group::class, 'group_id');
     }
 
+    /** @return HasMany<VirtualNumber, $this> */
     public function numbers(): HasMany
     {
         return $this->hasMany(VirtualNumber::class);

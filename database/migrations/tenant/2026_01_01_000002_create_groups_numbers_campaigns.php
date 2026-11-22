@@ -31,7 +31,7 @@ return new class extends Migration
         Schema::create('virtual_numbers', function (Blueprint $table) {
             $table->id();
             $table->string('number', 15)->unique();
-            $table->string('label', 80)->nullable();                     // "Main incoming", "Facebook ads"
+            $table->string('label', 80)->nullable(); // "Main incoming", "Facebook ads"
             $table->foreignId('group_id')->nullable()->constrained()->nullOnDelete();
             $table->boolean('is_active')->default(true);
             $table->timestamps();
@@ -42,7 +42,7 @@ return new class extends Migration
             $table->string('name', 120);
             $table->foreignId('group_id')->nullable()->constrained()->nullOnDelete(); // leads go to agents of this group
             $table->text('description')->nullable();
-            $table->string('status', 10)->default('active');             // active | paused | closed
+            $table->string('status', 10)->default('active'); // active | paused | closed
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
         });
@@ -50,9 +50,9 @@ return new class extends Migration
         Schema::create('campaign_scripts', function (Blueprint $table) {
             $table->id();
             $table->foreignId('campaign_id')->constrained()->cascadeOnDelete();
-            $table->string('language', 5);                               // hi, en, ta …
-            $table->text('script');                                      // what the agent says
-            $table->json('qa')->nullable();                              // [{"q": "…", "a": "…"}]
+            $table->string('language', 5); // hi, en, ta …
+            $table->text('script'); // what the agent says
+            $table->json('qa')->nullable(); // [{"q": "…", "a": "…"}]
             $table->timestamps();
             $table->unique(['campaign_id', 'language']);
         });

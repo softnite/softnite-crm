@@ -22,10 +22,10 @@ return new class extends Migration
             $table->string('name', 80);
             $table->string('welcome_text', 1000)->nullable();
             $table->string('welcome_language', 5)->default('en');
-            $table->string('welcome_audio')->nullable();              // recorded message, played instead of the text
+            $table->string('welcome_audio')->nullable(); // recorded message, played instead of the text
             $table->json('menu')->nullable();
             $table->foreignId('group_id')->nullable()->constrained()->nullOnDelete(); // no menu, or no key pressed
-            $table->json('hours')->nullable();                        // {"mon": ["10:00","18:30"], "sun": null}; null = always open
+            $table->json('hours')->nullable(); // {"mon": ["10:00","18:30"], "sun": null}; null = always open
             $table->string('closed_text', 1000)->nullable();
             $table->string('closed_audio')->nullable();
             $table->string('closed_action', 12)->default('callback'); // callback | voicemail
@@ -38,15 +38,15 @@ return new class extends Migration
         });
 
         Schema::table('groups', function (Blueprint $table) {
-            $table->string('ring_strategy', 12)->default('in_order');  // in_order | all | rotate
+            $table->string('ring_strategy', 12)->default('in_order'); // in_order | all | rotate
             $table->unsignedSmallInteger('ring_seconds')->default(20); // per agent
-            $table->string('no_answer', 12)->default('callback');      // callback | voicemail | department
+            $table->string('no_answer', 12)->default('callback'); // callback | voicemail | department
             $table->unsignedBigInteger('fallback_group_id')->nullable();
-            $table->boolean('sticky_agent')->default(true);            // a known caller first rings the agent they had
+            $table->boolean('sticky_agent')->default(true); // a known caller first rings the agent they had
         });
 
         Schema::table('group_user', function (Blueprint $table) {
-            $table->unsignedSmallInteger('position')->default(0);      // ring order
+            $table->unsignedSmallInteger('position')->default(0); // ring order
         });
 
         Schema::table('call_logs', function (Blueprint $table) {
@@ -61,16 +61,30 @@ return new class extends Migration
     private function turnKeysIntoFlows(): void
     {
         foreach (DB::table('virtual_numbers')->whereNotNull('ivr_keys')->get() as $number) {
-            $options = array_map(fn (array $key) => [
-                'key' => $key['key'], 'label' => $key['label'], 'language' => $key['language'] ?? null, 'say' => '', 'audio' => null,
-                'action' => 'department', 'group_id' => $number->group_id, 'campaign_id' => $key['campaign_id'] ?? null, 'menu' => null,
-            ], json_decode($number->ivr_keys, true) ?: []);
+            $options = array_map(
+                fn (array $key) => [
+                    'key' => $key['key'],
+                    'label' => $key['label'],
+                    'language' => $key['language'] ?? null,
+                    'say' => '',
+                    'audio' => null,
+                    'action' => 'department',
+                    'group_id' => $number->group_id,
+                    'campaign_id' => $key['campaign_id'] ?? null,
+                    'menu' => null,
+                ],
+                json_decode($number->ivr_keys, true) ?: [],
+            );
             $flowId = DB::table('call_flows')->insertGetId([
-                'name' => mb_substr($number->label ?: $number->number, 0, 80), 'group_id' => $number->group_id,
+                'name' => mb_substr($number->label ?: $number->number, 0, 80),
+                'group_id' => $number->group_id,
                 'menu' => json_encode(['say' => '', 'audio' => null, 'options' => $options]),
-                'created_at' => now(), 'updated_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
-            DB::table('virtual_numbers')->where('id', $number->id)->update(['call_flow_id' => $flowId]);
+            DB::table('virtual_numbers')
+                ->where('id', $number->id)
+                ->update(['call_flow_id' => $flowId]);
         }
     }
 
@@ -82,7 +96,16 @@ return new class extends Migration
             $table->dropColumn('language');
         });
         Schema::table('group_user', fn (Blueprint $table) => $table->dropColumn('position'));
-        Schema::table('groups', fn (Blueprint $table) => $table->dropColumn(['ring_strategy', 'ring_seconds', 'no_answer', 'fallback_group_id', 'sticky_agent']));
+        Schema::table(
+            'groups',
+            fn (Blueprint $table) => $table->dropColumn([
+                'ring_strategy',
+                'ring_seconds',
+                'no_answer',
+                'fallback_group_id',
+                'sticky_agent',
+            ]),
+        );
         Schema::table('virtual_numbers', fn (Blueprint $table) => $table->dropConstrainedForeignId('call_flow_id'));
         Schema::dropIfExists('call_flows');
     }

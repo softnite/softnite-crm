@@ -43,18 +43,22 @@ class TwoFactor
     public static function enable(User $user, string $secret): array
     {
         $codes = collect(range(1, 8))->map(fn () => Str::upper(Str::random(5).'-'.Str::random(5)))->all();
-        $user->forceFill([
-            'two_factor_secret' => encrypt($secret),
-            'two_factor_recovery_codes' => encrypt(json_encode($codes)),
-            'two_factor_confirmed_at' => now(),
-        ])->save();
+        $user
+            ->forceFill([
+                'two_factor_secret' => encrypt($secret),
+                'two_factor_recovery_codes' => encrypt(json_encode($codes)),
+                'two_factor_confirmed_at' => now(),
+            ])
+            ->save();
 
         return $codes;
     }
 
     public static function disable(User $user): void
     {
-        $user->forceFill(['two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null])->save();
+        $user
+            ->forceFill(['two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null])
+            ->save();
     }
 
     /** A code from the app, or one of the recovery codes (used up once used). */
@@ -69,7 +73,9 @@ class TwoFactor
         $codes = json_decode(decrypt((string) $user->two_factor_recovery_codes), true) ?: [];
         $input = Str::upper(trim($input));
         if (in_array($input, $codes, true)) {
-            $user->forceFill(['two_factor_recovery_codes' => encrypt(json_encode(array_values(array_diff($codes, [$input]))))])->save();
+            $user
+                ->forceFill(['two_factor_recovery_codes' => encrypt(json_encode(array_values(array_diff($codes, [$input]))))])
+                ->save();
 
             return true;
         }

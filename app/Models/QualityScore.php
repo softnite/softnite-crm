@@ -15,11 +15,13 @@ class QualityScore extends Model
         return ['marks' => 'array'];
     }
 
+    /** @return BelongsTo<CallLog, $this> */
     public function call(): BelongsTo
     {
         return $this->belongsTo(CallLog::class, 'call_log_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function scorer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'scored_by');

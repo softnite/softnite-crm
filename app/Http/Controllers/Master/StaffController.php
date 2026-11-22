@@ -30,13 +30,20 @@ class StaffController extends Controller
 
     public function agents(): Response
     {
-        $admins = Tenant::orderBy('company_name')->get()->map(fn (Tenant $t) => [
-            'id' => $t->id,
-            'company_name' => $t->company_name,
-            'agents' => $t->run(fn () => User::where('role', User::AGENT)->where('agent_kind', '!=', 'ai')->orderBy('name')
-                ->get(['id', 'name', 'agent_code', 'is_active', 'payroll_by'])->toArray()),
-            'pending_leave' => $t->run(fn () => LeaveRequest::where('status', 'pending')->payrollBy(self::BY)->count()),
-        ]);
+        $admins = Tenant::orderBy('company_name')->get()->map(
+            fn (Tenant $t) => [
+                'id' => $t->id,
+                'company_name' => $t->company_name,
+                'agents' => $t->run(
+                    fn () => User::where('role', User::AGENT)
+                        ->where('agent_kind', '!=', 'ai')
+                        ->orderBy('name')
+                        ->get(['id', 'name', 'agent_code', 'is_active', 'payroll_by'])
+                        ->toArray(),
+                ),
+                'pending_leave' => $t->run(fn () => LeaveRequest::where('status', 'pending')->payrollBy(self::BY)->count()),
+            ],
+        );
 
         return Inertia::render('master/StaffAgents', ['admins' => $admins]);
     }
@@ -58,21 +65,37 @@ class StaffController extends Controller
     public function leaves(Request $request): Response
     {
         $status = $request->input('status', 'pending');
-        $rows = Tenant::orderBy('company_name')->get()->flatMap(fn (Tenant $t) => $t->run(fn () => LeaveRequest::with('user:id,name')
-            ->payrollBy(self::BY)->when($status !== 'all', fn ($q) => $q->where('status', $status))
-            ->latest('id')->limit(100)->get()
-            ->map(fn (LeaveRequest $l) => $l->toListArray() + ['tenant_id' => $t->id, 'admin' => $t->company_name])->all()))
-            ->sortByDesc('created_at')->values();
+        $rows = Tenant::orderBy('company_name')
+            ->get()
+            ->flatMap(
+                fn (Tenant $t) => $t->run(
+                    fn () => LeaveRequest::with('user:id,name')
+                        ->payrollBy(self::BY)
+                        ->when($status !== 'all', fn ($q) => $q->where('status', $status))
+                        ->latest('id')
+                        ->limit(100)
+                        ->get()
+                        ->map(fn (LeaveRequest $l) => $l->toListArray() + ['tenant_id' => $t->id, 'admin' => $t->company_name])
+                        ->all(),
+                ),
+            )
+            ->sortByDesc('created_at')
+            ->values();
 
         return Inertia::render('master/StaffLeaves', ['leaves' => $rows, 'kinds' => LeaveRequest::KINDS, 'status' => $status]);
     }
 
     public function decideLeave(Request $request, Tenant $tenant, int $leave): RedirectResponse
     {
-        $data = $request->validate(['status' => ['required', Rule::in(['approved', 'rejected'])], 'note' => ['nullable', 'string', 'max:300']]);
+        $data = $request->validate([
+            'status' => ['required', Rule::in(['approved', 'rejected'])],
+            'note' => ['nullable', 'string', 'max:300'],
+        ]);
         $by = $request->user()->name.' (Softnite)';
         $tenant->run(function () use ($leave, $data, $by) {
-            $row = LeaveRequest::payrollBy(self::BY)->whereIn('status', ['pending', 'approved'])->findOrFail($leave);
+            $row = LeaveRequest::payrollBy(self::BY)
+                ->whereIn('status', ['pending', 'approved'])
+                ->findOrFail($leave);
             $row->update([...$data, 'decided_by' => null, 'decided_by_name' => $by, 'decided_at' => now()]);
         });
         MasterAuditLog::record('leave_'.$data['status'], $tenant->id, "Leave #$leave");
@@ -85,10 +108,16 @@ class StaffController extends Controller
         $month = $request->input('month', now()->format('Y-m'));
         $base = "/master/staff/{$tenant->id}/payroll";
 
-        return Inertia::render('admin/Payroll', [
-            'month' => $month, 'base' => $base, 'slipBase' => "$base/slips", 'showYear' => false,
-            'heading' => __('Softnite payroll · :name', ['name' => $tenant->company_name]),
-        ] + $tenant->run(fn () => $this->desk->overview($month, self::BY)));
+        return Inertia::render(
+            'admin/Payroll',
+            [
+                'month' => $month,
+                'base' => $base,
+                'slipBase' => "$base/slips",
+                'showYear' => false,
+                'heading' => __('Softnite payroll · :name', ['name' => $tenant->company_name]),
+            ] + $tenant->run(fn () => $this->desk->overview($month, self::BY)),
+        );
     }
 
     public function saveProfile(Request $request, Tenant $tenant, int $user): RedirectResponse
@@ -101,7 +130,11 @@ class StaffController extends Controller
 
     public function addAdvance(Request $request, Tenant $tenant, int $user): RedirectResponse
     {
-        $data = $request->validate(['date' => ['required', 'date'], 'amount' => ['required', 'numeric', 'min:1'], 'note' => ['nullable', 'string', 'max:200']]);
+        $data = $request->validate([
+            'date' => ['required', 'date'],
+            'amount' => ['required', 'numeric', 'min:1'],
+            'note' => ['nullable', 'string', 'max:200'],
+        ]);
         $tenant->run(fn () => $this->desk->addAdvance($this->desk->agent($user, self::BY), $data));
 
         return back()->with('success', __('Advance saved. It is recovered in the next salary slip.'));
@@ -125,7 +158,10 @@ class StaffController extends Controller
 
     public function slip(Tenant $tenant, int $payslip): Response
     {
-        return Inertia::render('accounts/Payslip', $tenant->run(fn () => $this->desk->slipProps($this->desk->payslip($payslip, self::BY), 'Softnite')));
+        return Inertia::render(
+            'accounts/Payslip',
+            $tenant->run(fn () => $this->desk->slipProps($this->desk->payslip($payslip, self::BY), 'Softnite')),
+        );
     }
 
     public function remittance(Request $request, Tenant $tenant): StreamedResponse

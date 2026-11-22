@@ -97,7 +97,9 @@ class TrustedDevices
             'last_used_at' => now(),
             'expires_at' => now()->addDays(self::DAYS),
         ]);
-        Cookie::queue(Cookie::make(self::COOKIE, $token, self::DAYS * 24 * 60, '/', null, $request->isSecure(), true, false, 'lax'));
+        Cookie::queue(
+            Cookie::make(self::COOKIE, $token, self::DAYS * 24 * 60, '/', null, $request->isSecure(), true, false, 'lax'),
+        );
     }
 
     /** The valid trusted device of this browser, if any. */

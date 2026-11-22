@@ -29,13 +29,18 @@ class NumberController extends Controller
     public function index(Request $request): Response
     {
         return Inertia::render('master/Numbers', [
-            'numbers' => PhoneNumber::with('tenant:id,company_name')->filtered($request->only(self::FILTERS))
-                ->orderBy('number')->paginate(50)->withQueryString()
-                ->through(fn (PhoneNumber $n) => [
-                    ...$n->only('id', 'number', 'direction', 'operator', 'remark', 'is_active', 'tenant_id'),
-                    'admin' => $n->tenant?->company_name,
-                    'assigned_at' => $n->assigned_at?->toDateString(),
-                ]),
+            'numbers' => PhoneNumber::with('tenant:id,company_name')
+                ->filtered($request->only(self::FILTERS))
+                ->orderBy('number')
+                ->paginate(50)
+                ->withQueryString()
+                ->through(
+                    fn (PhoneNumber $n) => [
+                        ...$n->only('id', 'number', 'direction', 'operator', 'remark', 'is_active', 'tenant_id'),
+                        'admin' => $n->tenant?->company_name,
+                        'assigned_at' => $n->assigned_at?->toDateString(),
+                    ],
+                ),
             'totals' => [
                 'all' => PhoneNumber::count(),
                 'assigned' => PhoneNumber::whereNotNull('tenant_id')->count(),
@@ -61,7 +66,9 @@ class NumberController extends Controller
         $data = $this->validated($request, $number);
         $changesNumber = $data['number'] !== $number->number || $data['direction'] !== $number->direction;
         if ($changesNumber && $number->isAssigned()) {
-            throw ValidationException::withMessages(['number' => __('This number is given to an Admin. Release it first to change it.')]);
+            throw ValidationException::withMessages([
+                'number' => __('This number is given to an Admin. Release it first to change it.'),
+            ]);
         }
         $number->update($data);
         MasterAuditLog::record('number_updated', $number->tenant_id, $number->number);
@@ -102,39 +109,60 @@ class NumberController extends Controller
         $result = $upload->import($request->file('file'));
         MasterAuditLog::record('numbers_uploaded', null, "{$result['added']} added");
 
-        return back()->with('success', __(':count numbers added.', ['count' => $result['added']]))
+        return back()
+            ->with('success', __(':count numbers added.', ['count' => $result['added']]))
             ->with('uploadProblems', array_slice($result['problems'], 0, 50));
     }
 
     /** The empty Excel file to fill in and upload. */
     public function template(): BinaryFileResponse
     {
-        return Excel::download(new ArrayExport(['number', 'type', 'operator', 'remark'], [
-            ['9876543210', 'incoming', 'Vodafone Idea', ''], ['9876543211', 'outgoing', 'Vodafone Idea', ''],
-        ]), 'mobile-numbers-template.xlsx');
+        return Excel::download(
+            new ArrayExport(
+                ['number', 'type', 'operator', 'remark'],
+                [['9876543210', 'incoming', 'Vodafone Idea', ''], ['9876543211', 'outgoing', 'Vodafone Idea', '']],
+            ),
+            'mobile-numbers-template.xlsx',
+        );
     }
 
     public function export(Request $request): BinaryFileResponse
     {
-        $rows = PhoneNumber::with('tenant:id,company_name')->filtered($request->only(self::FILTERS))->orderBy('number')->get()
-            ->map(fn (PhoneNumber $n) => [
-                $n->number, PhoneNumber::DIRECTIONS[$n->direction], $n->operator, $n->remark, $n->is_active ? 'Active' : 'Off',
-                $n->tenant?->company_name ?? 'Free', $n->assigned_at?->format('d-m-Y'),
-            ])->all();
+        $rows = PhoneNumber::with('tenant:id,company_name')
+            ->filtered($request->only(self::FILTERS))
+            ->orderBy('number')
+            ->get()
+            ->map(
+                fn (PhoneNumber $n) => [
+                    $n->number,
+                    PhoneNumber::DIRECTIONS[$n->direction],
+                    $n->operator,
+                    $n->remark,
+                    $n->is_active ? 'Active' : 'Off',
+                    $n->tenant?->company_name ?? 'Free',
+                    $n->assigned_at?->format('d-m-Y'),
+                ],
+            )
+            ->all();
 
-        return Excel::download(new ArrayExport(['Number', 'Type', 'Operator', 'Remark', 'Status', 'Given to', 'Given on'], $rows),
-            'mobile-numbers-'.now()->format('Y-m-d').'.xlsx');
+        return Excel::download(
+            new ArrayExport(['Number', 'Type', 'Operator', 'Remark', 'Status', 'Given to', 'Given on'], $rows),
+            'mobile-numbers-'.now()->format('Y-m-d').'.xlsx',
+        );
     }
 
     private function validated(Request $request, ?PhoneNumber $number = null): array
     {
         $request->merge(['number' => NumberUpload::cleanNumber((string) $request->input('number'))]);
 
-        return $request->validate([
-            'number' => ['required', 'digits_between:8,15', Rule::unique(PhoneNumber::class, 'number')->ignore($number)],
-            'direction' => ['required', Rule::in(array_keys(PhoneNumber::DIRECTIONS))],
-            'operator' => ['nullable', 'string', 'max:40'],
-            'remark' => ['nullable', 'string', 'max:150'],
-        ], ['number.unique' => __('This number is already in the list.')]);
+        return $request->validate(
+            [
+                'number' => ['required', 'digits_between:8,15', Rule::unique(PhoneNumber::class, 'number')->ignore($number)],
+                'direction' => ['required', Rule::in(array_keys(PhoneNumber::DIRECTIONS))],
+                'operator' => ['nullable', 'string', 'max:40'],
+                'remark' => ['nullable', 'string', 'max:150'],
+            ],
+            ['number.unique' => __('This number is already in the list.')],
+        );
     }
 }

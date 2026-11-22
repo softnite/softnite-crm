@@ -18,7 +18,7 @@ class PhoneTest extends TestCase
     public function test_it_checks_valid_mobiles(): void
     {
         $this->assertTrue(Phone::isValid('9876543210'));
-        $this->assertFalse(Phone::isValid('1234567890'));   // must start with 6-9
+        $this->assertFalse(Phone::isValid('1234567890')); // must start with 6-9
         $this->assertFalse(Phone::isValid('98765'));
     }
 

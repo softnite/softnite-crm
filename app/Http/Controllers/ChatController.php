@@ -42,9 +42,16 @@ class ChatController extends Controller
 
         $messages = ChatMessage::between($me->id, $user->id)
             ->when($request->integer('after'), fn ($q, $after) => $q->where('id', '>', $after))
-            ->latest('id')->limit(100)->get()->reverse()->values();
+            ->latest('id')
+            ->limit(100)
+            ->get()
+            ->reverse()
+            ->values();
 
-        ChatMessage::where('from_id', $user->id)->where('to_id', $me->id)->whereNull('read_at')->update(['read_at' => now()]);
+        ChatMessage::where('from_id', $user->id)
+            ->where('to_id', $me->id)
+            ->whereNull('read_at')
+            ->update(['read_at' => now()]);
 
         return response()->json(['messages' => $messages->map(fn (ChatMessage $m) => $m->toChatArray($me->id))]);
     }
@@ -73,32 +80,46 @@ class ChatController extends Controller
         }
 
         // At least one side must be a manager, and nobody chats with partners or AI agents.
-        return ($me->isManager() || $other->isManager())
-            && ! $other->isPartner() && $other->agent_kind !== 'ai';
+        return ($me->isManager() || $other->isManager()) && ! $other->isPartner() && $other->agent_kind !== 'ai';
     }
 
     private function contacts(User $me): Collection
     {
-        $people = User::where('id', '!=', $me->id)->where('is_active', true)
-            ->when($me->isAgent(),
+        $people = User::where('id', '!=', $me->id)
+            ->where('is_active', true)
+            ->when(
+                $me->isAgent(),
                 fn ($q) => $q->whereIn('role', [User::ADMIN, User::SUB_ADMIN]),
-                fn ($q) => $q->whereIn('role', [User::ADMIN, User::SUB_ADMIN, User::AGENT])->where(fn ($q) => $q->whereNull('agent_kind')->orWhere('agent_kind', '!=', 'ai')))
-            ->orderBy('name')->get(['id', 'name', 'role', 'agent_code', 'status']);
+                fn ($q) => $q
+                    ->whereIn('role', [User::ADMIN, User::SUB_ADMIN, User::AGENT])
+                    ->where(fn ($q) => $q->whereNull('agent_kind')->orWhere('agent_kind', '!=', 'ai')),
+            )
+            ->orderBy('name')
+            ->get(['id', 'name', 'role', 'agent_code', 'status']);
 
-        $unread = ChatMessage::where('to_id', $me->id)->whereNull('read_at')
-            ->selectRaw('from_id, count(*) as n')->groupBy('from_id')->pluck('n', 'from_id');
+        $unread = ChatMessage::where('to_id', $me->id)
+            ->whereNull('read_at')
+            ->selectRaw('from_id, count(*) as n')
+            ->groupBy('from_id')
+            ->pluck('n', 'from_id');
         $last = ChatMessage::where(fn ($q) => $q->where('from_id', $me->id)->orWhere('to_id', $me->id))
             ->selectRaw('CASE WHEN from_id = ? THEN to_id ELSE from_id END as other_id, max(id) as last_id', [$me->id])
-            ->groupBy('other_id')->pluck('last_id', 'other_id');
+            ->groupBy('other_id')
+            ->pluck('last_id', 'other_id');
 
-        return $people->map(fn (User $u) => [
-            'id' => $u->id,
-            'name' => $u->name,
-            'role' => $u->role,
-            'code' => $u->agent_code,
-            'status' => $u->status,
-            'unread' => (int) ($unread[$u->id] ?? 0),
-            'last_id' => (int) ($last[$u->id] ?? 0),
-        ])->sortByDesc('last_id')->values();
+        return $people
+            ->map(
+                fn (User $u) => [
+                    'id' => $u->id,
+                    'name' => $u->name,
+                    'role' => $u->role,
+                    'code' => $u->agent_code,
+                    'status' => $u->status,
+                    'unread' => (int) ($unread[$u->id] ?? 0),
+                    'last_id' => (int) ($last[$u->id] ?? 0),
+                ],
+            )
+            ->sortByDesc('last_id')
+            ->values();
     }
 }

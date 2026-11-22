@@ -37,23 +37,33 @@ class VirtualNumber extends Model
         $query->whereNull('released_at')->where('is_active', true);
     }
 
+    /** @return BelongsTo<CallFlow, $this> */
     public function flow(): BelongsTo
     {
         return $this->belongsTo(CallFlow::class, 'call_flow_id');
     }
 
+    /** @return BelongsTo<Group, $this> */
     public function group(): BelongsTo
     {
         return $this->belongsTo(Group::class);
     }
 
-    /** The partner who has this number. */
+    /**
+     * The partner who has this number.
+     *
+     * @return BelongsTo<Partner, $this>
+     */
     public function partner(): BelongsTo
     {
         return $this->belongsTo(Partner::class);
     }
 
-    /** Agents who use this number. */
+    /**
+     * Agents who use this number.
+     *
+     * @return BelongsToMany<User, $this>
+     */
     public function agents(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'number_user');

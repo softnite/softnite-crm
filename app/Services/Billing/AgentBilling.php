@@ -36,7 +36,7 @@ class AgentBilling
     {
         $p = $tenant->package;
 
-        return (float) ($agent->agent_kind === 'ai' ? ($p?->price_per_ai_agent ?? 0) : ($p?->price_per_agent ?? 0));
+        return (float) ($agent->agent_kind === 'ai' ? $p?->price_per_ai_agent ?? 0 : $p?->price_per_agent ?? 0);
     }
 
     /** Take one month for this agent starting $from (today by default). Returns false when put on hold. */
@@ -62,8 +62,13 @@ class AgentBilling
         }
 
         $kind = $agent->agent_kind === 'ai' ? 'AI agent' : 'Human agent';
-        $this->wallet->debit($tenant, $fee, 'agent_month', "agent:{$agent->id}:{$from->toDateString()}",
-            "$kind {$agent->name} · {$from->format('d M')} – {$until->format('d M Y')}");
+        $this->wallet->debit(
+            $tenant,
+            $fee,
+            'agent_month',
+            "agent:{$agent->id}:{$from->toDateString()}",
+            "$kind {$agent->name} · {$from->format('d M')} – {$until->format('d M Y')}",
+        );
         $agent->update(['cycle_start' => $from, 'billed_until' => $until, 'monthly_fee' => $fee, 'billing_hold' => false]);
 
         return true;
@@ -73,7 +78,11 @@ class AgentBilling
     public function releaseHolds(): int
     {
         $released = 0;
-        User::where('role', User::AGENT)->where('is_active', true)->where('billing_hold', true)->orderBy('id')->get()
+        User::where('role', User::AGENT)
+            ->where('is_active', true)
+            ->where('billing_hold', true)
+            ->orderBy('id')
+            ->get()
             ->each(function (User $a) use (&$released) {
                 $released += $this->startMonth($a) ? 1 : 0;
             });
@@ -92,7 +101,11 @@ class AgentBilling
         }
 
         // Agents added before wallet billing was switched on (no paid month yet) start their first month now.
-        User::where('role', User::AGENT)->where('is_active', true)->whereNull('billed_until')->where('billing_hold', false)->get()
+        User::where('role', User::AGENT)
+            ->where('is_active', true)
+            ->whereNull('billed_until')
+            ->where('billing_hold', false)
+            ->get()
             ->each(fn (User $a) => $this->startMonth($a, $today) ? $done['renewed']++ : $done['held']++);
 
         foreach (User::where('role', User::AGENT)->whereNotNull('billed_until')->get() as $agent) {
@@ -100,7 +113,12 @@ class AgentBilling
             if (! $agent->is_active) {
                 if ($agent->billed_until->gte($today) && (float) $agent->monthly_fee > 0) {
                     $days = (int) $today->diffInDays($agent->billed_until) + 1;
-                    $this->giveBack($agent, $days, "off:{$agent->id}:{$agent->cycle_start->toDateString()}", "unused $days day(s) after switching off");
+                    $this->giveBack(
+                        $agent,
+                        $days,
+                        "off:{$agent->id}:{$agent->cycle_start->toDateString()}",
+                        "unused $days day(s) after switching off",
+                    );
                     $agent->update(['billed_until' => $yesterday]);
                     $done['refunds']++;
                 }
@@ -110,7 +128,12 @@ class AgentBilling
 
             // 2. absent / on leave yesterday (human agents, working days only)
             if ($this->wasAwayOnWorkingDay($agent, $yesterday)) {
-                $this->giveBack($agent, 1, "absent:{$agent->id}:{$yesterday->toDateString()}", 'absent / on leave '.$yesterday->format('d M'));
+                $this->giveBack(
+                    $agent,
+                    1,
+                    "absent:{$agent->id}:{$yesterday->toDateString()}",
+                    'absent / on leave '.$yesterday->format('d M'),
+                );
                 $done['refunds']++;
             }
 
@@ -127,8 +150,13 @@ class AgentBilling
 
     private function wasAwayOnWorkingDay(User $agent, Carbon $day): bool
     {
-        if ($agent->agent_kind === 'ai' || (float) $agent->monthly_fee <= 0 || $agent->billing_hold
-            || $day->lt($agent->cycle_start) || $day->gt($agent->billed_until)) {
+        if (
+            $agent->agent_kind === 'ai' ||
+            (float) $agent->monthly_fee <= 0 ||
+            $agent->billing_hold ||
+            $day->lt($agent->cycle_start) ||
+            $day->gt($agent->billed_until)
+        ) {
             return false;
         }
         if ($day->isSunday() || Holiday::whereDate('date', $day)->exists()) {
@@ -143,7 +171,7 @@ class AgentBilling
     private function giveBack(User $agent, int $days, string $ref, string $why): void
     {
         $cycleDays = (int) $agent->cycle_start->diffInDays($agent->billed_until) + 1;
-        $amount = round((float) $agent->monthly_fee * $days / max(1, $cycleDays), 2);
+        $amount = round(((float) $agent->monthly_fee * $days) / max(1, $cycleDays), 2);
         if ($amount > 0) {
             $this->wallet->creditOnce($this->tenant(), $amount, 'agent_refund', $ref, "{$agent->name} · $why");
         }

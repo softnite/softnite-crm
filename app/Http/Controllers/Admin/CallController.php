@@ -27,19 +27,31 @@ class CallController extends Controller
         $direction = $request->input('direction') ?: null;
         $agentId = $request->integer('agent_id') ?: null;
 
-        $calls = $report->query($from, $to, $direction, $agentId)
+        $calls = $report
+            ->query($from, $to, $direction, $agentId)
             ->when($request->input('missed') === '1', fn ($q) => $q->where('is_missed', true))
             ->with(['lead:id,name', 'agent:id,name', 'quality', 'aiReview'])
             ->withCount(['legs as transfers_count' => fn ($q) => $q->where('how', CallLeg::TRANSFER)])
             ->latest('started_at')
-            ->paginate(50)->withQueryString()
-            ->through(fn (CallLog $c) => [...$c->toListArray(), 'marks' => $c->quality?->marks, 'remarks' => $c->quality?->remarks]);
+            ->paginate(50)
+            ->withQueryString()
+            ->through(
+                fn (CallLog $c) => [...$c->toListArray(), 'marks' => $c->quality?->marks, 'remarks' => $c->quality?->remarks],
+            );
 
         return Inertia::render('admin/Calls', [
             'calls' => $calls,
             'summary' => $report->summary($from, $to, $direction, $agentId),
-            'filters' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'direction' => $direction, 'agent_id' => $agentId, 'missed' => $request->input('missed')],
-            'agents' => User::where('role', User::AGENT)->orderBy('name')->get(['id', 'name']),
+            'filters' => [
+                'from' => $from->toDateString(),
+                'to' => $to->toDateString(),
+                'direction' => $direction,
+                'agent_id' => $agentId,
+                'missed' => $request->input('missed'),
+            ],
+            'agents' => User::where('role', User::AGENT)
+                ->orderBy('name')
+                ->get(['id', 'name']),
             'qualityPoints' => config('crm.quality_points'),
         ]);
     }
@@ -52,7 +64,11 @@ class CallController extends Controller
             'department' => Group::find($call->group_id)?->name,
             'language' => $call->language,
             'ended_at' => $call->ended_at?->toIso8601String(),
-            'steps' => $call->legs()->with('agent:id,name', 'transferredBy:id,name')->get()->map(fn (CallLeg $leg) => $leg->toStep()),
+            'steps' => $call
+                ->legs()
+                ->with('agent:id,name', 'transferredBy:id,name')
+                ->get()
+                ->map(fn (CallLeg $leg) => $leg->toStep()),
         ]);
     }
 
@@ -64,14 +80,20 @@ class CallController extends Controller
     {
         abort_unless($call->safeRecordingUrl(), 404);
 
-        return response()->stream(function () use ($call) {
-            $response = Http::withOptions(['stream' => true])->timeout(60)->get($call->safeRecordingUrl());
-            $body = $response->toPsrResponse()->getBody();
-            while (! $body->eof()) {
-                echo $body->read(8192);
-                flush();
-            }
-        }, 200, ['Content-Type' => 'audio/wav', 'Cache-Control' => 'private, max-age=3600']);
+        return response()->stream(
+            function () use ($call) {
+                $response = Http::withOptions(['stream' => true])
+                    ->timeout(60)
+                    ->get($call->safeRecordingUrl());
+                $body = $response->toPsrResponse()->getBody();
+                while (! $body->eof()) {
+                    echo $body->read(8192);
+                    flush();
+                }
+            },
+            200,
+            ['Content-Type' => 'audio/wav', 'Cache-Control' => 'private, max-age=3600'],
+        );
     }
 
     public function score(Request $request, CallLog $call): RedirectResponse
@@ -83,12 +105,15 @@ class CallController extends Controller
         }
         $data = $request->validate($rules);
 
-        $call->quality()->updateOrCreate([], [
-            'scored_by' => $request->user()->id,
-            'marks' => $data['marks'],
-            'total' => array_sum($data['marks']),
-            'remarks' => $data['remarks'] ?? null,
-        ]);
+        $call->quality()->updateOrCreate(
+            [],
+            [
+                'scored_by' => $request->user()->id,
+                'marks' => $data['marks'],
+                'total' => array_sum($data['marks']),
+                'remarks' => $data['remarks'] ?? null,
+            ],
+        );
 
         return back()->with('success', 'Score saved: '.array_sum($data['marks']).' / 100');
     }

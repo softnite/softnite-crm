@@ -27,20 +27,30 @@ class PayrollController extends Controller
     {
         $month = $request->input('month', now()->format('Y-m'));
 
-        return Inertia::render('admin/Payroll', ['month' => $month, 'base' => '/admin/payroll', 'slipBase' => '/payslips', 'showYear' => true]
-            + $this->desk->overview($month, self::BY));
+        return Inertia::render(
+            'admin/Payroll',
+            ['month' => $month, 'base' => '/admin/payroll', 'slipBase' => '/payslips', 'showYear' => true] +
+                $this->desk->overview($month, self::BY),
+        );
     }
 
     public function saveProfile(Request $request, int $user): RedirectResponse
     {
-        $this->desk->saveProfile($this->desk->agent($user, self::BY), $request->validate(PayrollDesk::profileRules(), PayrollDesk::profileMessages()));
+        $this->desk->saveProfile(
+            $this->desk->agent($user, self::BY),
+            $request->validate(PayrollDesk::profileRules(), PayrollDesk::profileMessages()),
+        );
 
         return back()->with('success', __('Saved.'));
     }
 
     public function addAdvance(Request $request, int $user): RedirectResponse
     {
-        $data = $request->validate(['date' => ['required', 'date'], 'amount' => ['required', 'numeric', 'min:1'], 'note' => ['nullable', 'string', 'max:200']]);
+        $data = $request->validate([
+            'date' => ['required', 'date'],
+            'amount' => ['required', 'numeric', 'min:1'],
+            'note' => ['nullable', 'string', 'max:200'],
+        ]);
         $this->desk->addAdvance($this->desk->agent($user, self::BY), $data);
 
         return back()->with('success', __('Advance saved. It is recovered in the next salary slip.'));

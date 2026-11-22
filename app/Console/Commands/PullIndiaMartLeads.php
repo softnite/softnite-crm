@@ -15,12 +15,14 @@ class PullIndiaMartLeads extends Command
 
     public function handle(): int
     {
-        Tenant::where('status', 'active')->get()->each(function (Tenant $tenant) {
-            $added = $tenant->run(fn () => app(IndiaMartPuller::class)->pull());
-            if ($added) {
-                $this->info("{$tenant->id}: $added new IndiaMART leads");
-            }
-        });
+        Tenant::where('status', 'active')
+            ->get()
+            ->each(function (Tenant $tenant) {
+                $added = $tenant->run(fn () => app(IndiaMartPuller::class)->pull());
+                if ($added) {
+                    $this->info("{$tenant->id}: $added new IndiaMART leads");
+                }
+            });
 
         return self::SUCCESS;
     }

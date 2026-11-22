@@ -16,12 +16,12 @@ return new class extends Migration
         Schema::create('ai_call_reviews', function (Blueprint $table) {
             $table->id();
             $table->foreignId('call_log_id')->unique()->constrained()->cascadeOnDelete();
-            $table->string('status', 10)->default('pending');   // pending | done | failed | skipped
+            $table->string('status', 10)->default('pending'); // pending | done | failed | skipped
             $table->longText('transcript')->nullable();
-            $table->string('language', 10)->nullable();          // language the speech-to-text detected
-            $table->json('marks')->nullable();                   // {"opening": 16, …}
-            $table->unsignedTinyInteger('total')->nullable();    // out of 100
-            $table->text('summary')->nullable();                 // 2 lines for the supervisor
+            $table->string('language', 10)->nullable(); // language the speech-to-text detected
+            $table->json('marks')->nullable(); // {"opening": 16, …}
+            $table->unsignedTinyInteger('total')->nullable(); // out of 100
+            $table->text('summary')->nullable(); // 2 lines for the supervisor
             $table->string('error', 255)->nullable();
             $table->timestamps();
         });

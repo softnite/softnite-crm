@@ -16,11 +16,13 @@ class PartnerService extends Model
         return ['price' => 'decimal:2'];
     }
 
+    /** @return BelongsTo<AgentService, $this> */
     public function agentService(): BelongsTo
     {
         return $this->belongsTo(AgentService::class);
     }
 
+    /** @return BelongsToMany<Partner, $this> */
     public function partners(): BelongsToMany
     {
         return $this->belongsToMany(Partner::class, 'partner_service');
@@ -29,6 +31,11 @@ class PartnerService extends Model
     /** For dropdowns: name, grade and price together. */
     public function toOption(): array
     {
-        return ['id' => $this->id, 'name' => $this->agentService->name, 'grade' => $this->agentService->grade, 'price' => (float) $this->price];
+        return [
+            'id' => $this->id,
+            'name' => $this->agentService->name,
+            'grade' => $this->agentService->grade,
+            'price' => (float) $this->price,
+        ];
     }
 }

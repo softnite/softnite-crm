@@ -82,8 +82,13 @@ class VideoCallBilling
             return;
         }
 
-        $this->wallet->debit($this->tenant(), $amount, 'video_call', "video:{$call->id}",
-            "Video call {$call->caller?->name} → {$call->callee?->name}, $minutes min");
+        $this->wallet->debit(
+            $this->tenant(),
+            $amount,
+            'video_call',
+            "video:{$call->id}",
+            "Video call {$call->caller?->name} → {$call->callee?->name}, $minutes min",
+        );
         $call->forceFill(['charged_minutes' => $minutes, 'charged_amount' => $amount])->saveQuietly();
     }
 }

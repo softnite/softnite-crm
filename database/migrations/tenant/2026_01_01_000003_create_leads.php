@@ -19,21 +19,21 @@ return new class extends Migration
             $table->id();
             $table->foreignId('campaign_id')->nullable()->constrained()->nullOnDelete();
             $table->string('name', 120)->nullable();
-            $table->string('phone', 15)->index();                      // 10 digits, no +91
+            $table->string('phone', 15)->index(); // 10 digits, no +91
             $table->string('email', 150)->nullable();
             $table->string('state', 60)->nullable();
             $table->string('city', 80)->nullable();
-            $table->string('language', 5)->nullable();                 // decides which agent gets the lead
-            $table->string('source', 20)->default('excel');            // excel | facebook | incoming | manual
-            $table->string('source_ref', 100)->nullable();             // Facebook lead id, file name …
+            $table->string('language', 5)->nullable(); // decides which agent gets the lead
+            $table->string('source', 20)->default('excel'); // excel | facebook | incoming | manual
+            $table->string('source_ref', 100)->nullable(); // Facebook lead id, file name …
             $table->string('status', 16)->default('new')->index();
             $table->foreignId('assigned_to')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestamp('reschedule_at')->nullable()->index();   // call back at this time (reminder)
+            $table->timestamp('reschedule_at')->nullable()->index(); // call back at this time (reminder)
             $table->unsignedSmallInteger('attempts')->default(0);
             $table->timestamp('last_called_at')->nullable();
-            $table->boolean('is_dnd')->default(false);                 // on the Do-Not-Disturb list: never called
-            $table->boolean('is_invalid')->default(false);             // not a valid Indian mobile number
-            $table->json('extra')->nullable();                         // any other columns from Excel / Facebook form
+            $table->boolean('is_dnd')->default(false); // on the Do-Not-Disturb list: never called
+            $table->boolean('is_invalid')->default(false); // not a valid Indian mobile number
+            $table->json('extra')->nullable(); // any other columns from Excel / Facebook form
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
             $table->index(['assigned_to', 'status']);
@@ -43,7 +43,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('lead_id')->constrained()->cascadeOnDelete();
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
-            $table->string('type', 16);                                // assigned | transferred | outcome | call | note
+            $table->string('type', 16); // assigned | transferred | outcome | call | note
             $table->string('outcome', 16)->nullable();
             $table->text('note')->nullable();
             $table->json('meta')->nullable();

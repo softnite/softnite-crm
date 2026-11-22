@@ -25,11 +25,16 @@ class ProductivityReport
         [$start, $end] = $this->officeHours($day);
         $workSeconds = max(0, $end->diffInSeconds($start, true) - (int) Setting::get('lunch_minutes', 30) * 60);
 
-        $rows = User::where('role', User::AGENT)->where('is_active', true)->orderBy('name')->get()
+        $rows = User::where('role', User::AGENT)
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get()
             ->map(function (User $agent) use ($start, $end, $workSeconds) {
                 $available = $this->secondsIn($agent->id, 'available', $start, $end);
                 $break = $this->secondsIn($agent->id, 'break', $start, $end);
-                $talk = (int) CallLog::where('agent_id', $agent->id)->whereBetween('started_at', [$start, $end])->sum('talk_seconds');
+                $talk = (int) CallLog::where('agent_id', $agent->id)
+                    ->whereBetween('started_at', [$start, $end])
+                    ->sum('talk_seconds');
 
                 return [
                     'agent' => $agent->name,
@@ -38,8 +43,10 @@ class ProductivityReport
                     'break_seconds' => $break,
                     'talk_seconds' => $talk,
                     'idle_seconds' => max(0, $available - $talk),
-                    'used_pct' => $workSeconds ? round($talk * 100 / $workSeconds, 1) : 0,
-                    'calls' => CallLog::where('agent_id', $agent->id)->whereBetween('started_at', [$start, $end])->count(),
+                    'used_pct' => $workSeconds ? round(($talk * 100) / $workSeconds, 1) : 0,
+                    'calls' => CallLog::where('agent_id', $agent->id)
+                        ->whereBetween('started_at', [$start, $end])
+                        ->count(),
                 ];
             });
 
@@ -61,7 +68,8 @@ class ProductivityReport
     /** Seconds this agent spent in a status, counting only the part inside [$from, $to]. */
     private function secondsIn(int $userId, string $status, Carbon $from, Carbon $to): int
     {
-        return (int) AgentStatusLog::where('user_id', $userId)->where('status', $status)
+        return (int) AgentStatusLog::where('user_id', $userId)
+            ->where('status', $status)
             ->where('started_at', '<', $to)
             ->where(fn ($q) => $q->whereNull('ended_at')->orWhere('ended_at', '>', $from))
             ->get()

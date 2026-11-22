@@ -15,11 +15,13 @@ class AgentService extends Model
         return ['price' => 'decimal:2'];
     }
 
+    /** @return HasMany<User, $this> */
     public function agents(): HasMany
     {
         return $this->hasMany(User::class)->where('role', User::AGENT);
     }
 
+    /** @return HasMany<PartnerService, $this> */
     public function partnerServices(): HasMany
     {
         return $this->hasMany(PartnerService::class);

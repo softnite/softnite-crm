@@ -17,16 +17,19 @@ class Notice extends Model
         return ['is_important' => 'boolean'];
     }
 
+    /** @return BelongsTo<Group, $this> */
     public function group(): BelongsTo
     {
         return $this->belongsTo(Group::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /** @return BelongsToMany<User, $this> */
     public function readers(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'notice_reads')->withPivot('read_at');
