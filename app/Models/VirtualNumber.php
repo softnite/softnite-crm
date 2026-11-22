@@ -2,34 +2,54 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Carbon;
 
 /**
- * A number given by the operator (e.g. the main incoming number). Calls on it belong to its group.
- * ivr_keys: what each IVR key means (campaign + language), see ivrOption().
+ * This Admin's copy of a number given by the Master Admin (App\Services\Numbers\NumberAssigner writes it).
+ *   direction in   calls to it follow its call flow (CallFlow); without a flow they go to its department
+ *   direction out  agents it is given to call leads with it
+ *
+ * @property string $direction in | out
+ * @property ?Carbon $released_at taken back by the Master Admin
  */
 class VirtualNumber extends Model
 {
-    protected $fillable = ['number', 'label', 'group_id', 'ivr_keys', 'is_active'];
+    protected $fillable = ['number', 'direction', 'label', 'group_id', 'call_flow_id', 'is_active', 'released_at'];
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean', 'ivr_keys' => 'array'];
+        return ['is_active' => 'boolean', 'released_at' => 'datetime'];
     }
 
-    /** The IVR choice for a pressed key, e.g. ['key' => '1', 'label' => 'Sales', 'campaign_id' => 3, 'language' => 'hi']. */
-    public function ivrOption(?string $key): ?array
+    /** Numbers this Admin has now (not taken back). */
+    public function scopeHeld(Builder $query): void
     {
-        if ($key === null || $key === '') {
-            return null;
-        }
+        $query->whereNull('released_at');
+    }
 
-        return collect($this->ivr_keys ?? [])->firstWhere('key', substr($key, 0, 1));
+    /** Numbers that can be used now. */
+    public function scopeUsable(Builder $query): void
+    {
+        $query->whereNull('released_at')->where('is_active', true);
+    }
+
+    public function flow(): BelongsTo
+    {
+        return $this->belongsTo(CallFlow::class, 'call_flow_id');
     }
 
     public function group(): BelongsTo
     {
         return $this->belongsTo(Group::class);
+    }
+
+    /** Agents who use this number. */
+    public function agents(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'number_user');
     }
 }

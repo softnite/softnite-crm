@@ -6,9 +6,11 @@ use App\Exports\AdminsExport;
 use App\Http\Controllers\Controller;
 use App\Models\Central\MasterAuditLog;
 use App\Models\Central\Package;
+use App\Models\Central\PhoneNumber;
 use App\Models\Central\SoftnitePartner;
 use App\Models\Central\Tenant;
 use App\Models\User;
+use App\Services\Numbers\NumberAssigner;
 use App\Services\Tenants\CreateAdmin;
 use App\Support\Pincode;
 use App\Support\TrustedDevices;
@@ -31,7 +33,7 @@ class AdminController extends Controller
     public function index(): Response
     {
         return Inertia::render('master/Admins', [
-            'admins' => Tenant::with(['package:id,name', 'softnitePartner:id,name'])->orderBy('company_name')->get()->map(fn (Tenant $t) => [
+            'admins' => Tenant::with(['package:id,name', 'softnitePartner:id,name', 'phoneNumbers:id,number,direction,tenant_id'])->orderBy('company_name')->get()->map(fn (Tenant $t) => [
                 'partner_id' => $t->softnite_partner_id,
                 'partner' => $t->softnitePartner?->name,
                 'id' => $t->id,
@@ -47,6 +49,8 @@ class AdminController extends Controller
                 'pincode' => $t->billing_pincode,
                 'state' => $t->billing_state,
                 'gstin' => $t->billing_gstin,
+                'incoming_ids' => $t->phoneNumbers->where('direction', PhoneNumber::IN)->pluck('id')->values(),
+                'outgoing_ids' => $t->phoneNumbers->where('direction', PhoneNumber::OUT)->pluck('id')->values(),
                 'logo' => $t->logoUrl(),
                 'balance' => (float) $t->wallet_balance,
                 'video_enabled' => (bool) $t->video_enabled,
@@ -55,6 +59,8 @@ class AdminController extends Controller
             'packages' => Package::where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'canLoginAs' => (bool) config('crm.master_login_as'),
             'states' => array_values(config('crm.gst_states')),
+            // Free numbers, and those already given (shown only on their own Admin's form)
+            'numbers' => PhoneNumber::where(fn ($q) => $q->where('is_active', true)->orWhereNotNull('tenant_id'))->orderBy('number')->get(['id', 'number', 'direction', 'operator', 'tenant_id']),
             'partners' => SoftnitePartner::where('is_active', true)->orderBy('name')->get(['id', 'name', 'city']),
         ]);
     }
@@ -68,6 +74,10 @@ class AdminController extends Controller
             'state' => ['required', Rule::in(array_values(config('crm.gst_states')))],
             'gstin' => ['nullable', 'string', 'size:15', 'regex:/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/i'],
             'softnite_partner_id' => ['nullable', 'exists:softnite_partners,id'],
+            'incoming_ids' => ['present', 'array'],
+            'incoming_ids.*' => ['integer', 'exists:phone_numbers,id'],
+            'outgoing_ids' => ['present', 'array'],
+            'outgoing_ids.*' => ['integer', 'exists:phone_numbers,id'],
         ];
     }
 
@@ -83,7 +93,13 @@ class AdminController extends Controller
             'billing_state' => $data['state'], 'billing_gstin' => $gstin];
     }
 
-    public function store(Request $request, CreateAdmin $creator): RedirectResponse
+    private function giveNumbers(Tenant $tenant, array $data, NumberAssigner $numbers): void
+    {
+        $numbers->sync($tenant, PhoneNumber::IN, $data['incoming_ids']);
+        $numbers->sync($tenant, PhoneNumber::OUT, $data['outgoing_ids']);
+    }
+
+    public function store(Request $request, CreateAdmin $creator, NumberAssigner $numbers): RedirectResponse
     {
         $data = $request->validate([
             'code' => ['required', 'alpha_num:ascii', 'lowercase', 'max:20', 'unique:tenants,id'],
@@ -97,15 +113,18 @@ class AdminController extends Controller
             ...$this->addressRules(),
         ]);
         $billing = $this->billingFields($data);
+        $numbers->assertFree(PhoneNumber::IN, $data['incoming_ids']);
+        $numbers->assertFree(PhoneNumber::OUT, $data['outgoing_ids']);
 
         $tenant = $creator->create($data, $data['password']);
         $tenant->update($billing);
+        $this->giveNumbers($tenant, $data, $numbers);
         MasterAuditLog::record('admin_created', $tenant->id, $tenant->company_name);
 
         return back()->with('success', "Admin {$tenant->company_name} created. Login: {$tenant->email}");
     }
 
-    public function update(Request $request, Tenant $tenant): RedirectResponse
+    public function update(Request $request, Tenant $tenant, NumberAssigner $numbers): RedirectResponse
     {
         $data = $request->validate([
             'company_name' => ['required', 'string', 'max:150'],
@@ -117,6 +136,7 @@ class AdminController extends Controller
             ...$this->addressRules(),
         ]);
         $tenant->update(collect($data)->only(['company_name', 'contact_person', 'mobile', 'package_id', 'expiry_date', 'status'])->all() + $this->billingFields($data));
+        $this->giveNumbers($tenant, $data, $numbers);
         MasterAuditLog::record('admin_updated', $tenant->id, "status {$data['status']}");
 
         return back()->with('success', 'Saved.');

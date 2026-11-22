@@ -25,7 +25,7 @@ use Illuminate\Support\Str;
  */
 class CallRecorder
 {
-    public function __construct(private LeadAssigner $assigner, private CallBilling $billing) {}
+    public function __construct(private LeadAssigner $assigner, private CallBilling $billing, private CallFlowRunner $flows) {}
 
     public function record(CallEvent $event, array $payload, ?string $ip = null): CallLog
     {
@@ -53,7 +53,10 @@ class CallRecorder
             $log->last_event = $event->event;
             $log->started_at ??= now();
             $log->agent_id ??= $this->findAgent($event->agentNumber)?->id;
-            $log->lead_id ??= $this->findOrCreateLead($log)?->id;
+            $choice = $this->callerChoice($log);
+            $log->group_id ??= $choice['group_id'];
+            $log->language ??= $choice['language'];
+            $log->lead_id ??= $this->findOrCreateLead($log, $choice)?->id;
 
             // "missed" says it directly; "post" (call over) decides by its dial status; dial / attended change nothing.
             $log->is_missed = match ($event->event) {
@@ -95,7 +98,20 @@ class CallRecorder
             ->first();
     }
 
-    private function findOrCreateLead(CallLog $log): ?Lead
+    /** What the caller chose with the keys. @return array{group_id: ?int, language: ?string, campaign_id: ?int} */
+    private function callerChoice(CallLog $log): array
+    {
+        $number = $log->dni ? VirtualNumber::where('number', $log->dni)->with('flow')->first() : null;
+        $choice = $number?->flow ? $this->flows->walk($number->flow, (string) $log->dtmf) : [];
+
+        return [
+            'group_id' => $choice['group_id'] ?? $number?->flow?->group_id ?? $number?->group_id,
+            'language' => $choice['language'] ?? null,
+            'campaign_id' => $choice['campaign_id'] ?? null,
+        ];
+    }
+
+    private function findOrCreateLead(CallLog $log, array $choice): ?Lead
     {
         if (! $log->cli) {
             return null;
@@ -106,15 +122,13 @@ class CallRecorder
             return $existing;
         }
 
-        // A new caller: the IVR key they pressed tells us the campaign (department) and language.
-        $ivr = $log->dni ? VirtualNumber::where('number', $log->dni)->first()?->ivrOption($log->dtmf) : null;
-
+        // A new caller: the keys they pressed tell us the campaign and language.
         return Lead::create([
             'phone' => $log->cli,
             'source' => 'incoming',
             'source_ref' => $log->dni,
-            'campaign_id' => $ivr['campaign_id'] ?? null,
-            'language' => $ivr['language'] ?? null,
+            'campaign_id' => $choice['campaign_id'],
+            'language' => $choice['language'],
             'status' => Lead::STATUS_NEW,
             'assigned_to' => $log->agent_id,
         ]);

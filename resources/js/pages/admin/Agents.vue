@@ -20,16 +20,16 @@ const { t } = useT();
 type Person = {
     id: number; name: string; email: string | null; agent_code: string | null; role: string; agent_kind: string;
     languages: string[] | null; phone_1: string | null; phone_2: string | null; takes_incoming: boolean; takes_outgoing: boolean;
-    locale: string; status: string; is_active: boolean; payroll_by: string; last_seen_at: string | null; group_ids: number[]; groups: string[];
+    locale: string; status: string; is_active: boolean; payroll_by: string; last_seen_at: string | null; group_ids: number[]; groups: string[]; number_ids: number[]; numbers: { number: string; direction: string }[];
 };
 
-const props = defineProps<{ people: Person[]; groups: { id: number; name: string }[]; languages: Language[]; agentLimit: number | null; canManageSubAdmins: boolean }>();
+const props = defineProps<{ people: Person[]; groups: { id: number; name: string }[]; numbers: { id: number; number: string; direction: 'in' | 'out'; label: string | null }[]; languages: Language[]; agentLimit: number | null; canManageSubAdmins: boolean }>();
 
 const open = ref(false);
 const editingId = ref<number | null>(null);
 const blank = () => ({
     name: '', role: 'agent', email: '', agent_code: '', password: '', agent_kind: 'human', languages: ['hi'] as string[],
-    phone_1: '', phone_2: '', takes_incoming: true, takes_outgoing: true, locale: 'en', is_active: true, group_ids: [] as number[],
+    phone_1: '', phone_2: '', takes_incoming: true, takes_outgoing: true, locale: 'en', is_active: true, group_ids: [] as number[], number_ids: [] as number[],
 });
 const form = useForm(blank());
 const activeAgents = computed(() => props.people.filter((p) => p.role === 'agent' && p.is_active).length);
@@ -48,7 +48,7 @@ function startEdit(p: Person) {
     form.defaults({
         name: p.name, role: p.role, email: p.email ?? '', agent_code: p.agent_code ?? '', password: '', agent_kind: p.agent_kind,
         languages: p.languages ?? [], phone_1: p.phone_1 ?? '', phone_2: p.phone_2 ?? '', takes_incoming: p.takes_incoming,
-        takes_outgoing: p.takes_outgoing, locale: p.locale, is_active: p.is_active, group_ids: p.group_ids,
+        takes_outgoing: p.takes_outgoing, locale: p.locale, is_active: p.is_active, group_ids: p.group_ids, number_ids: p.number_ids,
     });
     form.reset();
     form.clearErrors();
@@ -78,7 +78,7 @@ function save() {
         </EmptyState>
         <div v-else class="overflow-x-auto">
             <table class="table">
-                <thead><tr><th>{{ t('Name') }}</th><th>{{ t('Login') }}</th><th>{{ t('Languages') }}</th><th>{{ t('Phones') }}</th><th>{{ t('Calls') }}</th><th>{{ t('Groups') }}</th><th>{{ t('Status') }}</th><th></th></tr></thead>
+                <thead><tr><th>{{ t('Name') }}</th><th>{{ t('Login') }}</th><th>{{ t('Languages') }}</th><th>{{ t('Phones') }}</th><th>{{ t('Calls') }}</th><th>{{ t('Departments') }}</th><th>{{ t('Status') }}</th><th></th></tr></thead>
                 <tbody>
                     <tr v-for="p in people" :key="p.id" :class="!p.is_active && 'opacity-50'">
                         <td>
@@ -92,7 +92,7 @@ function save() {
                         </td>
                         <td class="tabular-nums">{{ p.agent_code ?? p.email }}</td>
                         <td class="text-xs">{{ (p.languages ?? []).map(languageName).join(', ') || '—' }}</td>
-                        <td class="text-xs tabular-nums">{{ p.phone_1 ?? '—' }}<br />{{ p.phone_2 }}</td>
+                        <td class="text-xs tabular-nums">{{ p.phone_1 ?? '—' }}<br />{{ p.phone_2 }}<p v-for="n in p.numbers" :key="n.number" class="text-brand">{{ n.direction === 'in' ? '↓' : '↑' }} {{ n.number }}</p></td>
                         <td class="text-xs">
                             <span v-if="p.role === 'agent'">{{ [p.takes_incoming && 'Incoming', p.takes_outgoing && 'Outgoing'].filter(Boolean).join(' + ') }}</span>
                         </td>
@@ -148,11 +148,24 @@ function save() {
                 </div>
 
                 <div v-if="groups.length" class="sm:col-span-2">
-                    <p class="label">{{ t('Groups') }}</p>
+                    <p class="label">{{ t('Departments') }}</p>
                     <div class="flex flex-wrap gap-2">
                         <label v-for="g in groups" :key="g.id" class="cursor-pointer rounded-full border px-3 py-1.5 text-sm" :class="form.group_ids.includes(g.id) ? 'border-brand bg-brand-soft text-brand' : ''">
                             <input v-model="form.group_ids" type="checkbox" :value="g.id" class="hidden" /> {{ g.name }}
                         </label>
+                    </div>
+                </div>
+            </template>
+
+            <!-- Only numbers Softnite gave this Admin can be chosen -->
+            <template v-if="form.role === 'agent'">
+                <div v-for="direction in ['in', 'out']" :key="direction">
+                    <p class="label">{{ direction === 'in' ? t('Incoming numbers') : t('Outgoing numbers') }}</p>
+                    <div class="flex flex-wrap gap-2">
+                        <label v-for="n in numbers.filter((x) => x.direction === direction)" :key="n.id" class="cursor-pointer rounded-full border px-3 py-1.5 text-sm tabular-nums" :class="form.number_ids.includes(n.id) ? 'border-brand bg-brand-soft text-brand' : ''" :title="n.label ?? ''">
+                            <input v-model="form.number_ids" type="checkbox" :value="n.id" class="hidden" /> {{ n.number }}
+                        </label>
+                        <p v-if="!numbers.some((x) => x.direction === direction)" class="text-xs text-muted">{{ t('Softnite has not given you such a number yet.') }}</p>
                     </div>
                 </div>
             </template>

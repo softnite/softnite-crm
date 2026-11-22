@@ -16,7 +16,8 @@ use PDO;
  *
  * - phpunit.xml points at separate MySQL databases (crm_test_central, crm_test_t_qa), so real data is never touched.
  * - The first test of a run rebuilds them from the migrations and creates the Admin "qa" and a Master Admin.
- * - Every test runs inside database transactions that are rolled back at the end.
+ * - Every test runs inside database transactions that are rolled back at the end. Code that opens the Admin's
+ *   database again (Tenant::run, a webhook) is outside the transaction, so leftovers are deleted too.
  */
 abstract class AdminTestCase extends TestCase
 {
@@ -57,9 +58,32 @@ abstract class AdminTestCase extends TestCase
                 $connection->rollBack();
             }
         }
+        $this->cleanAdminDatabase();
         tenancy()->end();
 
         parent::tearDown();
+    }
+
+    /** Deletes what a test left in the Admin's database; the Admin's login and settings stay. */
+    private function cleanAdminDatabase(): void
+    {
+        tenancy()->initialize($this->tenant);
+        $db = DB::connection('tenant');
+        $db->statement('SET FOREIGN_KEY_CHECKS = 0');
+        foreach (array_diff($db->getSchemaBuilder()->getTableListing($db->getDatabaseName(), false), ['migrations', 'settings', 'users']) as $table) {
+            $db->table($table)->delete();
+        }
+        $db->table('users')->where('role', '!=', User::ADMIN)->delete();
+        $db->statement('SET FOREIGN_KEY_CHECKS = 1');
+    }
+
+    /** Keeps the Admin's data and closes its database, as if a new request starts (webhooks). */
+    protected function startNewRequest(): void
+    {
+        if (tenancy()->initialized) {
+            DB::connection('tenant')->transactionLevel() > 0 && DB::connection('tenant')->commit();
+            tenancy()->end();
+        }
     }
 
     /** Acts as a logged-in person of this Admin, the way the login page leaves the session. */
@@ -71,7 +95,7 @@ abstract class AdminTestCase extends TestCase
     /** Acts as the Master Admin (a user of the central database). */
     protected function signInMaster(): static
     {
-        tenancy()->end();
+        $this->startNewRequest();
 
         return $this->actingAs(User::where('email', self::MASTER_EMAIL)->firstOrFail())
             ->withSession(['auth_scope' => 'central', 'two_factor_passed' => true]);
@@ -93,7 +117,7 @@ abstract class AdminTestCase extends TestCase
 
         User::create(['name' => 'QA Master', 'email' => self::MASTER_EMAIL, 'password' => self::PASSWORD]);
         $package = Package::create([
-            'name' => 'Test plan', 'price_per_agent' => 1000, 'max_agents' => 50, 'max_numbers' => 50,
+            'name' => 'Test plan', 'price_per_agent' => 1000, 'max_agents' => 50, 'included_incoming' => 1, 'included_outgoing' => 1, 'price_extra_incoming' => 300, 'price_extra_outgoing' => 200,
             'recording_days' => 90, 'features' => array_keys(Package::FEATURES), 'is_active' => true,
         ]);
         app(CreateAdmin::class)->create([

@@ -11,24 +11,24 @@ import { useT } from '@/lib/i18n';
 
 const { t } = useT();
 
-type Pkg = { id: number; name: string; price_per_agent: string; price_per_ai_agent: string; price_per_minute_human: string; price_per_minute_ai: string; max_agents: number; max_numbers: number; recording_days: number; features: string[] | null; is_active: boolean; tenants_count: number };
+type Pkg = { id: number; name: string; price_per_agent: string; price_per_ai_agent: string; price_per_minute_human: string; price_per_minute_ai: string; max_agents: number; included_incoming: number; included_outgoing: number; price_extra_incoming: string; price_extra_outgoing: string; recording_days: number; features: string[] | null; is_active: boolean; tenants_count: number };
 
 defineProps<{ packages: Pkg[]; features: Record<string, string> }>();
 
 const open = ref(false);
 const editingId = ref<number | null>(null);
-const form = useForm({ name: '', price_per_agent: 999, price_per_ai_agent: 0, price_per_minute_human: 0, price_per_minute_ai: 0, max_agents: 5, max_numbers: 1, recording_days: 90, features: [] as string[], is_active: true });
+const form = useForm({ name: '', price_per_agent: 999, price_per_ai_agent: 0, price_per_minute_human: 0, price_per_minute_ai: 0, max_agents: 5, included_incoming: 1, included_outgoing: 1, price_extra_incoming: 0, price_extra_outgoing: 0, recording_days: 90, features: [] as string[], is_active: true });
 
 function startNew() {
     editingId.value = null;
-    form.defaults({ name: '', price_per_agent: 999, price_per_ai_agent: 0, price_per_minute_human: 0, price_per_minute_ai: 0, max_agents: 5, max_numbers: 1, recording_days: 90, features: [], is_active: true });
+    form.defaults({ name: '', price_per_agent: 999, price_per_ai_agent: 0, price_per_minute_human: 0, price_per_minute_ai: 0, max_agents: 5, included_incoming: 1, included_outgoing: 1, price_extra_incoming: 0, price_extra_outgoing: 0, recording_days: 90, features: [], is_active: true });
     form.reset();
     open.value = true;
 }
 
 function startEdit(p: Pkg) {
     editingId.value = p.id;
-    form.defaults({ name: p.name, price_per_agent: Number(p.price_per_agent), price_per_ai_agent: Number(p.price_per_ai_agent), price_per_minute_human: Number(p.price_per_minute_human), price_per_minute_ai: Number(p.price_per_minute_ai), max_agents: p.max_agents, max_numbers: p.max_numbers, recording_days: p.recording_days, features: p.features ?? [], is_active: p.is_active });
+    form.defaults({ name: p.name, price_per_agent: Number(p.price_per_agent), price_per_ai_agent: Number(p.price_per_ai_agent), price_per_minute_human: Number(p.price_per_minute_human), price_per_minute_ai: Number(p.price_per_minute_ai), max_agents: p.max_agents, included_incoming: p.included_incoming, included_outgoing: p.included_outgoing, price_extra_incoming: Number(p.price_extra_incoming), price_extra_outgoing: Number(p.price_extra_outgoing), recording_days: p.recording_days, features: p.features ?? [], is_active: p.is_active });
     form.reset();
     open.value = true;
 }
@@ -63,7 +63,8 @@ function save() {
             <p class="text-sm text-muted">{{ t('Calls: ₹:human / min human · ₹:ai / min AI (from the wallet)', { human: Number(p.price_per_minute_human), ai: Number(p.price_per_minute_ai) }) }}</p>
             <ul class="mt-5 space-y-2 text-sm">
                 <li>{{ t('Up to') }} <b class="font-medium text-ink">{{ p.max_agents }}</b> {{ t('agents') }}</li>
-                <li><b class="font-medium text-ink">{{ p.max_numbers }}</b> {{ t('virtual numbers') }}</li>
+                <li>{{ t(':count incoming numbers, then ₹:price each / month', { count: p.included_incoming, price: number(Number(p.price_extra_incoming)) }) }}</li>
+                <li>{{ t(':count outgoing numbers, then ₹:price each / month', { count: p.included_outgoing, price: number(Number(p.price_extra_outgoing)) }) }}</li>
                 <li>{{ t('Recordings kept') }} <b class="font-medium text-ink">{{ p.recording_days }}</b> {{ t('days') }}</li>
             </ul>
             <ul class="mt-4 space-y-1.5 border-t pt-4 text-sm">
@@ -82,7 +83,10 @@ function save() {
             <Field :label="t('Call price per minute — human agent (₹)')" :hint="t('Taken from the wallet for every started minute of talk. 0 = free.')" :error="form.errors.price_per_minute_human"><input v-model.number="form.price_per_minute_human" type="number" min="0" step="0.01" class="input" required /></Field>
             <Field :label="t('Call price per minute — AI agent (₹)')" :error="form.errors.price_per_minute_ai"><input v-model.number="form.price_per_minute_ai" type="number" min="0" step="0.01" class="input" required /></Field>
             <Field :label="t('Max agents')" :error="form.errors.max_agents"><input v-model.number="form.max_agents" type="number" min="1" class="input" required /></Field>
-            <Field :label="t('Virtual numbers')" :error="form.errors.max_numbers"><input v-model.number="form.max_numbers" type="number" min="1" class="input" required /></Field>
+            <Field :label="t('Incoming numbers in the plan')" :error="form.errors.included_incoming"><input v-model.number="form.included_incoming" type="number" min="0" class="input" required /></Field>
+            <Field :label="t('Add-on: every extra incoming number / month (₹)')" :hint="t('Added at renewal for numbers above the plan.')" :error="form.errors.price_extra_incoming"><input v-model.number="form.price_extra_incoming" type="number" min="0" step="0.01" class="input" required /></Field>
+            <Field :label="t('Outgoing numbers in the plan')" :error="form.errors.included_outgoing"><input v-model.number="form.included_outgoing" type="number" min="0" class="input" required /></Field>
+            <Field :label="t('Add-on: every extra outgoing number / month (₹)')" :hint="t('Added at renewal for numbers above the plan.')" :error="form.errors.price_extra_outgoing"><input v-model.number="form.price_extra_outgoing" type="number" min="0" step="0.01" class="input" required /></Field>
             <Field :label="t('Keep recordings (days)')" :error="form.errors.recording_days"><input v-model.number="form.recording_days" type="number" min="1" class="input" required /></Field>
             <div class="sm:col-span-2">
                 <p class="label">{{ t('Features') }}</p>

@@ -31,6 +31,15 @@ Route::middleware(['auth', 'role:master'])->prefix('master')->name('master.')->g
     Route::get('admins', [Master\AdminController::class, 'index'])->name('admins');
     Route::get('pincode/{pincode}', [Master\AdminController::class, 'pincode'])->where('pincode', '[0-9]{6}')->middleware('throttle:60,1');
     Route::get('admins/export', [Master\AdminController::class, 'export'])->middleware('throttle:10,1');
+    Route::get('numbers', [Master\NumberController::class, 'index'])->name('numbers');
+    Route::post('numbers', [Master\NumberController::class, 'store']);
+    Route::post('numbers/import', [Master\NumberController::class, 'import'])->middleware('throttle:20,1');
+    Route::get('numbers/template', [Master\NumberController::class, 'template']);
+    Route::get('numbers/export', [Master\NumberController::class, 'export'])->middleware('throttle:10,1');
+    Route::put('numbers/{number}', [Master\NumberController::class, 'update']);
+    Route::post('numbers/{number}/toggle', [Master\NumberController::class, 'toggle']);
+    Route::post('numbers/{number}/release', [Master\NumberController::class, 'release']);
+    Route::delete('numbers/{number}', [Master\NumberController::class, 'destroy']);
     Route::get('partners', [Master\PartnerController::class, 'index'])->name('partners');
     Route::post('partners', [Master\PartnerController::class, 'store']);
     Route::put('partners/{partner}', [Master\PartnerController::class, 'update']);
@@ -102,10 +111,15 @@ Route::middleware(['auth', 'role:manager'])->prefix('admin')->name('admin.')->gr
     Route::delete('groups/{group}', [Admin\GroupController::class, 'destroy']);
 
     Route::get('numbers', [Admin\NumberController::class, 'index'])->name('numbers');
-    Route::post('numbers', [Admin\NumberController::class, 'store']);
-    Route::post('numbers/import', [Admin\NumberController::class, 'import']);
     Route::put('numbers/{number}', [Admin\NumberController::class, 'update']);
-    Route::put('numbers/{number}/ivr', [Admin\NumberController::class, 'saveIvr']);
+
+    Route::get('call-flows', [Admin\CallFlowController::class, 'index'])->name('call-flows');
+    Route::post('call-flows', [Admin\CallFlowController::class, 'store']);
+    Route::post('call-flows/audio', [Admin\CallFlowController::class, 'audio'])->middleware('throttle:60,1');
+    Route::get('call-flows/{flow}', [Admin\CallFlowController::class, 'show']);
+    Route::put('call-flows/{flow}', [Admin\CallFlowController::class, 'update']);
+    Route::delete('call-flows/{flow}', [Admin\CallFlowController::class, 'destroy']);
+    Route::get('call-flows/{flow}/try', [Admin\CallFlowController::class, 'tryIt']);
 
     Route::get('campaigns', [Admin\CampaignController::class, 'index'])->name('campaigns');
     Route::post('campaigns', [Admin\CampaignController::class, 'store']);

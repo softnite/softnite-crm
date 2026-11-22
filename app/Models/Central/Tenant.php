@@ -45,7 +45,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     {
         return [
             'id', 'company_name', 'contact_person', 'mobile', 'email', 'package_id',
-            'expiry_date', 'status', 'webhook_token', 'wallet_balance', 'video_enabled', 'video_rate_per_minute',
+            'expiry_date', 'numbers_billed_until', 'status', 'webhook_token', 'wallet_balance', 'video_enabled', 'video_rate_per_minute',
             'billing_name', 'billing_gstin', 'billing_address', 'billing_state', 'billing_pincode', 'wallet_alert_amount', 'logo_path', 'minute_rate_human', 'minute_rate_ai', 'billing_mode', 'softnite_partner_id',
             'created_at', 'updated_at',
         ];
@@ -53,7 +53,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
 
     protected function casts(): array
     {
-        return ['expiry_date' => 'date', 'wallet_balance' => 'decimal:2', 'video_enabled' => 'boolean', 'video_rate_per_minute' => 'decimal:2'];
+        return ['expiry_date' => 'date', 'numbers_billed_until' => 'date', 'wallet_balance' => 'decimal:2', 'video_enabled' => 'boolean', 'video_rate_per_minute' => 'decimal:2'];
     }
 
     public function package(): BelongsTo
@@ -65,6 +65,12 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public function softnitePartner(): BelongsTo
     {
         return $this->belongsTo(SoftnitePartner::class, 'softnite_partner_id');
+    }
+
+    /** Softnite's numbers this Admin has now. */
+    public function phoneNumbers(): HasMany
+    {
+        return $this->hasMany(PhoneNumber::class);
     }
 
     public function walletInvoices(): HasMany

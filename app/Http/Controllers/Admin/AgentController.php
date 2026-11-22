@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Central\LoginDirectory;
 use App\Models\Group;
 use App\Models\User;
+use App\Models\VirtualNumber;
 use App\Services\Billing\AgentBilling;
 use App\Support\Languages;
 use Illuminate\Http\RedirectResponse;
@@ -25,15 +26,19 @@ class AgentController extends Controller
     public function index(): Response
     {
         return Inertia::render('admin/Agents', [
-            'people' => User::where('role', '!=', User::ADMIN)->with('groups:id,name')->orderBy('role')->orderBy('name')->get()
+            'people' => User::where('role', '!=', User::ADMIN)->with('groups:id,name', 'numbers:id,number,direction')->orderBy('role')->orderBy('name')->get()
                 ->map(fn (User $u) => [
                     ...$u->only(['id', 'name', 'email', 'agent_code', 'role', 'agent_kind', 'languages', 'phone_1', 'phone_2',
                         'takes_incoming', 'takes_outgoing', 'locale', 'status', 'is_active', 'payroll_by']),
                     'last_seen_at' => $u->last_seen_at?->toIso8601String(),
                     'group_ids' => $u->groups->pluck('id'),
                     'groups' => $u->groups->pluck('name'),
+                    'number_ids' => $u->numbers->pluck('id'),
+                    'numbers' => $u->numbers->map->only('number', 'direction'),
                 ]),
             'groups' => Group::orderBy('name')->get(['id', 'name']),
+            // Only the numbers Softnite gave this Admin
+            'numbers' => VirtualNumber::usable()->orderBy('number')->get(['id', 'number', 'direction', 'label']),
             'languages' => Languages::options(),
             'agentLimit' => tenant()->package?->max_agents,
             'canManageSubAdmins' => request()->user()->isAdmin(),
@@ -47,6 +52,7 @@ class AgentController extends Controller
 
         $user = User::create($data + ['status' => 'offline']);
         $user->groups()->sync($data['group_ids'] ?? []);
+        $user->numbers()->sync($data['number_ids'] ?? []);
         // Wallet billing: the agent's first month is taken from the wallet now (on hold if the wallet cannot pay).
         $paid = $billing->startMonth($user);
 
@@ -69,6 +75,7 @@ class AgentController extends Controller
         $switchedOn = $data['is_active'] && ! $user->is_active;
         $user->update($data);
         $user->groups()->sync($data['group_ids'] ?? []);
+        $user->numbers()->sync($data['number_ids'] ?? []);
         // Switched on again → a new month from the wallet (switching off gives unused days back tonight).
         if ($switchedOn && ! ($user->billed_until && $user->billed_until->gte(today()))) {
             $billing->startMonth($user);
@@ -99,8 +106,11 @@ class AgentController extends Controller
             'is_active' => ['boolean'],
             'group_ids' => ['array'],
             'group_ids.*' => ['exists:groups,id'],
+            'number_ids' => ['array'],
+            'number_ids.*' => [Rule::in(VirtualNumber::usable()->pluck('id'))],
         ], [
             'phone_2.required' => 'An agent needs two phone numbers.',
+            'number_ids.*.in' => __('Choose only numbers Softnite gave you.'),
         ]);
 
         // A login ID must also be free across all Admins (one login page for everyone).

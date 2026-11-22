@@ -106,6 +106,12 @@ class User extends Authenticatable
         });
     }
 
+    /** Numbers this agent takes calls on (in) or calls leads with (out). */
+    public function numbers(): BelongsToMany
+    {
+        return $this->belongsToMany(VirtualNumber::class, 'number_user');
+    }
+
     public function groups(): BelongsToMany
     {
         return $this->belongsToMany(Group::class);

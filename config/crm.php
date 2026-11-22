@@ -135,6 +135,6 @@ return [
         'vi' => VodafoneIdea::class,
     ],
 
-    /* Sender IPs allowed to call the operator webhooks (empty = allow all, only for local testing). */
+    /* Sender IPs allowed to call the operator webhooks (empty = only a local computer, see SenderCheck). */
     'vi_allowed_ips' => array_filter(array_map('trim', explode(',', (string) env('VI_ALLOWED_IPS', '')))),
 ];

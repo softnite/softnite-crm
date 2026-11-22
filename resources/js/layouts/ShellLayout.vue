@@ -8,7 +8,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     BarChart3, Building2, Contact, Gauge, Headphones, LogOut, Megaphone, Menu, Package, PhoneCall,
     Settings, ShieldCheck, Star, Timer, CalendarCheck, Languages, UsersRound, X,
-    Globe, Handshake, KeyRound, LifeBuoy, Video, CalendarOff, Bell, MessageCircle, Receipt, Wallet,
+    Globe, Handshake, KeyRound, LifeBuoy, Video, CalendarOff, Bell, MessageCircle, Receipt, Smartphone, Wallet, Workflow,
 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import FlashMessages from '@/components/FlashMessages.vue';
@@ -39,6 +39,7 @@ const sections = computed<Section[]>(() => {
                     { label: 'Dashboard', href: '/master', icon: Gauge },
                     { label: 'Admins', href: '/master/admins', icon: Building2 },
                     { label: 'Partners', href: '/master/partners', icon: Handshake },
+                    { label: 'Mobile numbers', href: '/master/numbers', icon: Smartphone },
                     { label: 'Packages', href: '/master/packages', icon: Package },
                     { label: 'Billing', href: '/master/billing', icon: Receipt },
                     { label: 'Softnite staff', href: '/master/staff', icon: Headphones },
@@ -74,7 +75,8 @@ const sections = computed<Section[]>(() => {
         title: 'Team',
         items: [
             { label: 'Agents', href: '/admin/agents', icon: Headphones },
-            { label: 'Groups', href: '/admin/groups', icon: UsersRound },
+            { label: 'Departments', href: '/admin/groups', icon: UsersRound },
+            { label: 'Incoming calls', href: '/admin/call-flows', icon: Workflow },
             { label: 'Virtual numbers', href: '/admin/numbers', icon: PhoneCall },
         ],
     };

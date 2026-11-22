@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Controller;
 use App\Models\CallLog;
+use App\Models\Central\PhoneNumber;
 use App\Models\Central\Tenant;
 use App\Models\Lead;
 use App\Models\User;
@@ -39,6 +40,15 @@ class DashboardController extends Controller
         });
 
         return Inertia::render('master/Dashboard', [
+            'numbers' => [
+                'all' => PhoneNumber::count(),
+                'assigned' => PhoneNumber::whereNotNull('tenant_id')->count(),
+                'free' => PhoneNumber::free()->count(),
+                'list' => PhoneNumber::whereNotNull('tenant_id')->with('tenant:id,company_name,softnite_partner_id', 'tenant.softnitePartner:id,name')
+                    ->orderBy('tenant_id')->orderBy('number')->get()
+                    ->map(fn (PhoneNumber $n) => ['number' => $n->number, 'direction' => $n->direction, 'is_active' => $n->is_active,
+                        'admin' => $n->tenant?->company_name, 'partner' => $n->tenant?->softnitePartner?->name, 'assigned_at' => $n->assigned_at?->toDateString()]),
+            ],
             'admins' => $admins,
             'totals' => [
                 'admins' => $admins->count(),

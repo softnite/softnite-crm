@@ -7,6 +7,7 @@ import EmptyState from '@/components/EmptyState.vue';
 import Field from '@/components/Field.vue';
 import Modal from '@/components/Modal.vue';
 import PageHeader from '@/components/PageHeader.vue';
+import MultiSelect from '@/components/MultiSelect.vue';
 import SearchSelect from '@/components/SearchSelect.vue';
 import { date, number, statusPill } from '@/lib/format';
 import { useT } from '@/lib/i18n';
@@ -14,9 +15,14 @@ import { useT } from '@/lib/i18n';
 const { t } = useT();
 
 type Admin = { id: string; company_name: string; contact_person: string; mobile: string; email: string; package_id: number | null; package: string | null; expiry_date: string | null; status: string; balance: number; video_enabled: boolean; video_rate: number;
-    address: string | null; pincode: string | null; state: string | null; gstin: string | null; logo: string | null; partner_id: number | null; partner: string | null };
+    address: string | null; pincode: string | null; state: string | null; gstin: string | null; logo: string | null; partner_id: number | null; partner: string | null; incoming_ids: number[]; outgoing_ids: number[] };
+type PhoneNo = { id: number; number: string; direction: 'in' | 'out'; operator: string | null; tenant_id: string | null };
 
-const props = defineProps<{ admins: Admin[]; packages: { id: number; name: string }[]; canLoginAs: boolean; states: string[]; partners: { id: number; name: string; city: string | null }[] }>();
+const props = defineProps<{ admins: Admin[]; packages: { id: number; name: string }[]; canLoginAs: boolean; states: string[]; partners: { id: number; name: string; city: string | null }[]; numbers: PhoneNo[] }>();
+// Only free numbers and this Admin's own: a number given to another Admin is not offered.
+const numberOptions = (direction: 'in' | 'out', adminId: string | null) => props.numbers
+    .filter((n) => n.direction === direction && (n.tenant_id === null || n.tenant_id === adminId))
+    .map((n) => ({ id: n.id, name: n.number, hint: n.operator }));
 const partnerOptions = computed(() => props.partners.map((p) => ({ id: p.id, name: p.name, hint: p.city })));
 
 const createOpen = ref(false);
@@ -24,8 +30,8 @@ const editing = ref<Admin | null>(null);
 const resetting = ref<Admin | null>(null);
 
 // Address + state + optional GSTIN are printed on Softnite's GST bills to this Admin (wallet recharge, renewal).
-const createForm = useForm({ code: '', company_name: '', contact_person: '', mobile: '', email: '', package_id: null as number | null, expiry_date: '', password: '', address: '', pincode: '', state: '', gstin: '', softnite_partner_id: null as number | null });
-const editForm = useForm({ company_name: '', contact_person: '', mobile: '', package_id: null as number | null, expiry_date: '', status: 'active', address: '', pincode: '', state: '', gstin: '', softnite_partner_id: null as number | null });
+const createForm = useForm({ code: '', company_name: '', contact_person: '', mobile: '', email: '', package_id: null as number | null, expiry_date: '', password: '', address: '', pincode: '', state: '', gstin: '', softnite_partner_id: null as number | null, incoming_ids: [] as number[], outgoing_ids: [] as number[] });
+const editForm = useForm({ company_name: '', contact_person: '', mobile: '', package_id: null as number | null, expiry_date: '', status: 'active', address: '', pincode: '', state: '', gstin: '', softnite_partner_id: null as number | null, incoming_ids: [] as number[], outgoing_ids: [] as number[] });
 const passwordForm = useForm({ password: '', password_confirmation: '', disable_two_factor: false });
 const logoForm = useForm({ logo: null as File | null });
 
@@ -62,7 +68,7 @@ function edit(a: Admin) {
     editing.value = a;
     pinNote.value = '';
     editForm.defaults({ company_name: a.company_name, contact_person: a.contact_person, mobile: a.mobile, package_id: a.package_id, expiry_date: a.expiry_date ?? '', status: a.status,
-        address: a.address ?? '', pincode: a.pincode ?? '', state: a.state ?? '', gstin: a.gstin ?? '', softnite_partner_id: a.partner_id });
+        address: a.address ?? '', pincode: a.pincode ?? '', state: a.state ?? '', gstin: a.gstin ?? '', softnite_partner_id: a.partner_id, incoming_ids: a.incoming_ids, outgoing_ids: a.outgoing_ids });
     passwordForm.reset();
     editForm.reset();
 }
@@ -119,7 +125,10 @@ function loginAs(a: Admin) {
                             </div>
                         </td>
                         <td><p>{{ a.contact_person }}</p><p class="text-xs text-muted">{{ a.email }}<br />{{ a.mobile }}</p></td>
-                        <td><p>{{ a.package ?? '—' }}</p><p class="text-xs whitespace-nowrap text-muted">{{ a.expiry_date ? date(a.expiry_date) : '' }}</p></td>
+                        <td>
+                            <p>{{ a.package ?? '—' }}</p><p class="text-xs whitespace-nowrap text-muted">{{ a.expiry_date ? date(a.expiry_date) : '' }}</p>
+                            <p class="text-xs whitespace-nowrap text-muted">{{ t('Numbers: :in in · :out out', { in: a.incoming_ids.length, out: a.outgoing_ids.length }) }}</p>
+                        </td>
                         <td class="text-right">
                             <p class="font-medium tabular-nums" :class="a.balance < 0 ? 'text-brand' : 'text-ink'">₹{{ number(a.balance) }}</p>
                             <p v-if="a.video_enabled" class="text-xs whitespace-nowrap text-muted">{{ t('Video calls') }} ₹{{ a.video_rate }}/{{ t('min') }}</p>
@@ -158,6 +167,8 @@ function loginAs(a: Admin) {
             <Field class="sm:col-span-2" :label="t('Partner (who brought this Admin)')" :hint="t('Add partners once in Master → Partners.')" :error="createForm.errors.softnite_partner_id">
                 <SearchSelect v-model="createForm.softnite_partner_id" :options="partnerOptions" :placeholder="t('No partner')" />
             </Field>
+            <Field :label="t('Incoming numbers')" :error="createForm.errors.incoming_ids"><MultiSelect v-model="createForm.incoming_ids" :options="numberOptions('in', null)" :empty-text="t('No free number. Add numbers in Mobile numbers.')" /></Field>
+            <Field :label="t('Outgoing numbers')" :error="createForm.errors.outgoing_ids"><MultiSelect v-model="createForm.outgoing_ids" :options="numberOptions('out', null)" :empty-text="t('No free number. Add numbers in Mobile numbers.')" /></Field>
             <Field class="sm:col-span-2" :label="t('Full address')" :error="createForm.errors.address"><textarea v-model="createForm.address" rows="2" class="input" required maxlength="300" /></Field>
             <Field :label="t('PIN code')" :hint="pinNote" :error="createForm.errors.pincode"><input v-model="createForm.pincode" class="input" @input="lookUpPin(createForm)" inputmode="numeric" maxlength="6" required /></Field>
             <Field :label="t('State')" :error="createForm.errors.state"><select v-model="createForm.state" class="input" required><option value="" disabled>—</option><option v-for="s in states" :key="s" :value="s">{{ s }}</option></select></Field>
@@ -184,6 +195,8 @@ function loginAs(a: Admin) {
             <Field class="sm:col-span-2" :label="t('Partner (who brought this Admin)')" :hint="t('Add partners once in Master → Partners.')" :error="editForm.errors.softnite_partner_id">
                 <SearchSelect v-model="editForm.softnite_partner_id" :options="partnerOptions" :placeholder="t('No partner')" />
             </Field>
+            <Field :label="t('Incoming numbers')" :error="editForm.errors.incoming_ids"><MultiSelect v-model="editForm.incoming_ids" :options="numberOptions('in', editing?.id ?? null)" :empty-text="t('No free number. Add numbers in Mobile numbers.')" /></Field>
+            <Field :label="t('Outgoing numbers')" :error="editForm.errors.outgoing_ids"><MultiSelect v-model="editForm.outgoing_ids" :options="numberOptions('out', editing?.id ?? null)" :empty-text="t('No free number. Add numbers in Mobile numbers.')" /></Field>
             <Field class="sm:col-span-2" :label="t('Full address')" :error="editForm.errors.address"><textarea v-model="editForm.address" rows="2" class="input" required maxlength="300" /></Field>
             <Field :label="t('PIN code')" :hint="pinNote" :error="editForm.errors.pincode"><input v-model="editForm.pincode" class="input" @input="lookUpPin(editForm)" inputmode="numeric" maxlength="6" required /></Field>
             <Field :label="t('State')" :error="editForm.errors.state"><select v-model="editForm.state" class="input" required><option value="" disabled>—</option><option v-for="s in states" :key="s" :value="s">{{ s }}</option></select></Field>

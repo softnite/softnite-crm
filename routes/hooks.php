@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Webhooks\FacebookWebhookController;
+use App\Http\Controllers\Webhooks\IvrWebhookController;
 use App\Http\Controllers\Webhooks\LeadWebhookController;
 use App\Http\Controllers\Webhooks\OperatorWebhookController;
 use App\Http\Controllers\Webhooks\RazorpayWebhookController;
@@ -15,6 +16,9 @@ use Illuminate\Support\Facades\Route;
 Route::match(['get', 'post'], 'hooks/{operator}/{token}/{event}', OperatorWebhookController::class)
     ->where(['operator' => '[a-z]+', 'event' => 'dial|attended|post|missed'])
     ->middleware('throttle:600,1');
+
+// The operator's IVR asks what the caller hears next and who to ring
+Route::match(['get', 'post'], 'hooks/ivr/{token}', IvrWebhookController::class)->middleware('throttle:600,1');
 
 // Facebook lead forms: GET = Facebook checks the URL, POST = a new lead
 Route::get('hooks/facebook/{token}', [FacebookWebhookController::class, 'verify']);

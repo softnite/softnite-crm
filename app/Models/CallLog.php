@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
 class CallLog extends Model
 {
     protected $fillable = [
-        'operator', 'call_id', 'direction', 'last_event', 'dni', 'cli', 'lead_id', 'agent_id', 'agent_name',
+        'operator', 'call_id', 'direction', 'last_event', 'dni', 'cli', 'lead_id', 'agent_id', 'group_id', 'language', 'agent_name',
         'agent_number', 'dtmf', 'dial_status', 'started_at', 'ended_at', 'agent_started_at', 'agent_ended_at',
         'total_seconds', 'talk_seconds', 'recording_url', 'is_missed', 'called_back_at', 'charged_amount',
     ];
