@@ -106,10 +106,23 @@ Route::middleware('auth')->group(function () {
     Route::post('/account/trusted-computers/forget', [TwoFactorController::class, 'forgetDevices']);
 });
 
-/* Admin and sub-admins: run the call center. */
-Route::middleware(['auth', 'role:manager'])->prefix('admin')->name('admin.')->group(function () {
+/* Admin and sub-admins: run the call center. A sub-admin opens only the menus given (App\Support\Menus). */
+Route::middleware(['auth', 'role:manager', 'menu'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [Admin\DashboardController::class, 'index'])->name('dashboard');
 
+    Route::get('services', [Admin\ServiceController::class, 'index'])->name('services');
+    Route::get('services/export/{kind}', [Admin\ServiceController::class, 'export'])->whereIn('kind', ['agent', 'partner']);
+    Route::post('services/agent', [Admin\ServiceController::class, 'storeAgentService']);
+    Route::put('services/agent/{service}', [Admin\ServiceController::class, 'updateAgentService']);
+    Route::delete('services/agent/{service}', [Admin\ServiceController::class, 'destroyAgentService']);
+    Route::post('services/partner', [Admin\ServiceController::class, 'storePartnerService']);
+    Route::put('services/partner/{service}', [Admin\ServiceController::class, 'updatePartnerService']);
+    Route::delete('services/partner/{service}', [Admin\ServiceController::class, 'destroyPartnerService']);
+    Route::get('requests', [Admin\RequestController::class, 'index'])->name('requests');
+    Route::get('requests/export', [Admin\RequestController::class, 'export'])->middleware('throttle:10,1');
+    Route::put('requests/{signup}', [Admin\RequestController::class, 'update']);
+
+    Route::get('agents/export', [Admin\AgentController::class, 'export'])->middleware('throttle:10,1');
     Route::get('agents', [Admin\AgentController::class, 'index'])->name('agents');
     Route::post('agents', [Admin\AgentController::class, 'store']);
     Route::put('agents/{user}', [Admin\AgentController::class, 'update']);
@@ -171,31 +184,33 @@ Route::middleware(['auth', 'role:manager'])->prefix('admin')->name('admin.')->gr
         Route::post('settings/holidays', [Admin\SettingsController::class, 'addHoliday']);
         Route::delete('settings/holidays/{holiday}', [Admin\SettingsController::class, 'removeHoliday']);
 
-        // Phase 1B: partners, money, website (Admin only)
-        Route::get('partners', [Admin\PartnerController::class, 'index'])->name('partners');
-        Route::post('partners', [Admin\PartnerController::class, 'store']);
-        Route::put('partners/{partner}', [Admin\PartnerController::class, 'update']);
-        Route::post('partners/{partner}/logins', [Admin\PartnerController::class, 'addLogin']);
-
-        Route::get('payroll', [Admin\PayrollController::class, 'index'])->name('payroll');
-        Route::put('payroll/profiles/{user}', [Admin\PayrollController::class, 'saveProfile']);
-        Route::post('payroll/advances/{user}', [Admin\PayrollController::class, 'addAdvance']);
-        Route::post('payroll/generate', [Admin\PayrollController::class, 'generate']);
-        Route::post('payroll/payslips/{payslip}/paid', [Admin\PayrollController::class, 'markPaid']);
-        Route::get('payroll/remittance', [Admin\PayrollController::class, 'remittance']);
-
-        Route::get('invoices', [Admin\InvoiceController::class, 'index'])->name('invoices');
-        Route::post('invoices', [Admin\InvoiceController::class, 'store']);
-        Route::get('invoices/{invoice}', [Admin\InvoiceController::class, 'show']);
-        Route::post('invoices/{invoice}/paid', [Admin\InvoiceController::class, 'markPaid']);
-
-        Route::post('documents', [DocumentController::class, 'store']);
-        Route::delete('documents/{document}', [DocumentController::class, 'destroy']);
-
-        Route::get('website', [Admin\SiteController::class, 'index'])->name('website');
-        Route::post('website/pages', [Admin\SiteController::class, 'savePage']);
-        Route::put('website/signups/{signup}', [Admin\SiteController::class, 'signupStatus']);
     });
+
+    // Partners, money, website
+    Route::get('partners', [Admin\PartnerController::class, 'index'])->name('partners');
+    Route::post('partners', [Admin\PartnerController::class, 'store']);
+    Route::put('partners/{partner}', [Admin\PartnerController::class, 'update']);
+    Route::post('partners/{partner}/logins', [Admin\PartnerController::class, 'addLogin']);
+    Route::put('partners/logins/{user}', [Admin\PartnerController::class, 'updateLogin']);
+    Route::get('partners/export', [Admin\PartnerController::class, 'export'])->middleware('throttle:10,1');
+
+    Route::get('payroll', [Admin\PayrollController::class, 'index'])->name('payroll');
+    Route::put('payroll/profiles/{user}', [Admin\PayrollController::class, 'saveProfile']);
+    Route::post('payroll/advances/{user}', [Admin\PayrollController::class, 'addAdvance']);
+    Route::post('payroll/generate', [Admin\PayrollController::class, 'generate']);
+    Route::post('payroll/payslips/{payslip}/paid', [Admin\PayrollController::class, 'markPaid']);
+    Route::get('payroll/remittance', [Admin\PayrollController::class, 'remittance']);
+
+    Route::get('invoices', [Admin\InvoiceController::class, 'index'])->name('invoices');
+    Route::post('invoices', [Admin\InvoiceController::class, 'store']);
+    Route::get('invoices/{invoice}', [Admin\InvoiceController::class, 'show']);
+    Route::post('invoices/{invoice}/paid', [Admin\InvoiceController::class, 'markPaid']);
+
+    Route::post('documents', [DocumentController::class, 'store']);
+    Route::delete('documents/{document}', [DocumentController::class, 'destroy']);
+
+    Route::get('website', [Admin\SiteController::class, 'index'])->name('website');
+    Route::post('website/pages', [Admin\SiteController::class, 'savePage']);
 
     Route::get('tickets', [TicketController::class, 'index'])->name('tickets');
     Route::get('tickets/{ticket}', [TicketController::class, 'show']);

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use App\Support\Languages;
 use App\Support\TrustedDevices;
 use Illuminate\Http\Request;
@@ -34,6 +35,8 @@ class HandleInertiaRequests extends Middleware
                     'status' => $user->status,
                     'locale' => $user->locale ?? 'en',
                 ] : null,
+                // Menus a sub-admin may open (null = all)
+                'menus' => $user && tenancy()->initialized && $user->role === User::SUB_ADMIN ? ($user->menus ?? []) : null,
                 'loginAs' => (bool) $request->session()->get('impersonator_id'),
             ],
             'company' => tenancy()->initialized ? tenant('company_name') : 'Softnite',

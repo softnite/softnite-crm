@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Signup;
 use App\Models\SitePage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,14 +10,13 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** The Admin's public website: edit pages, and see "join us" signups from it. */
+/** The Admin's public website: edit pages. Registrations from it: RequestController. */
 class SiteController extends Controller
 {
     public function index(): Response
     {
         return Inertia::render('admin/Website', [
             'pages' => SitePage::orderBy('sort')->get(),
-            'signups' => Signup::latest()->limit(100)->get(),
             'siteUrl' => rtrim(config('app.url'), '/').'/site/'.tenant('id'),
         ]);
     }
@@ -36,12 +34,5 @@ class SiteController extends Controller
         SitePage::updateOrCreate(['id' => $data['id'] ?? null], collect($data)->except('id')->all());
 
         return back()->with('success', __('Page saved.'));
-    }
-
-    public function signupStatus(Request $request, Signup $signup): RedirectResponse
-    {
-        $signup->update($request->validate(['status' => ['required', Rule::in(['new', 'approved', 'rejected'])]]));
-
-        return back();
     }
 }

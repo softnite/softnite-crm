@@ -92,7 +92,7 @@ class NumberAssigner
             foreach ($released as $number) {
                 $copy = VirtualNumber::where('number', $number->number)->first();
                 $copy?->agents()->detach();
-                $copy?->update(['is_active' => false, 'released_at' => now(), 'call_flow_id' => null, 'group_id' => null]);
+                $copy?->update(['is_active' => false, 'released_at' => now(), 'call_flow_id' => null, 'group_id' => null, 'partner_id' => null]);
             }
         });
     }

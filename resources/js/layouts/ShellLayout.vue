@@ -8,7 +8,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     BarChart3, Building2, Contact, Gauge, Headphones, LogOut, Megaphone, Menu, Package, PhoneCall,
     Settings, ShieldCheck, Star, Timer, CalendarCheck, Languages, UsersRound, X,
-    Globe, Handshake, KeyRound, LifeBuoy, Video, CalendarOff, Bell, MessageCircle, Receipt, Smartphone, Wallet, Workflow,
+    Globe, Handshake, KeyRound, LifeBuoy, Video, CalendarOff, Bell, MessageCircle, Receipt, Smartphone, UserPlus, Wallet, Workflow,
 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import FlashMessages from '@/components/FlashMessages.vue';
@@ -63,50 +63,64 @@ const sections = computed<Section[]>(() => {
         ];
     }
 
-    const main: Section = {
-        items: [
-            { label: 'Dashboard', href: '/admin', icon: Gauge },
-            { label: 'Leads', href: '/admin/leads', icon: Contact },
-            { label: 'Calls', href: '/admin/calls', icon: PhoneCall },
-            { label: 'Campaigns', href: '/admin/campaigns', icon: Megaphone },
-        ],
-    };
-    const team: Section = {
-        title: 'Team',
-        items: [
-            { label: 'Agents', href: '/admin/agents', icon: Headphones },
-            { label: 'Departments', href: '/admin/groups', icon: UsersRound },
-            { label: 'Incoming calls', href: '/admin/call-flows', icon: Workflow },
-            { label: 'Virtual numbers', href: '/admin/numbers', icon: PhoneCall },
-        ],
-    };
-    const reports: Section = {
-        title: 'Reports',
-        items: [
-            { label: 'Call summary', href: '/admin/reports/calls', icon: BarChart3 },
-            { label: 'Quality', href: '/admin/reports/quality', icon: Star },
-            { label: 'Productivity', href: '/admin/reports/productivity', icon: Timer },
-            { label: 'Attendance', href: '/admin/reports/attendance', icon: CalendarCheck },
-        ],
-    };
-    main.items.push({ label: 'Tickets', href: '/admin/tickets', icon: LifeBuoy }, { label: 'Chat', href: '/admin/chat', icon: MessageCircle }, { label: 'Leave', href: '/admin/leaves', icon: CalendarOff }, { label: 'Notices', href: '/admin/notices', icon: Bell }, { label: 'Video calls', href: '/admin/video-calls', icon: Video });
-    const sections = [main, team, reports];
-    if (user.value?.role === 'admin') {
-        sections.push({
+    // Admin and sub-admins: the same menu; a sub-admin sees only what was given (page.props.auth.menus, keys of App\Support\Menus).
+    const item = (menu: string, label: string, href: string, icon: unknown) => ({ menu, label, href, icon });
+    const all: { title?: string; items: (Item & { menu: string })[] }[] = [
+        {
+            items: [
+                item('', 'Dashboard', '/admin', Gauge),
+                item('leads', 'Leads', '/admin/leads', Contact),
+                item('calls', 'Calls', '/admin/calls', PhoneCall),
+                item('campaigns', 'Campaigns', '/admin/campaigns', Megaphone),
+                item('tickets', 'Service requests', '/admin/tickets', LifeBuoy),
+                item('chat', 'Chat', '/admin/chat', MessageCircle),
+                item('leaves', 'Leave', '/admin/leaves', CalendarOff),
+                item('notices', 'Notices', '/admin/notices', Bell),
+                item('video', 'Video calls', '/admin/video-calls', Video),
+            ],
+        },
+        {
+            title: 'Services',
+            items: [
+                item('call_flows', 'Incoming calls', '/admin/call-flows', Workflow),
+                item('departments', 'Departments', '/admin/groups', UsersRound),
+                item('numbers', 'Virtual numbers', '/admin/numbers', PhoneCall),
+                item('services', 'Services and prices', '/admin/services', Package),
+                item('requests', 'New registrations', '/admin/requests', UserPlus),
+            ],
+        },
+        {
+            title: 'ID creation',
+            items: [item('agents', 'Agents and sub-admins', '/admin/agents', Headphones), item('partners', 'Partners', '/admin/partners', Handshake)],
+        },
+        {
+            title: 'Reports',
+            items: [
+                item('report_calls', 'Call summary', '/admin/reports/calls', BarChart3),
+                item('report_quality', 'Quality', '/admin/reports/quality', Star),
+                item('report_productivity', 'Productivity', '/admin/reports/productivity', Timer),
+                item('report_attendance', 'Attendance', '/admin/reports/attendance', CalendarCheck),
+            ],
+        },
+        {
+            title: 'Accounts',
+            items: [item('payroll', 'Payroll', '/admin/payroll', Wallet), item('invoices', 'Invoices', '/admin/invoices', Receipt)],
+        },
+        {
             title: 'Business',
             items: [
-                { label: 'Partners', href: '/admin/partners', icon: Handshake },
-                { label: 'Payroll', href: '/admin/payroll', icon: Wallet },
-                { label: 'Invoices', href: '/admin/invoices', icon: Receipt },
-                { label: 'Website', href: '/admin/website', icon: Globe },
-                { label: 'Plan', href: '/admin/plan', icon: CalendarCheck },
-                { label: 'Wallet', href: '/admin/wallet', icon: Wallet },
+                item('website', 'Website', '/admin/website', Globe),
+                item('admin', 'Plan', '/admin/plan', CalendarCheck),
+                item('admin', 'Wallet', '/admin/wallet', Wallet),
+                item('admin', 'Settings', '/admin/settings', Settings),
             ],
-        });
-        sections.push({ items: [{ label: 'Settings', href: '/admin/settings', icon: Settings }] });
-    }
+        },
+    ];
+    const given = page.props.auth.menus as string[] | null;
+    const sections: Section[] = all
+        .map((section) => ({ title: section.title, items: section.items.filter((i) => given === null || i.menu === '' || given.includes(i.menu)) }))
+        .filter((section) => section.items.length);
     sections.push({ items: [{ label: 'My account', href: '/account', icon: KeyRound }] });
-
     return sections;
 });
 

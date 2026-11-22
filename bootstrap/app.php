@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureMayUseApp;
+use App\Http\Middleware\EnsureMenuAllowed;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureTwoFactorPassed;
@@ -55,6 +56,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'role' => EnsureRole::class,
+            'menu' => EnsureMenuAllowed::class,
             'agent.presence' => TrackAgentPresence::class,
         ]);
 

@@ -59,9 +59,10 @@ class User extends Authenticatable
         'name', 'email', 'agent_code', 'partner_id', 'password', 'role', 'agent_kind', 'languages', 'phone_1', 'phone_2',
         'takes_incoming', 'takes_outgoing', 'locale', 'status', 'status_changed_at', 'last_seen_at', 'is_active', 'payroll_by',
         'cycle_start', 'billed_until', 'monthly_fee', 'billing_hold',
+        'agent_service_id', 'mobile', 'address', 'pincode', 'state', 'aadhaar', 'photo_path', 'menus',
     ];
 
-    protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'];
+    protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'aadhaar'];
 
     protected function casts(): array
     {
@@ -78,6 +79,9 @@ class User extends Authenticatable
             'cycle_start' => 'date',
             'billed_until' => 'date',
             'billing_hold' => 'boolean',
+            'must_change_password' => 'boolean',
+            'aadhaar' => 'encrypted',
+            'menus' => 'array',
         ];
     }
 
@@ -167,6 +171,13 @@ class User extends Authenticatable
         return $this->is_active && ! $this->billing_hold;
     }
 
+    /** What the agent does, with grade and price. */
+    public function agentService(): BelongsTo
+    {
+        return $this->belongsTo(AgentService::class);
+    }
+
+    /** A partner login's company, or the partner an agent works for. */
     public function partner(): BelongsTo
     {
         return $this->belongsTo(Partner::class);

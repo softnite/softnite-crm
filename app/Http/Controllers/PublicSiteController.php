@@ -35,6 +35,7 @@ class PublicSiteController extends Controller
             'pages' => $pages,
             'page' => $page,
             'languages' => Languages::options(),
+            'states' => array_values(config('crm.gst_states')),
         ]);
     }
 
@@ -48,6 +49,10 @@ class PublicSiteController extends Controller
             'email' => ['nullable', 'email', 'max:150'],
             'city' => ['nullable', 'string', 'max:80'],
             'company' => ['nullable', 'string', 'max:150'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'state' => ['nullable', 'string', 'max:60'],
+            'agents_needed' => ['nullable', 'integer', 'min:1', 'max:10000'],
+            'experience' => ['nullable', 'string', 'max:100'],
             'languages' => ['array'],
             'languages.*' => [Rule::in(Languages::codes())],
             'message' => ['nullable', 'string', 'max:2000'],

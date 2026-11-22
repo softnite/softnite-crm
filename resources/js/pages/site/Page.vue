@@ -14,11 +14,12 @@ const props = defineProps<{
     pages: { slug: string; title: string }[];
     page: { slug: string; title: string; body: string | null } | null;
     languages: Language[];
+    states: string[];
 }>();
 const { t } = useT();
 const current = usePage();
 const paragraphs = computed(() => (props.page?.body ?? '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean));
-const form = useForm({ type: 'agent', name: '', mobile: '', email: '', city: '', company: '', languages: [] as string[], message: '' });
+const form = useForm({ type: 'agent', name: '', mobile: '', email: '', city: '', address: '', state: '', company: '', agents_needed: null as number | null, experience: '', languages: [] as string[], message: '' });
 
 function join() {
     form.post(`/site/${props.code}/join`, { preserveScroll: true, onSuccess: () => form.reset() });
@@ -52,10 +53,17 @@ function join() {
                 </div>
                 <Field :label="t('Name')" :error="form.errors.name"><input v-model="form.name" class="input" required /></Field>
                 <Field :label="t('Mobile')" :error="form.errors.mobile"><input v-model="form.mobile" class="input" inputmode="numeric" maxlength="10" required /></Field>
+                <Field :label="t('Email')" :error="form.errors.email"><input v-model="form.email" type="email" class="input" /></Field>
                 <Field v-if="form.type === 'partner'" :label="t('Company')"><input v-model="form.company" class="input" /></Field>
-                <Field :label="t('City')"><input v-model="form.city" class="input" /></Field>
-                <div v-if="form.type === 'agent'">
-                    <p class="label">{{ t('Languages you speak') }}</p>
+                <Field :label="t('Address')" :error="form.errors.address"><textarea v-model="form.address" class="input" rows="2" maxlength="500" /></Field>
+                <div class="grid grid-cols-2 gap-3">
+                    <Field :label="t('City')"><input v-model="form.city" class="input" /></Field>
+                    <Field :label="t('State')"><select v-model="form.state" class="input"><option value="">—</option><option v-for="s in states" :key="s" :value="s">{{ s }}</option></select></Field>
+                </div>
+                <Field v-if="form.type === 'partner'" :label="t('How many agents do you need?')" :error="form.errors.agents_needed"><input v-model.number="form.agents_needed" type="number" min="1" class="input" /></Field>
+                <Field v-else :label="t('Experience')" :error="form.errors.experience"><input v-model="form.experience" class="input" maxlength="100" /></Field>
+                <div>
+                    <p class="label">{{ form.type === 'agent' ? t('Languages you speak') : t('Preferred language') }}</p>
                     <div class="flex flex-wrap gap-1.5">
                         <label v-for="l in languages" :key="l.code" class="cursor-pointer rounded-full border px-2.5 py-1 text-xs" :class="form.languages.includes(l.code) ? 'border-brand bg-brand-soft text-brand' : ''">
                             <input v-model="form.languages" type="checkbox" :value="l.code" class="hidden" /> {{ l.name }}

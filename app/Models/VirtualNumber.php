@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
  */
 class VirtualNumber extends Model
 {
-    protected $fillable = ['number', 'direction', 'label', 'group_id', 'call_flow_id', 'is_active', 'released_at'];
+    protected $fillable = ['number', 'direction', 'label', 'group_id', 'partner_id', 'call_flow_id', 'is_active', 'released_at'];
 
     protected function casts(): array
     {
@@ -45,6 +45,12 @@ class VirtualNumber extends Model
     public function group(): BelongsTo
     {
         return $this->belongsTo(Group::class);
+    }
+
+    /** The partner who has this number. */
+    public function partner(): BelongsTo
+    {
+        return $this->belongsTo(Partner::class);
     }
 
     /** Agents who use this number. */

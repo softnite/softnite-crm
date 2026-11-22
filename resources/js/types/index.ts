@@ -20,7 +20,7 @@ export interface Language {
 }
 
 export interface SharedProps {
-    auth: { user: AuthUser | null; loginAs: boolean };
+    auth: { user: AuthUser | null; loginAs: boolean; menus: string[] | null; };
     company: string;
     locale: string;
     translations: Record<string, string>;

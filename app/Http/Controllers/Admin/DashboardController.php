@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\CallLog;
 use App\Models\Lead;
+use App\Models\Signup;
 use App\Models\User;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -28,6 +29,7 @@ class DashboardController extends Controller
                 'missed_pct' => $callsToday ? round($missedToday * 100 / $callsToday, 1) : 0,
                 'talk_minutes_today' => (int) round((clone $today)->sum('talk_seconds') / 60),
                 'leads_open' => Lead::workable()->count(),
+                'requests_due' => Signup::due()->count(),
                 'leads_unassigned' => Lead::workable()->whereNull('assigned_to')->count(),
                 'callbacks_due' => Lead::workable()->whereNotNull('reschedule_at')->where('reschedule_at', '<=', now())->count(),
             ],
