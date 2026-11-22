@@ -11,6 +11,7 @@ export interface AuthUser {
     agent_kind: 'human' | 'ai' | null;
     status: 'available' | 'break' | 'offline' | null;
     locale: string;
+    photo: string | null;
 }
 
 export interface Language {
@@ -21,6 +22,7 @@ export interface Language {
 
 export interface SharedProps {
     auth: { user: AuthUser | null; loginAs: boolean; menus: string[] | null };
+    unread: { alerts: number; chat: number } | null; // partner's menu badges
     company: string;
     locale: string;
     translations: Record<string, string>;
@@ -55,6 +57,9 @@ export interface AgentLead {
     attempts: number;
     reschedule_at: string | null;
     campaign: string | null;
+    phone_2: string | null;
+    address: string | null;
+    product: string | null;
     extra: Record<string, string> | null;
 }
 

@@ -25,15 +25,16 @@ class ServiceRequests
             'remark' => ['required', 'string', 'max:2000'],
         ];
 
-        return $rules + match (Ticket::TYPES[$type]['needs'] ?? null) {
-            'services' => [
-                'service_ids' => ['required', 'array', 'min:1'],
-                'service_ids.*' => [Rule::exists('partner_services', 'id')],
-            ],
-            'agent' => ['agent_id' => ['required', Rule::in($partner->agents()->pluck('users.id'))]],
-            'number' => ['number_id' => ['required', Rule::in($this->freeNumbers()->pluck('id'))]],
-            default => [],
-        };
+        return $rules +
+            match (Ticket::TYPES[$type]['needs'] ?? null) {
+                'services' => [
+                    'service_ids' => ['required', 'array', 'min:1'],
+                    'service_ids.*' => [Rule::exists('partner_services', 'id')],
+                ],
+                'agent' => ['agent_id' => ['required', Rule::in($partner->agents()->pluck('users.id'))]],
+                'number' => ['number_id' => ['required', Rule::in($this->freeNumbers()->pluck('id'))]],
+                default => [],
+            };
     }
 
     public function create(Partner $partner, User $by, array $data): Ticket

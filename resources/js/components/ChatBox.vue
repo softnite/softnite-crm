@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Chat screen used by both sides (agent app and Admin panel).
+ * Chat screen of the agent app, the Admin panel and the partner portal.
  *   left   people you can chat with, newest conversation first, with unread counts
  *   right  the messages with the chosen person + a box to type
  * Every 4 seconds it asks the server for new messages (no websocket server needed).
@@ -15,28 +15,37 @@ import { startCall } from '@/lib/videoCall';
 
 export type ChatContact = {
     id: number;
+    group: boolean;
     name: string;
     role: string;
     code: string | null;
     status: string | null;
     unread: number;
-    last_id: number;
+    last_at: string;
 };
-type ChatMessage = { id: number; mine: boolean; body: string; at: string; read: boolean };
+type ChatMessage = { id: number; mine: boolean; from?: string; body: string; at: string; read: boolean };
 
 const props = defineProps<{ base: string; contacts: ChatContact[]; openWith: number | null }>();
 const { t } = useT();
 const videoEnabled = computed(() => Boolean(usePage().props.videoEnabled)); // paid add-on, switched on by Softnite
 
 const people = ref<ChatContact[]>(props.contacts);
-const activeId = ref<number | null>(props.openWith);
+/** A person and a group can have the same id, so the open chat is remembered as "u5" or "g5". */
+const keyOf = (c: ChatContact) => (c.group ? 'g' : 'u') + c.id;
+const activeKey = ref<string | null>(props.openWith ? `u${props.openWith}` : null);
 const messages = ref<ChatMessage[]>([]);
 const text = ref('');
 const sending = ref(false);
 const list = ref<HTMLElement | null>(null);
 let poll: ReturnType<typeof setInterval> | undefined;
 
-const active = computed(() => people.value.find((p) => p.id === activeId.value) ?? null);
+const active = computed(() => people.value.find((p) => keyOf(p) === activeKey.value) ?? null);
+/** Address of the open chat's messages. */
+const threadUrl = computed(() => {
+    const id = activeKey.value?.slice(1);
+
+    return activeKey.value?.startsWith('g') ? `/group-chat/${id}` : `${props.base}/${id}`;
+});
 
 function xsrf(): string {
     return decodeURIComponent(
@@ -62,14 +71,13 @@ async function scrollDown() {
     list.value?.scrollTo({ top: list.value.scrollHeight });
 }
 
-async function open(id: number) {
-    activeId.value = id;
+async function open(key: string) {
+    activeKey.value = key;
     messages.value = [];
-    const data = await getJson<{ messages: ChatMessage[] }>(`${props.base}/${id}`);
+    const data = await getJson<{ messages: ChatMessage[] }>(threadUrl.value);
     messages.value = data?.messages ?? [];
-    const person = people.value.find((p) => p.id === id);
-    if (person) {
-        person.unread = 0;
+    if (active.value) {
+        active.value.unread = 0;
     }
     void scrollDown();
 }
@@ -77,12 +85,13 @@ async function open(id: number) {
 async function refresh() {
     const data = await getJson<{ contacts: ChatContact[] }>(`${props.base}/contacts`);
     if (data) {
-        people.value = data.contacts.map((c) => (c.id === activeId.value ? { ...c, unread: 0 } : c));
+        people.value = data.contacts.map((c) => (keyOf(c) === activeKey.value ? { ...c, unread: 0 } : c));
     }
-    if (activeId.value) {
+    if (activeKey.value) {
+        const key = activeKey.value;
         const after = messages.value.at(-1)?.id ?? 0;
-        const fresh = await getJson<{ messages: ChatMessage[] }>(`${props.base}/${activeId.value}?after=${after}`);
-        if (fresh?.messages.length) {
+        const fresh = await getJson<{ messages: ChatMessage[] }>(`${threadUrl.value}?after=${after}`);
+        if (fresh?.messages.length && key === activeKey.value) {
             messages.value.push(...fresh.messages.filter((m) => !messages.value.some((x) => x.id === m.id)));
             void scrollDown();
         }
@@ -91,12 +100,12 @@ async function refresh() {
 
 async function send() {
     const body = text.value.trim();
-    if (!body || !activeId.value || sending.value) {
+    if (!body || !activeKey.value || sending.value) {
         return;
     }
     sending.value = true;
     try {
-        const res = await fetch(`${props.base}/${activeId.value}`, {
+        const res = await fetch(threadUrl.value, {
             method: 'POST',
             headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf() },
             body: JSON.stringify({ body }),
@@ -113,12 +122,19 @@ async function send() {
 }
 
 function roleLabel(c: ChatContact): string {
-    return c.role === 'agent' ? (c.code ?? t('Agent')) : c.role === 'admin' ? t('Admin') : t('Sub-admin');
+    const names: Record<string, string> = {
+        agent: c.code ?? t('Agent'),
+        admin: t('Admin'),
+        partner: t('Partner'),
+        group: t('Group'),
+    };
+
+    return names[c.role] ?? t('Sub-admin');
 }
 
 onMounted(() => {
-    if (activeId.value) {
-        void open(activeId.value);
+    if (activeKey.value) {
+        void open(activeKey.value);
     }
     poll = setInterval(refresh, 4000);
 });
@@ -128,13 +144,13 @@ onBeforeUnmount(() => clearInterval(poll));
 <template>
     <div class="grid h-[calc(100vh-14rem)] min-h-96 overflow-hidden card md:grid-cols-[16rem_1fr]">
         <!-- People -->
-        <aside class="overflow-y-auto border-r" :class="activeId ? 'hidden md:block' : ''">
+        <aside class="overflow-y-auto border-r" :class="activeKey ? 'hidden md:block' : ''">
             <button
                 v-for="c in people"
-                :key="c.id"
+                :key="keyOf(c)"
                 class="flex w-full items-center gap-3 border-b px-4 py-3 text-left transition hover:bg-gray-50"
-                :class="c.id === activeId && 'bg-brand-soft'"
-                @click="open(c.id)"
+                :class="keyOf(c) === activeKey && 'bg-brand-soft'"
+                @click="open(keyOf(c))"
             >
                 <span
                     class="grid size-9 shrink-0 place-items-center rounded-full bg-gray-100 text-sm font-medium text-ink"
@@ -150,10 +166,10 @@ onBeforeUnmount(() => clearInterval(poll));
         </aside>
 
         <!-- Messages -->
-        <section class="flex min-h-0 flex-col" :class="activeId ? '' : 'hidden md:flex'">
+        <section class="flex min-h-0 flex-col" :class="activeKey ? '' : 'hidden md:flex'">
             <template v-if="active">
                 <header class="flex items-center gap-3 border-b px-4 py-3">
-                    <button class="btn-ghost btn-sm md:hidden" :aria-label="t('Back')" @click="activeId = null">
+                    <button class="btn-ghost btn-sm md:hidden" :aria-label="t('Back')" @click="activeKey = null">
                         <ArrowLeft class="size-4" />
                     </button>
                     <div class="flex-1">
@@ -161,7 +177,7 @@ onBeforeUnmount(() => clearInterval(poll));
                         <p class="text-xs text-muted">{{ roleLabel(active) }}</p>
                     </div>
                     <button
-                        v-if="videoEnabled"
+                        v-if="videoEnabled && !active.group"
                         class="btn-light btn-sm"
                         :title="t('Video call')"
                         @click="startCall(active.id, active.name)"
@@ -180,6 +196,7 @@ onBeforeUnmount(() => clearInterval(poll));
                             class="max-w-[80%] rounded-2xl px-3 py-2 text-sm whitespace-pre-line"
                             :class="m.mine ? 'bg-brand text-white' : 'border bg-white text-ink'"
                         >
+                            <p v-if="m.from && !m.mine" class="text-xs font-medium text-brand">{{ m.from }}</p>
                             {{ m.body }}
                             <p class="mt-1 text-[10px] opacity-70">
                                 {{ dateTime(m.at) }}<span v-if="m.mine && m.read"> · {{ t('Seen') }}</span>

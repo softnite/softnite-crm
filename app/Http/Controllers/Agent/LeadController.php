@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\CallLog;
 use App\Models\Lead;
 use App\Services\Billing\CallBilling;
+use App\Services\Reports\LeadResults;
 use App\Telephony\OperatorRegistry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -36,21 +38,27 @@ class LeadController extends Controller
                     'at' => $a->created_at?->toIso8601String(),
                 ],
             ),
-            'outcomes' => config('crm.outcomes'),
+            'outcomes' => self::outcomesFor($lead),
+            'states' => array_values(array_unique(config('crm.gst_states'))),
             'canCall' => $operators->current()->canDialOut(),
         ]);
     }
 
     /**
-     * Save what happened on the call. Reschedule needs a date & time (a reminder comes back then);
-     * "Not connected / Not answered" stay open for another try.
+     * Save what happened on the call. Qualified needs the customer's state and product; reschedule needs a date & time
+     * (a reminder comes back then); "Not connected / Not answered" stay open for another try.
      */
     public function outcome(Request $request, Lead $lead): RedirectResponse
     {
         $this->authorizeLead($request, $lead);
         $data = $request->validate([
-            'outcome' => ['required', Rule::in(array_keys(config('crm.outcomes')))],
-            'note' => ['nullable', 'string', 'max:2000'],
+            'outcome' => ['required', Rule::in(array_keys(self::outcomesFor($lead)))],
+            'note' => ['nullable', 'required_if:outcome,reschedule,not_interested,feedback', 'string', 'max:2000'],
+            'name' => ['nullable', 'required_if:outcome,qualified', 'string', 'max:120'],
+            'phone_2' => ['nullable', 'digits:10'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'state' => ['nullable', 'required_if:outcome,qualified', Rule::in(config('crm.gst_states'))],
+            'product' => ['nullable', 'required_if:outcome,qualified', 'string', 'max:500'],
             'reschedule_at' => ['nullable', 'required_if:outcome,reschedule', 'date', 'after:now'],
         ]);
 
@@ -60,6 +68,9 @@ class LeadController extends Controller
             'reschedule_at' => $data['outcome'] === 'reschedule' ? $data['reschedule_at'] : null,
             'attempts' => $lead->attempts + 1,
             'last_called_at' => now(),
+            ...$data['outcome'] === 'qualified'
+                ? array_filter(Arr::only($data, ['name', 'phone_2', 'address', 'state', 'product']))
+                : [],
         ]);
         $lead->log('outcome', $data['outcome'], $data['note'] ?? null);
 
@@ -70,7 +81,7 @@ class LeadController extends Controller
                 ->update(['called_back_at' => now()]);
         }
 
-        return redirect('/agent')->with('success', __('Saved'));
+        return redirect($lead->source === 'incoming' ? '/agent/incoming' : '/agent')->with('success', __('Saved'));
     }
 
     /** Call Now: works only when the operator gives the click-to-call API (see app/Telephony/README.md). */
@@ -100,6 +111,12 @@ class LeadController extends Controller
         $lead->log('call', note: 'Call Now pressed');
 
         return back()->with('success', __('Your phone will ring now.'));
+    }
+
+    /** Callers have no "not answered". @return array<string, string> */
+    private static function outcomesFor(Lead $lead): array
+    {
+        return Arr::only(config('crm.outcomes'), LeadResults::STATUSES[$lead->source === 'incoming' ? 'in' : 'out']);
     }
 
     /** Agents can only open their own leads. */

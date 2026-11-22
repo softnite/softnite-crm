@@ -31,8 +31,10 @@ class AccountPaperController extends Controller
             'papers' => $this->query($request, $who)->latest('id')->paginate(30)->withQueryString(),
             'types' => Document::ACCOUNT_TYPES[$who],
             'owners' => $who === 'user'
-                ? User::where('role', User::AGENT)->orderBy('name')->get(['id', 'name', 'agent_code as code'])
-                : Partner::orderBy('name')->get(['id', 'name', 'code']),
+                    ? User::where('role', User::AGENT)
+                        ->orderBy('name')
+                        ->get(['id', 'name', 'agent_code as code'])
+                    : Partner::orderBy('name')->get(['id', 'name', 'code']),
             'filters' => $request->only('search', 'month', 'year', 'type'),
         ]);
     }
@@ -41,7 +43,10 @@ class AccountPaperController extends Controller
     {
         $who = $this->who($request);
         $data = $request->validate([
-            'owner_id' => ['required', $who === 'user' ? Rule::exists('users', 'id')->where('role', User::AGENT) : 'exists:partners,id'],
+            'owner_id' => [
+                'required',
+                $who === 'user' ? Rule::exists('users', 'id')->where('role', User::AGENT) : 'exists:partners,id',
+            ],
             'type' => ['required', Rule::in(array_keys(Document::ACCOUNT_TYPES[$who]))],
             'month' => ['required', 'integer', 'between:1,12'],
             'year' => ['required', 'integer', 'between:2020,2100'],
@@ -104,7 +109,9 @@ class AccountPaperController extends Controller
             ->select('documents.*', "$table.name as owner_name", "$table.$code as owner_code")
             ->when(
                 $search !== '',
-                fn ($q) => $q->where(fn ($w) => $w->where("$table.name", 'like', "%$search%")->orWhere("$table.$code", 'like', "%$search%")),
+                fn ($q) => $q->where(
+                    fn ($w) => $w->where("$table.name", 'like', "%$search%")->orWhere("$table.$code", 'like', "%$search%"),
+                ),
             )
             ->when($request->input('type'), fn ($q, $type) => $q->where('documents.type', $type))
             ->when($request->input('month'), fn ($q, $month) => $q->where('documents.month', $month))

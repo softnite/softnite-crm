@@ -84,10 +84,18 @@ class ServiceRequestTest extends AdminTestCase
         $ticket = Ticket::firstOrFail();
         $url = "/admin/tickets/{$ticket->id}";
 
-        $this->signIn()->put($url, ['status' => 'resolved', 'remark' => 'x'])->assertSessionHasErrors('status');
-        $this->signIn()->put($url, ['status' => 'deactivated'])->assertSessionHasErrors('remark');
-        $this->signIn()->put($url, ['status' => 'deactivated', 'remark' => 'Done today'])->assertSessionHasNoErrors();
-        $this->signIn()->put($url, ['status' => 'deactivated', 'remark' => 'again'])->assertSessionHas('error');
+        $this->signIn()
+            ->put($url, ['status' => 'resolved', 'remark' => 'x'])
+            ->assertSessionHasErrors('status');
+        $this->signIn()
+            ->put($url, ['status' => 'deactivated'])
+            ->assertSessionHasErrors('remark');
+        $this->signIn()
+            ->put($url, ['status' => 'deactivated', 'remark' => 'Done today'])
+            ->assertSessionHasNoErrors();
+        $this->signIn()
+            ->put($url, ['status' => 'deactivated', 'remark' => 'again'])
+            ->assertSessionHas('error');
 
         $this->signIn($this->login)
             ->get('/partner/tickets')
@@ -105,7 +113,9 @@ class ServiceRequestTest extends AdminTestCase
         $other = $this->person('other@beta.test', User::PARTNER, Partner::create(['code' => 'P002', 'name' => 'Beta']));
 
         $this->signIn($other)->get('/partner/tickets')->assertInertia(fn ($page) => $page->has('tickets.data', 0));
-        $this->signIn($other)->put('/admin/tickets/'.Ticket::firstOrFail()->id, ['status' => 'resolved', 'remark' => 'x'])->assertRedirect('/partner');
+        $this->signIn($other)
+            ->put('/admin/tickets/'.Ticket::firstOrFail()->id, ['status' => 'resolved', 'remark' => 'x'])
+            ->assertRedirect('/partner');
         $this->assertSame('open', Ticket::firstOrFail()->status);
     }
 

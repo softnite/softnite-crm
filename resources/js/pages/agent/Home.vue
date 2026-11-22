@@ -1,31 +1,56 @@
 <script setup lang="ts">
-/** Agent home: today's numbers, call-backs due now, new leads, and later call-backs. */
-import { Head, Link } from '@inertiajs/vue3';
-import { BellRing, ChevronRight, Clock, Sparkles } from '@lucide/vue';
+/** Agent home: banners, today's numbers, call-backs due now, new leads, leads to try again and later call-backs. */
+import { Head, router } from '@inertiajs/vue3';
+import { BellRing, Clock, RotateCcw, Sparkles } from '@lucide/vue';
 import { computed } from 'vue';
+import AgentLeadList from '@/components/AgentLeadList.vue';
 import { useT } from '@/lib/i18n';
-import { duration, relative, statusLabel, statusPill } from '@/lib/format';
+import { duration } from '@/lib/format';
 import type { AgentLead } from '@/types';
 
-const props = defineProps<{
+defineProps<{
     due: AgentLead[];
     fresh: AgentLead[];
+    again: AgentLead[];
     later: AgentLead[];
+    campaigns: { id: number; name: string }[];
+    campaignId: number | null;
+    adverts: { id: number; title: string; kind: string; url: string }[];
     today: { calls: number; talk_seconds: number; done: number };
 }>();
 
 const { t } = useT();
 const hour = new Date().getHours();
 const greeting = computed(() => (hour < 12 ? t('Good morning') : hour < 17 ? t('Good afternoon') : t('Good evening')));
-const sections = computed(() => [
-    { key: 'due', title: t('Call back now'), icon: BellRing, leads: props.due, accent: true },
-    { key: 'fresh', title: t('New leads'), icon: Sparkles, leads: props.fresh, accent: false },
-    { key: 'later', title: t('Call back later'), icon: Clock, leads: props.later, accent: false },
-]);
+
+function choose(event: Event) {
+    const campaign = (event.target as HTMLSelectElement).value;
+    router.get('/agent', campaign ? { campaign } : {}, { preserveState: true });
+}
 </script>
 
 <template>
     <Head :title="t('My leads')" />
+
+    <div v-if="adverts.length" class="-mx-4 mb-5 flex snap-x gap-3 overflow-x-auto px-4">
+        <template v-for="advert in adverts" :key="advert.id">
+            <video
+                v-if="advert.kind === 'video'"
+                :src="advert.url"
+                controls
+                muted
+                playsinline
+                preload="metadata"
+                class="h-40 w-full shrink-0 snap-center rounded-2xl bg-black object-contain"
+            />
+            <img
+                v-else
+                :src="advert.url"
+                :alt="advert.title"
+                class="h-40 w-full shrink-0 snap-center rounded-2xl object-cover"
+            />
+        </template>
+    </div>
 
     <h1 class="text-2xl">{{ greeting }} 👋</h1>
     <p class="text-muted">{{ t('Here is your work for today.') }}</p>
@@ -47,42 +72,17 @@ const sections = computed(() => [
         </div>
     </div>
 
-    <template v-for="s in sections" :key="s.key">
-        <section v-if="s.leads.length" class="mt-7">
-            <h2 class="mb-3 flex items-center gap-2 text-base" :class="s.accent && 'text-brand'">
-                <component :is="s.icon" class="size-4" /> {{ s.title }}
-                <span :class="s.accent ? 'pill-red' : 'pill-grey'">{{ s.leads.length }}</span>
-            </h2>
-            <div class="space-y-2.5">
-                <Link
-                    v-for="lead in s.leads"
-                    :key="lead.id"
-                    :href="`/agent/leads/${lead.id}`"
-                    class="flex items-center gap-3 card p-4 transition active:scale-[0.99]"
-                    :class="s.accent && 'border-brand/30'"
-                >
-                    <span
-                        class="grid size-11 shrink-0 place-items-center rounded-full bg-brand-soft text-base font-medium text-brand"
-                        >{{ lead.name.charAt(0) }}</span
-                    >
-                    <div class="min-w-0 flex-1">
-                        <p class="truncate font-medium text-ink">{{ lead.name }}</p>
-                        <p class="truncate text-xs text-muted tabular-nums">
-                            {{ lead.phone }} · {{ lead.city ?? lead.state ?? lead.campaign ?? '' }}
-                        </p>
-                        <div class="mt-1.5 flex flex-wrap gap-1">
-                            <span :class="statusPill(lead.status)">{{ t(statusLabel(lead.status)) }}</span>
-                            <span v-if="lead.reschedule_at" class="pill-amber">{{ relative(lead.reschedule_at) }}</span>
-                            <span v-if="lead.language" class="pill-grey uppercase">{{ lead.language }}</span>
-                        </div>
-                    </div>
-                    <ChevronRight class="size-5 text-muted" />
-                </Link>
-            </div>
-        </section>
-    </template>
+    <select v-if="campaigns.length > 1" class="mt-5 input" :value="campaignId ?? ''" @change="choose">
+        <option value="">{{ t('All campaigns') }}</option>
+        <option v-for="c in campaigns" :key="c.id" :value="c.id">{{ c.name }}</option>
+    </select>
 
-    <div v-if="!due.length && !fresh.length && !later.length" class="mt-8 card p-8 text-center">
+    <AgentLeadList :title="t('Call back now')" :icon="BellRing" :leads="due" accent />
+    <AgentLeadList :title="t('New leads')" :icon="Sparkles" :leads="fresh" />
+    <AgentLeadList :title="t('Try again')" :icon="RotateCcw" :leads="again" />
+    <AgentLeadList :title="t('Call back later')" :icon="Clock" :leads="later" />
+
+    <div v-if="!due.length && !fresh.length && !again.length && !later.length" class="mt-8 card p-8 text-center">
         <Sparkles class="mx-auto size-8 text-brand" />
         <p class="mt-3 font-medium text-ink">{{ t('No leads right now') }}</p>
         <p class="mt-1 text-sm text-muted">{{ t('Stay Available — incoming calls will pop up here.') }}</p>

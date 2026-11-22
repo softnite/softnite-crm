@@ -32,6 +32,7 @@ class LeaveController extends Controller
 
         return Inertia::render($me->isAgent() ? 'agent/Leave' : 'admin/Leaves', [
             'leaves' => $leaves->through(fn (LeaveRequest $l) => $l->toListArray()),
+            'base' => '/admin/leaves',
             'kinds' => LeaveRequest::KINDS,
             'filters' => $request->only('status'),
             'pendingCount' => LeaveRequest::where('status', 'pending')

@@ -51,7 +51,9 @@ class HolidayController extends Controller
             'days.*' => ['integer', 'between:1,7', 'distinct'],
         ]);
         $days = collect($data['days'])->map(fn ($day) => (int) $day)->sort()->values()->all();
-        User::whereIn('id', $data['agent_ids'])->get()->each->update(['weekly_off' => $days]);
+        User::whereIn('id', $data['agent_ids'])
+            ->get()
+            ->each->update(['weekly_off' => $days]);
 
         return back()->with('success', __('Weekly off saved for :count agents.', ['count' => count($data['agent_ids'])]));
     }

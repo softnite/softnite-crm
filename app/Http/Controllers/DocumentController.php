@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Document;
+use App\Support\Menus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -12,7 +13,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * Documents (TDS certificates, KYC, agreements).
  *   upload / delete  → Admin only
- *   download         → Admin, or the agent / partner the document belongs to
+ *   download         → Admin (a sub-admin needs the documents menu), or the agent / partner the document belongs to
  * Files are stored privately under documents/{admin code}/ — there is no public link.
  */
 class DocumentController extends Controller
@@ -37,7 +38,7 @@ class DocumentController extends Controller
     {
         $user = $request->user();
         $allowed =
-            $user->isManager() ||
+            ($user->isManager() && Menus::allows($user, 'documents')) ||
             ($document->owner_type === 'user' && $document->owner_id === $user->id) ||
             ($document->owner_type === 'partner' && $user->isPartner() && $document->owner_id === $user->partner_id);
         abort_unless($allowed, 403);

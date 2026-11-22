@@ -3,7 +3,8 @@
  * The agent's phone app frame:
  *   top     greeting + the big Available / Break switch
  *   middle  the screen
- *   bottom  tabs: My leads · My calls · Chat · Salary · More (leave, notices, language, password, log out)
+ *   bottom  tabs: My leads · My calls · Chat · Salary · More (notifications, incoming leads,
+ *           campaigns, attendance, videos, profile, notices, leave, language, password, log out)
  * Every 5 seconds it asks the server if a call is ringing for this agent; if yes, the caller's
  * lead (masked number) pops up so the agent knows who is calling before picking up.
  */
@@ -11,6 +12,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     Bell,
     BellRing,
+    CalendarCheck,
     CalendarOff,
     Coffee,
     Contact,
@@ -18,9 +20,12 @@ import {
     History,
     KeyRound,
     LogOut,
+    Megaphone,
     Menu,
     MessageCircle,
     PhoneIncoming,
+    UserRound,
+    Video,
     Wallet,
     Zap,
 } from '@lucide/vue';
@@ -45,6 +50,7 @@ const dismissedCall = ref<number | null>(null);
 const dueCount = ref(0);
 const chatUnread = ref(0);
 const noticeUnread = ref(0);
+const alertUnread = ref(0);
 const moreOpen = ref(false);
 const languageOpen = ref(false);
 let poll: ReturnType<typeof setInterval> | undefined;
@@ -61,11 +67,21 @@ async function checkLive() {
         dueCount.value = data.dueCount;
         chatUnread.value = data.chatUnread ?? 0;
         noticeUnread.value = data.noticeUnread ?? 0;
+        alertUnread.value = data.alertUnread ?? 0;
         ringing.value = data.ringing && data.ringing.call_id !== dismissedCall.value ? data.ringing : null;
     } catch {
         // offline for a moment — try again on the next tick
     }
 }
+
+const moreItems = computed(() => [
+    { label: 'Notifications', href: '/agent/alerts', icon: BellRing, badge: alertUnread.value },
+    { label: 'Incoming leads', href: '/agent/incoming', icon: PhoneIncoming },
+    { label: 'Campaigns', href: '/agent/campaigns', icon: Megaphone },
+    { label: 'Attendance', href: '/agent/attendance', icon: CalendarCheck },
+    { label: 'Videos', href: '/agent/videos', icon: Video },
+    { label: 'Profile', href: '/agent/profile', icon: UserRound },
+]);
 
 function setStatus(next: 'available' | 'break') {
     status.value = next;
@@ -102,7 +118,10 @@ onBeforeUnmount(() => clearInterval(poll));
         >
             <div class="mx-auto flex max-w-xl items-center justify-between gap-3 px-4 py-3">
                 <div class="flex min-w-0 items-center gap-3">
-                    <Logo compact />
+                    <Link href="/agent/profile" :aria-label="t('Profile')">
+                        <img v-if="user?.photo" :src="user.photo" alt="" class="size-9 rounded-full object-cover" />
+                        <Logo v-else compact />
+                    </Link>
                     <div class="min-w-0">
                         <p class="truncate text-sm font-medium text-ink">{{ user?.name }}</p>
                         <p class="text-xs text-muted">{{ user?.agent_code }}</p>
@@ -199,9 +218,9 @@ onBeforeUnmount(() => clearInterval(poll));
                     <span class="relative">
                         <Menu class="size-5" />
                         <span
-                            v-if="noticeUnread"
+                            v-if="noticeUnread + alertUnread"
                             class="absolute -top-1.5 -right-2.5 rounded-full bg-brand px-1.5 text-[10px] text-white"
-                            >{{ noticeUnread }}</span
+                            >{{ noticeUnread + alertUnread }}</span
                         >
                     </span>
                     {{ t('More') }}
@@ -239,6 +258,19 @@ onBeforeUnmount(() => clearInterval(poll));
         <!-- More -->
         <Modal :open="moreOpen" :title="t('More')" @close="moreOpen = false">
             <div class="divide-y">
+                <Link
+                    v-for="item in moreItems"
+                    :key="item.href"
+                    :href="item.href"
+                    class="flex items-center gap-3 py-3"
+                    @click="moreOpen = false"
+                >
+                    <component :is="item.icon" class="size-5 text-brand" />
+                    <span class="flex-1">{{ t(item.label) }}</span>
+                    <span v-if="item.badge" class="rounded-full bg-brand px-2 text-xs text-white">{{
+                        item.badge
+                    }}</span>
+                </Link>
                 <Link href="/agent/notices" class="flex items-center gap-3 py-3" @click="moreOpen = false">
                     <Bell class="size-5 text-brand" /> <span class="flex-1">{{ t('Notices') }}</span>
                     <span v-if="noticeUnread" class="rounded-full bg-brand px-2 text-xs text-white">{{

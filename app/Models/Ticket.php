@@ -22,9 +22,24 @@ class Ticket extends Model
 
     /** group = request type, name = sub-type, needs = what the partner chooses, answers = what the Admin may set. */
     public const TYPES = [
-        'agent_addition' => ['group' => 'Agent services', 'name' => 'Agent addition', 'needs' => 'services', 'answers' => self::RESOLVE],
-        'agent_deletion' => ['group' => 'Agent services', 'name' => 'Agent deletion', 'needs' => 'agent', 'answers' => self::RESOLVE],
-        'agent_quality' => ['group' => 'Agent services', 'name' => 'Agent quality issue', 'needs' => 'agent', 'answers' => self::RESOLVE],
+        'agent_addition' => [
+            'group' => 'Agent services',
+            'name' => 'Agent addition',
+            'needs' => 'services',
+            'answers' => self::RESOLVE,
+        ],
+        'agent_deletion' => [
+            'group' => 'Agent services',
+            'name' => 'Agent deletion',
+            'needs' => 'agent',
+            'answers' => self::RESOLVE,
+        ],
+        'agent_quality' => [
+            'group' => 'Agent services',
+            'name' => 'Agent quality issue',
+            'needs' => 'agent',
+            'answers' => self::RESOLVE,
+        ],
         'billing' => ['group' => 'Billing issue', 'name' => 'Billing issue', 'needs' => null, 'answers' => self::RESOLVE],
         'change_incoming' => [
             'group' => 'Virtual number',
@@ -103,7 +118,10 @@ class Ticket extends Model
                     fn ($w) => $w
                         ->where('ticket_no', 'like', "%$search%")
                         ->orWhere('subject', 'like', "%$search%")
-                        ->orWhereHas('partner', fn ($p) => $p->where('name', 'like', "%$search%")->orWhere('code', 'like', "%$search%")),
+                        ->orWhereHas(
+                            'partner',
+                            fn ($p) => $p->where('name', 'like', "%$search%")->orWhere('code', 'like', "%$search%"),
+                        ),
                 ),
             )
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))

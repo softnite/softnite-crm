@@ -22,7 +22,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  *      after the call it is moved to Cloudflare R2 and kept for 15 days (Services/Video/RecordingStore, video:clean).
  * Paid service: the Master Admin switches it on per Admin and sets ₹ per minute; minutes are taken from the
  * Admin's wallet when the call ends, and a call stops when the balance is used up (Services/Billing/VideoCallBilling).
- * Same rule as chat: one side must be a manager (Admin / sub-admin); no partners, no AI agents.
+ * Same rule as chat (User::canTalkTo). Only calls with a manager are recorded; calls of a partner with an agent are not.
  */
 class VideoCallController extends Controller
 {
@@ -35,7 +35,7 @@ class VideoCallController extends Controller
     public function start(Request $request, User $user, VideoCallBilling $billing): JsonResponse
     {
         $me = $request->user();
-        abort_unless($this->canCall($me, $user), 403);
+        abort_unless($me->canTalkTo($user), 403);
         if ($reason = $billing->cannotStartReason()) {
             return response()->json(['message' => __($reason)], 402);
         }
@@ -189,15 +189,5 @@ class VideoCallController extends Controller
         }
 
         return response()->file(Storage::disk('local')->path($call->recording_path), ['Content-Type' => 'video/webm']);
-    }
-
-    private function canCall(User $me, User $other): bool
-    {
-        return $me->id !== $other->id &&
-            $other->is_active &&
-            ($me->isManager() || $other->isManager()) &&
-            ! $me->isPartner() &&
-            ! $other->isPartner() &&
-            $other->agent_kind !== 'ai';
     }
 }

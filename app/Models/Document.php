@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Alerts\Alerts;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -33,6 +34,22 @@ class Document extends Model
             'money_receipt' => 'Money receipt',
         ],
     ];
+
+    /** A payment slip for an agent → the agent is told. */
+    protected static function booted(): void
+    {
+        static::created(function (Document $paper) {
+            if ($paper->owner_type === 'user' && $paper->type === 'payment_slip') {
+                app(Alerts::class)->send(
+                    User::whereKey($paper->owner_id)->get(),
+                    'payslip',
+                    'Your salary slip for :month is ready.',
+                    ['month' => (string) $paper->period],
+                    '/agent/salary',
+                );
+            }
+        });
+    }
 
     protected $fillable = ['owner_type', 'owner_id', 'type', 'title', 'period', 'month', 'year', 'path', 'uploaded_by'];
 }

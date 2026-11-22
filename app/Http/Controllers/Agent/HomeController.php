@@ -5,13 +5,17 @@ namespace App\Http\Controllers\Agent;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\NoticeController;
+use App\Models\AppAdvert;
 use App\Models\CallLog;
+use App\Models\Campaign;
 use App\Models\Lead;
 use App\Models\User;
 use App\Services\Agents\AgentPresence;
+use App\Services\Alerts\Alerts;
 use App\Services\Calls\CallControl;
 use App\Support\Languages;
 use App\Telephony\CallEvent;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,24 +29,23 @@ use Inertia\Response;
  */
 class HomeController extends Controller
 {
+    /** Outgoing leads of one campaign or all; callers are on the Incoming screen. */
     public function index(Request $request): Response
     {
         $me = $request->user();
-        $mine = Lead::workable()->where('assigned_to', $me->id)->with('campaign:id,name');
+        $campaignId = $request->integer('campaign') ?: null;
+        $mine = Lead::workable()
+            ->where('assigned_to', $me->id)
+            ->where('source', '!=', 'incoming')
+            ->when($campaignId, fn ($q) => $q->where('campaign_id', $campaignId))
+            ->with('campaign:id,name');
 
         return Inertia::render('agent/Home', [
-            'due' => (clone $mine)
-                ->whereNotNull('reschedule_at')
-                ->where('reschedule_at', '<=', now()->addMinutes(15))
-                ->orderBy('reschedule_at')
-                ->limit(50)
-                ->get()
-                ->map->toAgentArray(),
+            ...$this->callBacks(clone $mine),
             'fresh' => (clone $mine)->where('status', Lead::STATUS_NEW)->oldest('id')->limit(100)->get()->map->toAgentArray(),
-            'later' => (clone $mine)
-                ->whereNotNull('reschedule_at')
-                ->where('reschedule_at', '>', now()->addMinutes(15))
-                ->orderBy('reschedule_at')
+            'again' => (clone $mine)
+                ->whereIn('status', ['not_connected', 'not_answered'])
+                ->oldest('last_called_at')
                 ->limit(50)
                 ->get()
                 ->map->toAgentArray(),
@@ -53,8 +56,55 @@ class HomeController extends Controller
                     ->sum('talk_seconds'),
                 'done' => $me->leads()->whereDate('updated_at', today())->whereNotIn('status', Lead::OPEN_STATUSES)->count(),
             ],
-            'languages' => Languages::options(),
+            'campaigns' => Campaign::whereHas('leads', fn ($q) => $q->workable()->where('assigned_to', $me->id))
+                ->orderBy('name')
+                ->get(['id', 'name']),
+            'campaignId' => $campaignId,
+            'adverts' => AppAdvert::where('is_active', true)->latest('id')->limit(5)->get()->map->toListArray(),
         ]);
+    }
+
+    /** Callers given to me: what still needs work, and the last answered ones with their result. */
+    public function incoming(Request $request): Response
+    {
+        $mine = Lead::where('assigned_to', $request->user()->id)
+            ->where('source', 'incoming')
+            ->where('is_invalid', false)
+            ->with('campaign:id,name');
+
+        return Inertia::render('agent/Incoming', [
+            ...$this->callBacks((clone $mine)->workable()),
+            'open' => (clone $mine)
+                ->workable()
+                ->where('status', '!=', 'reschedule')
+                ->latest('id')
+                ->limit(100)
+                ->get()
+                ->map->toAgentArray(),
+            'done' => (clone $mine)
+                ->whereNotIn('status', Lead::OPEN_STATUSES)
+                ->latest('updated_at')
+                ->limit(50)
+                ->get()
+                ->map->toAgentArray(),
+        ]);
+    }
+
+    /** Promised call-backs: due now, and later. */
+    private function callBacks(Builder $leads): array
+    {
+        $promised = $leads->whereNotNull('reschedule_at')->orderBy('reschedule_at')->limit(50);
+
+        return [
+            'due' => (clone $promised)
+                ->where('reschedule_at', '<=', now()->addMinutes(15))
+                ->get()
+                ->map->toAgentArray(),
+            'later' => (clone $promised)
+                ->where('reschedule_at', '>', now()->addMinutes(15))
+                ->get()
+                ->map->toAgentArray(),
+        ];
     }
 
     /**
@@ -91,6 +141,7 @@ class HomeController extends Controller
                 ->count(),
             'chatUnread' => ChatController::unreadFor($me),
             'noticeUnread' => NoticeController::unreadFor($me),
+            'alertUnread' => Alerts::unreadFor($me),
         ]);
     }
 

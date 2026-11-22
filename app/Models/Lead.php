@@ -133,6 +133,9 @@ class Lead extends Model
             'attempts' => $this->attempts,
             'reschedule_at' => $this->reschedule_at?->toIso8601String(),
             'campaign' => $this->campaign?->name,
+            'phone_2' => $this->phone_2 ? Phone::mask($this->phone_2) : null,
+            'address' => $this->address,
+            'product' => $this->product,
             'extra' => $this->extra,
         ];
     }

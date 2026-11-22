@@ -237,6 +237,24 @@ class User extends Authenticatable
         return $this->hasOne(SalaryProfile::class);
     }
 
+    /**
+     * Who may chat and video-call with whom: managers with their agents and each other, a partner with its own agents.
+     * Nobody with an AI agent.
+     */
+    public function canTalkTo(User $other): bool
+    {
+        if ($this->id === $other->id || ! $other->is_active || $this->agent_kind === 'ai' || $other->agent_kind === 'ai') {
+            return false;
+        }
+        if ($this->isPartner() || $other->isPartner()) {
+            [$partner, $agent] = $this->isPartner() ? [$this, $other] : [$other, $this];
+
+            return $agent->isAgent() && $partner->partner_id !== null && $agent->partner_id === $partner->partner_id;
+        }
+
+        return $this->isManager() || $other->isManager();
+    }
+
     public function speaks(string $language): bool
     {
         return in_array($language, $this->languages ?? [], true);

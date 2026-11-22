@@ -21,7 +21,8 @@ type LeaveRow = {
     note: string | null;
     decided_by: string | null;
 };
-defineProps<{
+const props = defineProps<{
+    base: string; // Admin panel or partner portal
     leaves: Paginated<LeaveRow>;
     kinds: Record<string, string>;
     filters: { status?: string };
@@ -37,11 +38,11 @@ const pills: Record<string, string> = {
 };
 
 function filter(status: string) {
-    router.get('/admin/leaves', status ? { status } : {}, { preserveState: true, replace: true });
+    router.get(props.base, status ? { status } : {}, { preserveState: true, replace: true });
 }
 
 function decide(l: LeaveRow, status: 'approved' | 'rejected') {
-    router.put(`/admin/leaves/${l.id}`, { status, note: notes.value[l.id] ?? '' }, { preserveScroll: true });
+    router.put(`${props.base}/${l.id}`, { status, note: notes.value[l.id] ?? '' }, { preserveScroll: true });
 }
 </script>
 

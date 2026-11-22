@@ -79,10 +79,30 @@ class PayrollController extends Controller
     public function export(Request $request): BinaryFileResponse
     {
         $month = $request->validate(['month' => ['sometimes', 'date_format:Y-m']])['month'] ?? now()->format('Y-m');
-        $headings = ['Agent name', 'Agent ID', 'Grade', 'Price', 'Partner', 'Leave', 'Holidays / weekly off', 'Absent', 'Working days', 'Gross', 'ESI', 'PF',
-            'Professional tax', 'Advance', 'TDS', 'Net', 'Status'];
+        $headings = [
+            'Agent name',
+            'Agent ID',
+            'Grade',
+            'Price',
+            'Partner',
+            'Leave',
+            'Holidays / weekly off',
+            'Absent',
+            'Working days',
+            'Gross',
+            'ESI',
+            'PF',
+            'Professional tax',
+            'Advance',
+            'TDS',
+            'Net',
+            'Status',
+        ];
 
-        return Excel::download(new ArrayExport($headings, $this->desk->exportRows($month, self::BY)), "attendance-salary-$month.xlsx");
+        return Excel::download(
+            new ArrayExport($headings, $this->desk->exportRows($month, self::BY)),
+            "attendance-salary-$month.xlsx",
+        );
     }
 
     public function markPaid(Request $request, int $payslip): RedirectResponse

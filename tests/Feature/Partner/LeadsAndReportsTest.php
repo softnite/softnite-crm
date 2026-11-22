@@ -50,19 +50,23 @@ class LeadsAndReportsTest extends AdminTestCase
 
     private function lead(array $data = []): Lead
     {
-        return Lead::create($data + [
-            'campaign_id' => $this->campaign->id,
-            'name' => 'Ravi',
-            'phone' => '98765'.str_pad((string) (Lead::count() + 10000), 5, '0', STR_PAD_LEFT),
-            'status' => 'new',
-            'assigned_to' => $this->asha->id,
-        ]);
+        return Lead::create(
+            $data + [
+                'campaign_id' => $this->campaign->id,
+                'name' => 'Ravi',
+                'phone' => '98765'.str_pad((string) (Lead::count() + 10000), 5, '0', STR_PAD_LEFT),
+                'status' => 'new',
+                'assigned_to' => $this->asha->id,
+            ],
+        );
     }
 
     public function test_a_partner_makes_its_own_campaign_with_script(): void
     {
         $group = Group::create(['name' => 'Pre-sales']);
-        $this->signIn($this->login)->post('/partner/campaigns', ['name' => 'Cards', 'status' => 'active'])->assertSessionHasErrors('group_id');
+        $this->signIn($this->login)
+            ->post('/partner/campaigns', ['name' => 'Cards', 'status' => 'active'])
+            ->assertSessionHasErrors('group_id');
         $this->signIn($this->login)
             ->post('/partner/campaigns', ['name' => 'Cards', 'status' => 'active', 'group_id' => $group->id])
             ->assertSessionHasNoErrors();
@@ -70,20 +74,36 @@ class LeadsAndReportsTest extends AdminTestCase
         $this->assertSame($this->partner->id, $cards->partner_id);
 
         $this->signIn($this->login)
-            ->put("/partner/campaigns/{$cards->id}/scripts/hi", ['script' => 'Namaste', 'qa' => [['q' => 'Price?', 'a' => '999']]])
+            ->put("/partner/campaigns/{$cards->id}/scripts/hi", [
+                'script' => 'Namaste',
+                'qa' => [['q' => 'Price?', 'a' => '999']],
+            ])
             ->assertSessionHasNoErrors();
-        $this->signIn($this->login)->get("/partner/campaigns/{$cards->id}")->assertOk();
+        $this->signIn($this->login)
+            ->get("/partner/campaigns/{$cards->id}")
+            ->assertOk();
         $this->assertSame('Namaste', $cards->scripts()->firstOrFail()->script);
     }
 
     public function test_another_partners_campaign_cannot_be_opened_or_changed(): void
     {
-        $other = Campaign::create(['name' => 'Secret', 'status' => 'active', 'partner_id' => Partner::create(['code' => 'P2', 'name' => 'Beta'])->id]);
+        $other = Campaign::create([
+            'name' => 'Secret',
+            'status' => 'active',
+            'partner_id' => Partner::create(['code' => 'P2', 'name' => 'Beta'])->id,
+        ]);
 
-        $this->signIn($this->login)->get("/partner/campaigns/{$other->id}")->assertNotFound();
-        $this->signIn($this->login)->put("/partner/campaigns/{$other->id}/scripts/hi", ['script' => 'x'])->assertNotFound();
         $this->signIn($this->login)
-            ->post('/partner/leads/upload', ['campaign_id' => $other->id, 'file' => UploadedFile::fake()->createWithContent('l.csv', "name,mobile\nA,9876543210")])
+            ->get("/partner/campaigns/{$other->id}")
+            ->assertNotFound();
+        $this->signIn($this->login)
+            ->put("/partner/campaigns/{$other->id}/scripts/hi", ['script' => 'x'])
+            ->assertNotFound();
+        $this->signIn($this->login)
+            ->post('/partner/leads/upload', [
+                'campaign_id' => $other->id,
+                'file' => UploadedFile::fake()->createWithContent('l.csv', "name,mobile\nA,9876543210"),
+            ])
             ->assertSessionHasErrors('campaign_id');
     }
 
@@ -100,10 +120,16 @@ class LeadsAndReportsTest extends AdminTestCase
                 'C,12,,,',
             ]),
         );
-        $this->signIn($this->login)->post('/partner/leads/upload', ['campaign_id' => $this->campaign->id, 'file' => $file])->assertSessionHasNoErrors();
+        $this->signIn($this->login)
+            ->post('/partner/leads/upload', ['campaign_id' => $this->campaign->id, 'file' => $file])
+            ->assertSessionHasNoErrors();
 
         $this->assertSame($john->id, Lead::where('phone', '9876500001')->value('assigned_to'));
-        $this->assertContains(Lead::where('phone', '9876500002')->value('assigned_to'), [$this->asha->id, $john->id], 'only own agents');
+        $this->assertContains(
+            Lead::where('phone', '9876500002')->value('assigned_to'),
+            [$this->asha->id, $john->id],
+            'only own agents',
+        );
         $this->assertTrue(Lead::where('name', 'C')->firstOrFail()->is_invalid);
         $this->signIn($this->login)
             ->get('/partner/leads?flag=invalid')
@@ -117,7 +143,10 @@ class LeadsAndReportsTest extends AdminTestCase
         $stranger = $this->person('stranger@qa.test', User::AGENT, null);
         $mine = $this->lead();
         $foreign = $this->lead(['campaign_id' => Campaign::create(['name' => 'X', 'status' => 'active'])->id]);
-        $send = fn (User $to) => $this->signIn($this->login)->post('/partner/leads/transfer', ['lead_ids' => [$mine->id, $foreign->id], 'agent_id' => $to->id]);
+        $send = fn (User $to) => $this->signIn($this->login)->post('/partner/leads/transfer', [
+            'lead_ids' => [$mine->id, $foreign->id],
+            'agent_id' => $to->id,
+        ]);
 
         $send($stranger)->assertSessionHasErrors('agent_id');
         $send($john)->assertSessionHasNoErrors();
@@ -143,21 +172,25 @@ class LeadsAndReportsTest extends AdminTestCase
         $this->signIn($this->login)
             ->get('/partner/reports/leads/out?status=qualified')
             ->assertInertia(fn ($page) => $page->has('leads.data', 2));
-        $this->signIn($this->login)->get('/partner/reports/leads/in')->assertInertia(fn ($page) => $page->where('summary.0.total', 1));
+        $this->signIn($this->login)
+            ->get('/partner/reports/leads/in')
+            ->assertInertia(fn ($page) => $page->where('summary.0.total', 1));
         $this->signIn($this->login)->get('/partner/reports/leads/out/export')->assertOk()->assertDownload();
     }
 
     private function callRow(string $direction, array $more = []): CallLog
     {
-        return CallLog::create($more + [
-            'call_id' => uniqid(),
-            'direction' => $direction,
-            'last_event' => 'post',
-            'agent_id' => $this->asha->id,
-            'lead_id' => $this->lead()->id,
-            'is_missed' => false,
-            'started_at' => now(),
-        ]);
+        return CallLog::create(
+            $more + [
+                'call_id' => uniqid(),
+                'direction' => $direction,
+                'last_event' => 'post',
+                'agent_id' => $this->asha->id,
+                'lead_id' => $this->lead()->id,
+                'is_missed' => false,
+                'started_at' => now(),
+            ],
+        );
     }
 
     public function test_a_partner_scores_an_outgoing_call_on_five_points(): void
@@ -165,8 +198,12 @@ class LeadsAndReportsTest extends AdminTestCase
         $call = $this->callRow('out');
         $marks = ['pronunciation' => 18, 'script' => 15, 'qa' => 12, 'heard' => 20, 'closing' => 10];
 
-        $this->signIn($this->login)->post("/partner/calls/{$call->id}/score", ['marks' => ['script' => 0] + $marks])->assertSessionHasErrors('marks.script');
-        $this->signIn($this->login)->post("/partner/calls/{$call->id}/score", ['marks' => $marks])->assertSessionHasNoErrors();
+        $this->signIn($this->login)
+            ->post("/partner/calls/{$call->id}/score", ['marks' => ['script' => 0] + $marks])
+            ->assertSessionHasErrors('marks.script');
+        $this->signIn($this->login)
+            ->post("/partner/calls/{$call->id}/score", ['marks' => $marks])
+            ->assertSessionHasNoErrors();
         $this->assertSame(75, (int) QualityScore::firstOrFail()->total);
     }
 
@@ -198,8 +235,12 @@ class LeadsAndReportsTest extends AdminTestCase
         $call = $this->callRow('out', ['recording_url' => 'https://example.com/a.wav']);
         $other = $this->person('other@beta.test', User::PARTNER, Partner::create(['code' => 'P2', 'name' => 'Beta']));
 
-        $this->signIn($other)->post("/partner/calls/{$call->id}/score", ['marks' => ['script' => 10]])->assertNotFound();
-        $this->signIn($other)->get("/partner/calls/{$call->id}/recording")->assertForbidden();
+        $this->signIn($other)
+            ->post("/partner/calls/{$call->id}/score", ['marks' => ['script' => 10]])
+            ->assertNotFound();
+        $this->signIn($other)
+            ->get("/partner/calls/{$call->id}/recording")
+            ->assertForbidden();
     }
 
     public function test_reports_show_only_the_partners_agents(): void
@@ -207,10 +248,15 @@ class LeadsAndReportsTest extends AdminTestCase
         $this->person('stranger@qa.test', User::AGENT, null);
 
         $this->signIn($this->login)->get('/partner/reports/attendance')->assertInertia(fn ($page) => $page->has('report.rows', 1));
-        $this->signIn($this->login)->get('/partner/reports/productivity')->assertInertia(fn ($page) => $page->has('report.rows', 1));
+        $this->signIn($this->login)
+            ->get('/partner/reports/productivity')
+            ->assertInertia(fn ($page) => $page->has('report.rows', 1));
         foreach (['partner' => $this->login, 'admin' => $this->admin] as $area => $user) {
             foreach (['quality', 'productivity', 'attendance'] as $report) {
-                $this->signIn($user)->get("/$area/reports/$report/export")->assertOk()->assertDownload();
+                $this->signIn($user)
+                    ->get("/$area/reports/$report/export")
+                    ->assertOk()
+                    ->assertDownload();
             }
         }
     }

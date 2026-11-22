@@ -7,7 +7,8 @@
  */
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { ArrowLeft, ChevronDown, MessageCircleQuestion, Phone, ScrollText } from '@lucide/vue';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import Field from '@/components/Field.vue';
 import { useT } from '@/lib/i18n';
 import { dateTime, statusLabel, statusPill } from '@/lib/format';
 import type { AgentLead } from '@/types';
@@ -17,12 +18,24 @@ const props = defineProps<{
     script: { language: string; text: string; qa: { q: string; a: string }[] } | null;
     history: { type: string; outcome: string | null; note: string | null; user: string | null; at: string }[];
     outcomes: Record<string, string>;
+    states: string[];
     canCall: boolean;
 }>();
 
 const { t } = useT();
 const openQa = ref<number | null>(null);
-const form = useForm({ outcome: '', note: '', reschedule_at: '' });
+const form = useForm({
+    outcome: '',
+    note: '',
+    reschedule_at: '',
+    name: props.lead.name,
+    phone_2: '',
+    state: props.states.includes(props.lead.state ?? '') ? props.lead.state : '',
+    address: props.lead.address ?? '',
+    product: props.lead.product ?? '',
+});
+/** Results that need a remark. */
+const needsNote = computed(() => ['reschedule', 'not_interested', 'feedback'].includes(form.outcome));
 
 const quick = [
     { label: '+1 h', minutes: 60 },
@@ -157,7 +170,49 @@ const outcomeStyle: Record<string, string> = {
             <p v-if="form.errors.reschedule_at" class="mt-1 text-xs text-brand">{{ form.errors.reschedule_at }}</p>
         </div>
 
-        <textarea v-model="form.note" class="mt-4 input" rows="3" :placeholder="t('Note (what the customer said)')" />
+        <div v-if="form.outcome === 'qualified'" class="mt-4 space-y-3">
+            <Field :label="t('Customer name')" :error="form.errors.name">
+                <input v-model="form.name" class="input" required maxlength="120" />
+            </Field>
+            <div class="grid grid-cols-2 gap-3 text-sm">
+                <p>
+                    <span class="block text-muted">{{ t('Phone 1') }}</span> {{ lead.phone }}
+                </p>
+                <p class="truncate">
+                    <span class="block text-muted">{{ t('Email') }}</span> {{ lead.email ?? '—' }}
+                </p>
+            </div>
+            <Field :label="t('Phone 2')" :error="form.errors.phone_2">
+                <input
+                    v-model="form.phone_2"
+                    class="input"
+                    inputmode="numeric"
+                    maxlength="10"
+                    :placeholder="lead.phone_2 ?? ''"
+                />
+            </Field>
+            <Field :label="t('State')" :error="form.errors.state">
+                <select v-model="form.state" class="input" required>
+                    <option value="" disabled>{{ t('Choose…') }}</option>
+                    <option v-for="state in states" :key="state" :value="state">{{ state }}</option>
+                </select>
+            </Field>
+            <Field :label="t('Address')" :error="form.errors.address">
+                <textarea v-model="form.address" class="input" rows="2" maxlength="500" />
+            </Field>
+            <Field :label="t('Product details')" :error="form.errors.product">
+                <textarea v-model="form.product" class="input" rows="2" maxlength="500" required />
+            </Field>
+        </div>
+
+        <textarea
+            v-model="form.note"
+            class="mt-4 input"
+            rows="3"
+            :required="needsNote"
+            :placeholder="t('Note (what the customer said)')"
+        />
+        <p v-if="form.errors.note" class="mt-1 text-xs text-brand">{{ form.errors.note }}</p>
         <button class="mt-4 btn-primary w-full py-3" :disabled="!form.outcome || form.processing">
             {{ t('Save') }}
         </button>

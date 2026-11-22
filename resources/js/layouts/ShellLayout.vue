@@ -27,6 +27,7 @@ import {
     FileBadge,
     FolderOpen,
     Globe,
+    Image,
     Landmark,
     Handshake,
     KeyRound,
@@ -59,7 +60,7 @@ function setLanguage(e: Event) {
 const user = computed(() => page.props.auth.user);
 const menuOpen = ref(false);
 
-type Item = { label: string; href: string; icon: unknown };
+type Item = { label: string; href: string; icon: unknown; badge?: number };
 type Section = { title?: string; items: Item[] };
 
 const sections = computed<Section[]>(() => {
@@ -85,10 +86,12 @@ const sections = computed<Section[]>(() => {
             {
                 items: [
                     { label: 'Dashboard', href: '/partner', icon: Gauge },
+                    { label: 'Notifications', href: '/partner/alerts', icon: Bell, badge: page.props.unread?.alerts },
                     { label: 'Campaigns', href: '/partner/campaigns', icon: Megaphone },
                     { label: 'Leads', href: '/partner/leads', icon: Contact },
                     { label: 'Calls', href: '/partner/calls', icon: PhoneCall },
                     { label: 'Service requests', href: '/partner/tickets', icon: LifeBuoy },
+                    { label: 'Leave requests', href: '/partner/leaves', icon: CalendarOff },
                     { label: 'Bills & documents', href: '/partner/billing', icon: Receipt },
                     { label: 'Bank remittance', href: '/partner/remittances', icon: Landmark },
                     { label: 'TDS certificates', href: '/partner/tds', icon: FileBadge },
@@ -102,6 +105,13 @@ const sections = computed<Section[]>(() => {
                     { label: 'Quality', href: '/partner/reports/quality', icon: Star },
                     { label: 'Productivity', href: '/partner/reports/productivity', icon: Timer },
                     { label: 'Attendance', href: '/partner/reports/attendance', icon: CalendarCheck },
+                ],
+            },
+            {
+                title: 'Connect',
+                items: [
+                    { label: 'Chat', href: '/partner/chat', icon: MessageCircle, badge: page.props.unread?.chat },
+                    { label: 'Videos', href: '/partner/videos', icon: Video },
                 ],
             },
             { items: [{ label: 'My account', href: '/account', icon: KeyRound }] },
@@ -164,6 +174,7 @@ const sections = computed<Section[]>(() => {
         {
             title: 'Business',
             items: [
+                item('adverts', 'App banners', '/admin/adverts', Image),
                 item('website', 'Website', '/admin/website', Globe),
                 item('admin', 'Plan', '/admin/plan', CalendarCheck),
                 item('admin', 'Wallet', '/admin/wallet', Wallet),
@@ -247,7 +258,10 @@ router.on('navigate', () => (menuOpen.value = false));
                         "
                     >
                         <component :is="item.icon" class="size-[18px]" />
-                        {{ t(item.label) }}
+                        <span class="flex-1">{{ t(item.label) }}</span>
+                        <span v-if="item.badge" class="rounded-full bg-brand px-2 text-xs text-white">
+                            {{ item.badge }}
+                        </span>
                     </Link>
                 </div>
             </nav>
@@ -340,7 +354,7 @@ router.on('navigate', () => (menuOpen.value = false));
             </main>
         </div>
 
-        <VideoCallHost v-if="user?.role === 'admin' || user?.role === 'sub_admin'" />
+        <VideoCallHost v-if="user && user.role !== 'master'" />
         <TrustComputerDialog />
         <FlashMessages />
     </div>

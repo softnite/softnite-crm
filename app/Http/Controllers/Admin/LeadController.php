@@ -10,7 +10,7 @@ use App\Models\Lead;
 use App\Models\LeadImport;
 use App\Models\User;
 use App\Services\Leads\LeadAssigner;
-use App\Services\Leads\LeadImporter;
+use App\Services\Leads\LeadUpload;
 use App\Support\Languages;
 use App\Support\Phone;
 use Illuminate\Http\JsonResponse;
@@ -114,7 +114,7 @@ class LeadController extends Controller
         );
     }
 
-    public function upload(Request $request, LeadImporter $importer, LeadAssigner $assigner): RedirectResponse
+    public function upload(Request $request, LeadUpload $upload): RedirectResponse
     {
         $request->validate([
             'file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:10240'],
@@ -122,21 +122,16 @@ class LeadController extends Controller
             'assign_now' => ['boolean'],
         ]);
 
-        $result = $importer->import($request->file('file'), $request->integer('campaign_id') ?: null);
-        $assigned = 0;
-        if ($request->boolean('assign_now', true)) {
-            $assigned = $assigner->assign(
-                Lead::where('source_ref', $result->file_name)
-                    ->whereNull('assigned_to')
-                    ->where('created_at', '>=', $result->created_at)
-                    ->get(),
-            );
-        }
+        $result = $upload->run(
+            $request->file('file'),
+            $request->integer('campaign_id') ?: null,
+            $request->boolean('assign_now', true),
+        );
 
         return back()->with(
             'success',
             "{$result->added} leads added, {$result->duplicates} duplicates skipped, ".
-                "{$result->dnd} DND, {$result->invalid} invalid. $assigned given to agents.",
+                "{$result->dnd} DND, {$result->invalid} invalid. {$upload->given} given to agents.",
         );
     }
 

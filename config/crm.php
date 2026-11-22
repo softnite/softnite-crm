@@ -65,6 +65,9 @@ return [
         'closing' => 'Lead closing',
     ],
 
+    /* Videos a partner shares with its agents. The server must allow uploads of this size (deploy/server). */
+    'training_videos' => ['keep_days' => 90, 'max_mb' => 100],
+
     /* Office hours used for productivity / idle time (Admin can change them in Settings). */
     'work_day' => [
         'start' => '10:00',

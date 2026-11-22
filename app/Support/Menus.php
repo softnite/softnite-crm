@@ -38,6 +38,7 @@ class Menus
         'tds' => ['Accounts', 'TDS certificates', ['tds']],
         'documents' => ['Accounts', 'Agent and partner documents', ['papers', 'documents']],
         'invoices' => ['Accounts', 'Invoices', ['invoices']],
+        'adverts' => ['Website', 'App banners', ['adverts']],
         'website' => ['Website', 'Website', ['website']],
     ];
 

@@ -3,7 +3,9 @@
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Agent;
+use App\Http\Controllers\AlertController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\ChatGroupController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LeaveController;
@@ -13,6 +15,7 @@ use App\Http\Controllers\Partner;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\SalaryStatementController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\TrainingVideoController;
 use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\VideoCallController;
 use Illuminate\Support\Facades\Route;
@@ -243,6 +246,11 @@ Route::middleware(['auth', 'role:manager', 'menu'])
         Route::post('documents', [DocumentController::class, 'store']);
         Route::delete('documents/{document}', [DocumentController::class, 'destroy']);
 
+        Route::get('adverts', [Admin\AdvertController::class, 'index'])->name('adverts');
+        Route::post('adverts', [Admin\AdvertController::class, 'store'])->middleware('throttle:20,1');
+        Route::put('adverts/{advert}', [Admin\AdvertController::class, 'update']);
+        Route::delete('adverts/{advert}', [Admin\AdvertController::class, 'destroy']);
+
         Route::get('website', [Admin\SiteController::class, 'index'])->name('website');
         Route::post('website/pages', [Admin\SiteController::class, 'savePage']);
 
@@ -268,7 +276,6 @@ Route::middleware(['auth', 'role:partner'])
     ->name('partner.')
     ->group(function () {
         Route::get('/', [Partner\PortalController::class, 'dashboard'])->name('dashboard');
-        Route::post('campaigns/{campaign}/upload', [Partner\PortalController::class, 'upload']);
         Route::get('calls', [Partner\PortalController::class, 'calls'])->name('calls');
         Route::get('calls/{call}/recording', [Partner\PortalController::class, 'recording']);
         Route::get('tickets', [TicketController::class, 'index'])->name('tickets');
@@ -284,7 +291,10 @@ Route::middleware(['auth', 'role:partner'])
         Route::post('leads/upload', [Partner\LeadController::class, 'upload'])->middleware('throttle:20,1');
         Route::post('leads/transfer', [Partner\LeadController::class, 'transfer']);
         Route::get('reports/leads/{direction}', [Partner\ReportController::class, 'leads'])->whereIn('direction', ['out', 'in']);
-        Route::get('reports/leads/{direction}/export', [Partner\ReportController::class, 'exportLeads'])->whereIn('direction', ['out', 'in']);
+        Route::get('reports/leads/{direction}/export', [Partner\ReportController::class, 'exportLeads'])->whereIn('direction', [
+            'out',
+            'in',
+        ]);
         Route::get('reports/quality', [Partner\ReportController::class, 'quality']);
         Route::get('reports/quality/export', [Partner\ReportController::class, 'exportQuality']);
         Route::get('reports/productivity', [Partner\ReportController::class, 'productivity']);
@@ -298,12 +308,27 @@ Route::middleware(['auth', 'role:partner'])
         Route::get('tds', [Partner\MoneyController::class, 'tds'])->name('tds');
         Route::post('tds', [Partner\MoneyController::class, 'storeTds']);
         Route::get('tds/{certificate}/file', [Partner\MoneyController::class, 'tdsFile']);
+        Route::get('leaves', [Partner\LeaveController::class, 'index'])->name('leaves');
+        Route::put('leaves/{leave}', [Partner\LeaveController::class, 'decide'])->whereNumber('leave');
+        Route::get('alerts', [AlertController::class, 'index'])->name('alerts');
+        // Connect: chat and group chat with the partner's agents, training videos
+        Route::get('chat', [ChatController::class, 'index'])->name('chat');
+        Route::get('chat/contacts', [ChatController::class, 'contactsJson']);
+        Route::post('chat/groups', [ChatGroupController::class, 'store']);
+        Route::put('chat/groups/{group}', [ChatGroupController::class, 'update']);
+        Route::delete('chat/groups/{group}', [ChatGroupController::class, 'destroy']);
+        Route::get('chat/{user}', [ChatController::class, 'thread']);
+        Route::post('chat/{user}', [ChatController::class, 'send'])->middleware('throttle:60,1');
+        Route::get('videos', [TrainingVideoController::class, 'index'])->name('videos');
+        Route::post('videos', [TrainingVideoController::class, 'store'])->middleware('throttle:20,1');
+        Route::put('videos/{video}', [TrainingVideoController::class, 'update']);
+        Route::delete('videos/{video}', [TrainingVideoController::class, 'destroy']);
         Route::get('billing', [Partner\PortalController::class, 'billing'])->name('billing');
         Route::get('invoices/{invoice}', [Admin\InvoiceController::class, 'show']);
     });
 
-/* Video calls between agents and managers: the browsers ask these while a call rings or runs. */
-Route::middleware(['auth', 'role:team'])
+/* Video calls between agents, managers and partners: the browsers ask these while a call rings or runs. */
+Route::middleware(['auth', 'role:tenant'])
     ->prefix('video')
     ->group(function () {
         Route::get('config', [VideoCallController::class, 'config']);
@@ -320,6 +345,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/payslips/{payslip}', [Admin\PayrollController::class, 'slip']);
     Route::get('/salary-statement/{user}/{year?}', [SalaryStatementController::class, 'show'])->whereNumber('year');
     Route::get('/documents/{document}', [DocumentController::class, 'download']);
+});
+Route::middleware(['auth', 'role:tenant'])->group(function () {
+    Route::get('/group-chat/{group}', [ChatGroupController::class, 'thread']);
+    Route::post('/group-chat/{group}', [ChatGroupController::class, 'send'])->middleware('throttle:60,1');
+    Route::get('/training-videos/{video}', [TrainingVideoController::class, 'file']);
+    Route::get('/adverts/{advert}', [Admin\AdvertController::class, 'file']);
+    Route::get('/photos/{user}', [Agent\ProfileController::class, 'showPhoto']);
 });
 
 /* Public website of an Admin + "join us" form (no login). */
@@ -343,6 +375,14 @@ Route::middleware(['auth', 'role:agent', 'agent.presence'])
         Route::get('leads/{lead}', [Agent\LeadController::class, 'show'])->name('leads.show');
         Route::post('leads/{lead}/outcome', [Agent\LeadController::class, 'outcome']);
         Route::post('leads/{lead}/call', [Agent\LeadController::class, 'call']);
+        Route::get('incoming', [Agent\HomeController::class, 'incoming'])->name('incoming');
+        Route::get('campaigns', [Agent\CampaignController::class, 'index'])->name('campaigns');
+        Route::get('campaigns/{campaign}/script/{language}', [Agent\CampaignController::class, 'download']);
+        Route::get('profile', [Agent\ProfileController::class, 'show'])->name('profile');
+        Route::post('profile/photo', [Agent\ProfileController::class, 'photo'])->middleware('throttle:20,1');
+        Route::get('attendance', [Agent\AttendanceController::class, 'index'])->name('attendance');
+        Route::get('videos', [TrainingVideoController::class, 'index'])->name('videos');
+        Route::get('alerts', [AlertController::class, 'index'])->name('alerts');
         Route::get('salary', [Agent\AccountsController::class, 'index'])->name('salary');
         Route::get('chat', [ChatController::class, 'index'])->name('chat');
         Route::get('chat/contacts', [ChatController::class, 'contactsJson']);

@@ -8,7 +8,7 @@ use App\Models\Campaign;
 use App\Models\Lead;
 use App\Models\User;
 use App\Services\Leads\LeadAssigner;
-use App\Services\Leads\LeadImporter;
+use App\Services\Leads\LeadUpload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -34,11 +34,14 @@ class LeadController extends Controller
                 ->when($search !== '', fn ($q) => $q->where('name', 'like', "%$search%"))
                 ->when($request->input('campaign_id'), fn ($q, $id) => $q->where('campaign_id', $id))
                 ->when($request->input('agent_id'), fn ($q, $id) => $q->where('assigned_to', $id))
-                ->when($request->input('flag'), fn ($q, $flag) => match ($flag) {
-                    'dnd' => $q->where('is_dnd', true),
-                    'invalid' => $q->where('is_invalid', true),
-                    default => $q->where('is_dnd', false)->where('is_invalid', false),
-                })
+                ->when(
+                    $request->input('flag'),
+                    fn ($q, $flag) => match ($flag) {
+                        'dnd' => $q->where('is_dnd', true),
+                        'invalid' => $q->where('is_invalid', true),
+                        default => $q->where('is_dnd', false)->where('is_invalid', false),
+                    },
+                )
                 ->latest('id')
                 ->paginate(50)
                 ->withQueryString()
@@ -55,14 +58,19 @@ class LeadController extends Controller
                         'is_invalid' => $lead->is_invalid,
                     ],
                 ),
-            'campaigns' => Campaign::where('partner_id', $partner->id)->orderBy('name')->get(['id', 'name']),
-            'agents' => $partner->agents()->orderBy('name')->get(['users.id', 'users.name', 'users.agent_code']),
+            'campaigns' => Campaign::where('partner_id', $partner->id)
+                ->orderBy('name')
+                ->get(['id', 'name']),
+            'agents' => $partner
+                ->agents()
+                ->orderBy('name')
+                ->get(['users.id', 'users.name', 'users.agent_code']),
             'filters' => $request->only('search', 'campaign_id', 'agent_id', 'flag'),
         ]);
     }
 
     /** An agent ID in the file gives the lead to that agent; the others are shared out among the partner's agents. */
-    public function upload(Request $request, LeadImporter $importer, LeadAssigner $assigner): RedirectResponse
+    public function upload(Request $request, LeadUpload $upload): RedirectResponse
     {
         $partner = $request->user()->partner;
         $data = $request->validate([
@@ -70,26 +78,27 @@ class LeadController extends Controller
             'file' => ['required', 'file', 'mimes:xlsx,xls,csv,txt', 'max:10240'],
         ]);
         $agents = $partner->agents()->pluck('users.id', 'users.agent_code');
-        $result = $importer->import($request->file('file'), (int) $data['campaign_id'], agentsByCode: $agents->all());
-        $assigner->assign(
-            Lead::where('campaign_id', $data['campaign_id'])->whereNull('assigned_to')->with('campaign')->get(),
-        );
+        $result = $upload->run($request->file('file'), (int) $data['campaign_id'], agentsByCode: $agents->all());
 
-        return back()->with('success', __(':added leads added, :duplicates duplicates skipped, :dnd DND, :invalid invalid.', [
-            'added' => $result->added,
-            'duplicates' => $result->duplicates,
-            'dnd' => $result->dnd,
-            'invalid' => $result->invalid,
-        ]));
+        return back()->with(
+            'success',
+            __(':added leads added, :duplicates duplicates skipped, :dnd DND, :invalid invalid.', [
+                'added' => $result->added,
+                'duplicates' => $result->duplicates,
+                'dnd' => $result->dnd,
+                'invalid' => $result->invalid,
+            ]),
+        );
     }
 
     /** The empty Excel file to fill in. */
     public function template(): BinaryFileResponse
     {
         return Excel::download(
-            new ArrayExport(['name', 'mobile', 'email', 'state', 'language', 'agent_id'], [
-                ['Ravi Kumar', '9876543210', 'ravi@example.com', 'Karnataka', 'Kannada', ''],
-            ]),
+            new ArrayExport(
+                ['name', 'mobile', 'email', 'state', 'language', 'agent_id'],
+                [['Ravi Kumar', '9876543210', 'ravi@example.com', 'Karnataka', 'Kannada', '']],
+            ),
             'leads-template.xlsx',
         );
     }

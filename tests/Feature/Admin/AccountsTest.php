@@ -86,7 +86,12 @@ class AccountsTest extends AdminTestCase
 
     public function test_answering_a_call_counts_as_present(): void
     {
-        $call = CallLog::create(['call_id' => 'c1', 'direction' => 'in', 'last_event' => 'post', 'started_at' => '2026-11-05 11:00:00']);
+        $call = CallLog::create([
+            'call_id' => 'c1',
+            'direction' => 'in',
+            'last_event' => 'post',
+            'started_at' => '2026-11-05 11:00:00',
+        ]);
         CallLeg::create([
             'call_log_id' => $call->id,
             'agent_id' => $this->agent->id,
@@ -111,7 +116,13 @@ class AccountsTest extends AdminTestCase
         $slip->update(['gross' => 20000]);
 
         $this->signIn()
-            ->put("/admin/payroll/payslips/{$slip->id}", ['pf' => 1800, 'esi' => 150, 'pt' => 200, 'tds' => 500, 'advance' => 1000])
+            ->put("/admin/payroll/payslips/{$slip->id}", [
+                'pf' => 1800,
+                'esi' => 150,
+                'pt' => 200,
+                'tds' => 500,
+                'advance' => 1000,
+            ])
             ->assertSessionHasNoErrors();
         $this->assertEquals(16350, $slip->fresh()->net);
 
@@ -140,15 +151,21 @@ class AccountsTest extends AdminTestCase
         $remittance = Remittance::firstOrFail();
         $this->assertSame(['open', $this->partner->id], [$remittance->status, $remittance->partner_id]);
 
-        $this->signIn()->put("/admin/remittances/{$remittance->id}", ['status' => 'received'])->assertSessionHasErrors('admin_remark');
+        $this->signIn()
+            ->put("/admin/remittances/{$remittance->id}", ['status' => 'received'])
+            ->assertSessionHasErrors('admin_remark');
         $this->signIn()
             ->put("/admin/remittances/{$remittance->id}", ['status' => 'received', 'admin_remark' => 'In bank'])
             ->assertSessionHasNoErrors();
         $this->signIn($login)
             ->get('/partner/remittances')
             ->assertInertia(fn ($page) => $page->where('remittances.data.0.status', 'received'));
-        $this->signIn()->get('/admin/remittances?search=UTR77&status=received')->assertInertia(fn ($page) => $page->has('remittances.data', 1));
-        $this->signIn()->get("/admin/remittances/{$remittance->id}/slip")->assertOk();
+        $this->signIn()
+            ->get('/admin/remittances?search=UTR77&status=received')
+            ->assertInertia(fn ($page) => $page->has('remittances.data', 1));
+        $this->signIn()
+            ->get("/admin/remittances/{$remittance->id}/slip")
+            ->assertOk();
         $this->signIn()->get('/admin/remittances/export')->assertOk()->assertDownload();
     }
 
@@ -163,10 +180,19 @@ class AccountsTest extends AdminTestCase
             'paid_on' => today(),
             'slip_path' => 'remittances/qa/x.pdf',
         ]);
-        $certificate = TdsCertificate::create(['partner_id' => $this->partner->id, 'month' => 4, 'year' => 2026, 'path' => 'tds/qa/x.pdf']);
+        $certificate = TdsCertificate::create([
+            'partner_id' => $this->partner->id,
+            'month' => 4,
+            'year' => 2026,
+            'path' => 'tds/qa/x.pdf',
+        ]);
 
-        $this->signIn($other)->get("/partner/remittances/{$mine->id}/slip")->assertNotFound();
-        $this->signIn($other)->get("/partner/tds/{$certificate->id}/file")->assertNotFound();
+        $this->signIn($other)
+            ->get("/partner/remittances/{$mine->id}/slip")
+            ->assertNotFound();
+        $this->signIn($other)
+            ->get("/partner/tds/{$certificate->id}/file")
+            ->assertNotFound();
         $this->signIn($other)->get('/partner/remittances')->assertInertia(fn ($page) => $page->has('remittances.data', 0));
     }
 
@@ -185,7 +211,9 @@ class AccountsTest extends AdminTestCase
             ->get('/partner/tds')
             ->assertInertia(fn ($page) => $page->where('certificates.data.0.admin_remark', 'Wrong quarter'));
         $this->signIn()->get('/admin/tds?month=4&year=2026')->assertInertia(fn ($page) => $page->has('certificates.data', 1));
-        $this->signIn()->get("/admin/tds/{$certificate->id}/file")->assertOk();
+        $this->signIn()
+            ->get("/admin/tds/{$certificate->id}/file")
+            ->assertOk();
         $this->signIn()->get('/admin/tds/export')->assertOk()->assertDownload();
     }
 
@@ -219,7 +247,11 @@ class AccountsTest extends AdminTestCase
         $this->signIn()->get('/admin/papers/export?who=partner')->assertOk()->assertDownload();
 
         $credit = Document::where('type', 'credit_note')->firstOrFail();
-        $this->signIn($this->agent)->get("/documents/{$credit->id}")->assertForbidden();
-        $this->signIn($this->portalUser())->get("/documents/{$credit->id}")->assertOk();
+        $this->signIn($this->agent)
+            ->get("/documents/{$credit->id}")
+            ->assertForbidden();
+        $this->signIn($this->portalUser())
+            ->get("/documents/{$credit->id}")
+            ->assertOk();
     }
 }

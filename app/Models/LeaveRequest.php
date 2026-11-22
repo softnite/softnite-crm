@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Alerts\Alerts;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -35,6 +36,46 @@ class LeaveRequest extends Model
     protected function casts(): array
     {
         return ['from_date' => 'date', 'to_date' => 'date', 'decided_at' => 'datetime'];
+    }
+
+    /** A new request → the agent's partner is told; a decision → the agent is told (whoever decided). */
+    protected static function booted(): void
+    {
+        static::created(function (LeaveRequest $leave) {
+            $logins = $leave->user?->partner?->logins()->where('is_active', true)->get() ?? [];
+            app(Alerts::class)->send(
+                $logins,
+                'leave',
+                ':agent asked for leave from :from to :to.',
+                [
+                    'agent' => $leave->user?->name,
+                    'from' => $leave->from_date->format('d M'),
+                    'to' => $leave->to_date->format('d M'),
+                ],
+                '/partner/leaves',
+            );
+        });
+        static::updated(function (LeaveRequest $leave) {
+            if (! $leave->wasChanged('status') || ! $leave->user) {
+                return;
+            }
+            $texts = [
+                'approved' => 'Your leave from :from to :to is approved.',
+                'rejected' => 'Your leave from :from to :to is rejected.',
+            ];
+            if (isset($texts[$leave->status])) {
+                app(Alerts::class)->send(
+                    [$leave->user],
+                    'leave',
+                    $texts[$leave->status],
+                    [
+                        'from' => $leave->from_date->format('d M'),
+                        'to' => $leave->to_date->format('d M'),
+                    ],
+                    '/agent/leave',
+                );
+            }
+        });
     }
 
     /** @return BelongsTo<User, $this> */

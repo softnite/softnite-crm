@@ -15,7 +15,14 @@ use Illuminate\Support\Carbon;
  */
 class Remittance extends Model
 {
-    public const MODES = ['neft' => 'NEFT', 'rtgs' => 'RTGS', 'imps' => 'IMPS', 'upi' => 'UPI', 'cheque' => 'Cheque', 'cash' => 'Cash'];
+    public const MODES = [
+        'neft' => 'NEFT',
+        'rtgs' => 'RTGS',
+        'imps' => 'IMPS',
+        'upi' => 'UPI',
+        'cheque' => 'Cheque',
+        'cash' => 'Cash',
+    ];
 
     public const STATUSES = ['open' => 'Open', 'received' => 'Received', 'not_received' => 'Not received'];
 
@@ -55,7 +62,10 @@ class Remittance extends Model
                     fn ($w) => $w
                         ->where('transaction_id', 'like', "%$search%")
                         ->orWhere('remark', 'like', "%$search%")
-                        ->orWhereHas('partner', fn ($p) => $p->where('name', 'like', "%$search%")->orWhere('code', 'like', "%$search%")),
+                        ->orWhereHas(
+                            'partner',
+                            fn ($p) => $p->where('name', 'like', "%$search%")->orWhere('code', 'like', "%$search%"),
+                        ),
                 ),
             )
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))

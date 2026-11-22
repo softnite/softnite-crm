@@ -1,10 +1,10 @@
 <script setup lang="ts">
-/** Partner home: results of each of my campaigns, and upload more leads into a campaign. */
-import { Head, Link, useForm } from '@inertiajs/vue3';
-import { LifeBuoy, Megaphone, Receipt, Upload } from '@lucide/vue';
-import { ref } from 'vue';
+/** Partner home: notifications and the results of each of my campaigns. */
+import { Head, Link } from '@inertiajs/vue3';
+import { Bell, CalendarOff, Contact, LifeBuoy, Megaphone, Receipt } from '@lucide/vue';
+import AlertList from '@/components/AlertList.vue';
+import type { AlertRow } from '@/components/AlertList.vue';
 import EmptyState from '@/components/EmptyState.vue';
-import Modal from '@/components/Modal.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import StatCard from '@/components/StatCard.vue';
 import { number } from '@/lib/format';
@@ -19,21 +19,14 @@ type Campaign = {
     qualified_count: number;
     not_interested_count: number;
 };
-defineProps<{ campaigns: Campaign[]; openTickets: number; unpaid: number }>();
+defineProps<{
+    campaigns: Campaign[];
+    openTickets: number;
+    unpaid: number;
+    alerts: AlertRow[];
+    pendingLeaves: number;
+}>();
 const { t } = useT();
-
-const uploadTo = ref<Campaign | null>(null);
-const upload = useForm({ file: null as File | null });
-
-function send() {
-    upload.post(`/partner/campaigns/${uploadTo.value?.id}/upload`, {
-        forceFormData: true,
-        onSuccess: () => {
-            uploadTo.value = null;
-            upload.reset();
-        },
-    });
-}
 </script>
 
 <template>
@@ -54,6 +47,21 @@ function send() {
         <StatCard :label="t('Open tickets')" :value="openTickets" :icon="LifeBuoy" tone="amber" />
         <StatCard :label="t('Amount due')" :value="`₹${number(Math.round(unpaid))}`" :icon="Receipt" tone="blue" />
     </div>
+
+    <Link
+        v-if="pendingLeaves"
+        href="/partner/leaves"
+        class="mb-5 flex items-center gap-3 rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn"
+    >
+        <CalendarOff class="size-5" /> {{ t(':count leave requests are waiting for you', { count: pendingLeaves }) }}
+    </Link>
+    <section v-if="alerts.length" class="mb-6">
+        <div class="mb-2 flex items-center justify-between">
+            <h2 class="flex items-center gap-2 text-lg"><Bell class="size-5 text-brand" /> {{ t('Notifications') }}</h2>
+            <Link href="/partner/alerts" class="text-sm text-brand">{{ t('All') }}</Link>
+        </div>
+        <AlertList :alerts="alerts.slice(0, 5)" />
+    </section>
 
     <div v-if="!campaigns.length" class="card">
         <EmptyState
@@ -86,31 +94,9 @@ function send() {
                     <p class="text-[11px] text-brand">{{ t('Not interested') }}</p>
                 </div>
             </div>
-            <button class="mt-4 btn-light w-full btn-sm" @click="uploadTo = c">
-                <Upload class="size-4" /> {{ t('Upload leads') }}
-            </button>
+            <Link :href="`/partner/leads?campaign_id=${c.id}`" class="mt-4 btn-light w-full btn-sm">
+                <Contact class="size-4" /> {{ t('Leads') }}
+            </Link>
         </div>
     </div>
-
-    <Modal
-        :open="!!uploadTo"
-        :title="t('Upload leads to :name', { name: uploadTo?.name ?? '' })"
-        @close="uploadTo = null"
-    >
-        <form class="space-y-4" @submit.prevent="send">
-            <input
-                type="file"
-                accept=".xlsx,.xls,.csv"
-                class="input"
-                required
-                @change="upload.file = ($event.target as HTMLInputElement).files?.[0] ?? null"
-            />
-            <p class="text-xs text-muted">{{ t('Columns: name, mobile, email, state, city, language') }}</p>
-            <p v-if="upload.errors.file" class="text-xs text-brand">{{ upload.errors.file }}</p>
-            <div class="flex justify-end gap-2">
-                <button type="button" class="btn-light" @click="uploadTo = null">{{ t('Cancel') }}</button
-                ><button class="btn-primary" :disabled="!upload.file || upload.processing">{{ t('Upload') }}</button>
-            </div>
-        </form>
-    </Modal>
 </template>

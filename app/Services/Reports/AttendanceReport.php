@@ -17,8 +17,8 @@ class AttendanceReport
 {
     public function __construct(private WorkCalendar $calendar) {}
 
-    /** $partnerId = only the agents of this partner. */
-    public function forMonth(Carbon $month, ?int $partnerId = null): array
+    /** $partnerId = only the agents of this partner; $agentId = only this agent. */
+    public function forMonth(Carbon $month, ?int $partnerId = null, ?int $agentId = null): array
     {
         $first = $month->copy()->startOfMonth();
         $days = range(1, $first->daysInMonth);
@@ -33,6 +33,7 @@ class AttendanceReport
         $rows = User::where('role', User::AGENT)
             ->with(['holidays' => fn ($q) => $q->whereBetween('date', [$first, $first->copy()->endOfMonth()])])
             ->when($partnerId, fn ($q) => $q->where('partner_id', $partnerId))
+            ->when($agentId, fn ($q) => $q->whereKey($agentId))
             ->orderBy('name')
             ->get()
             ->map(function (User $agent) use ($first, $days, $holidays, $present, $leaves) {

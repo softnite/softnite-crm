@@ -40,12 +40,21 @@ class ReportController extends Controller
             'summary' => $results->summary($partner, $direction, array_diff_key($filters, ['status' => 1])),
             'statuses' => LeadResults::STATUSES[$direction],
             'outcomes' => config('crm.outcomes'),
-            'campaigns' => Campaign::where('partner_id', $partner->id)->orderBy('name')->get(['id', 'name']),
-            'agents' => $partner->agents()->orderBy('name')->get(['users.id', 'users.name']),
+            'campaigns' => Campaign::where('partner_id', $partner->id)
+                ->orderBy('name')
+                ->get(['id', 'name']),
+            'agents' => $partner
+                ->agents()
+                ->orderBy('name')
+                ->get(['users.id', 'users.name']),
             'filters' => $filters,
             // The list is read only after a status was clicked
             'leads' => $request->filled('status')
-                ? $results->leads($partner, $direction, $filters)->paginate(30)->withQueryString()->through(fn (Lead $lead) => $this->leadRow($lead))
+                ? $results
+                    ->leads($partner, $direction, $filters)
+                    ->paginate(30)
+                    ->withQueryString()
+                    ->through(fn (Lead $lead) => $this->leadRow($lead))
                 : null,
             'qualityPoints' => config('crm.quality_points'),
         ]);
@@ -72,13 +81,22 @@ class ReportController extends Controller
             array_push($headings, $outcomes[$status], '%');
         }
 
-        return Excel::download(new ArrayExport($headings, $rows), $direction === 'in' ? 'incoming-leads.xlsx' : 'outgoing-leads.xlsx');
+        return Excel::download(
+            new ArrayExport($headings, $rows),
+            $direction === 'in' ? 'incoming-leads.xlsx' : 'outgoing-leads.xlsx',
+        );
     }
 
     /** The partner's marks for a call of its own lead. */
     public function score(Request $request, CallLog $call): RedirectResponse
     {
-        abort_unless($call->lead && Lead::forPartner($request->user()->partner)->whereKey($call->lead_id)->exists(), 404);
+        abort_unless(
+            $call->lead &&
+                Lead::forPartner($request->user()->partner)
+                    ->whereKey($call->lead_id)
+                    ->exists(),
+            404,
+        );
         $score = CallScore::save($call, $request->user(), $request->validate(CallScore::rules($call)));
 
         return back()->with('success', __('Score saved: :total / 100', ['total' => $score->total]));

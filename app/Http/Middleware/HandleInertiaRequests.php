@@ -2,7 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Controllers\ChatController;
 use App\Models\User;
+use App\Services\Alerts\Alerts;
 use App\Support\Languages;
 use App\Support\TrustedDevices;
 use Illuminate\Http\Request;
@@ -35,6 +37,7 @@ class HandleInertiaRequests extends Middleware
                         'agent_kind' => $user->agent_kind,
                         'status' => $user->status,
                         'locale' => $user->locale ?? 'en',
+                        'photo' => $user->photo_path ? "/photos/{$user->id}?v=".crc32($user->photo_path) : null,
                     ]
                     : null,
                 // Menus a sub-admin may open (null = all)
@@ -64,6 +67,10 @@ class HandleInertiaRequests extends Middleware
                 'twoFactorSetup' => $request->session()->get('twoFactorSetup'),
                 'recoveryCodes' => $request->session()->get('recoveryCodes'),
             ],
+            // Partner: unread notifications and chat messages (badges in the menu)
+            'unread' => fn () => $user?->isPartner()
+                ? ['alerts' => Alerts::unreadFor($user), 'chat' => ChatController::unreadFor($user)]
+                : null,
             // Admin: plan ends within 10 days → a "renew" strip (days left; 0 = ends today).
             'planEndsIn' => fn () => tenancy()->initialized &&
             $user?->isAdmin() &&

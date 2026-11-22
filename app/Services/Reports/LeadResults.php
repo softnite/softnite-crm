@@ -36,7 +36,10 @@ class LeadResults
                     'campaign' => $first->campaign?->name ?? '—',
                     'group' => $first->campaign?->group?->name ?? '—',
                     'total' => $total,
-                    'statuses' => collect(self::STATUSES[$direction])->mapWithKeys(function (string $status) use ($leads, $total) {
+                    'statuses' => collect(self::STATUSES[$direction])->mapWithKeys(function (string $status) use (
+                        $leads,
+                        $total,
+                    ) {
                         $count = $leads->where('status', $status)->count();
 
                         return [$status => ['count' => $count, 'percent' => round(($count * 100) / $total, 1)]];

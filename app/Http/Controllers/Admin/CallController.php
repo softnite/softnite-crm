@@ -37,7 +37,12 @@ class CallController extends Controller
             ->paginate(50)
             ->withQueryString()
             ->through(
-                fn (CallLog $c) => [...$c->toListArray(), 'marks' => $c->quality?->marks, 'points' => CallScore::points($c), 'remarks' => $c->quality?->remarks],
+                fn (CallLog $c) => [
+                    ...$c->toListArray(),
+                    'marks' => $c->quality?->marks,
+                    'points' => CallScore::points($c),
+                    'remarks' => $c->quality?->remarks,
+                ],
             );
 
         return Inertia::render('admin/Calls', [

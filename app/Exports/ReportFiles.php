@@ -29,7 +29,16 @@ class ReportFiles
                 }
             }
         }
-        $headings = ['Agent', 'Agent ID', 'Scored by', 'Calls', ...array_values($points), 'Calls missed', 'Missed %', 'Total / 100'];
+        $headings = [
+            'Agent',
+            'Agent ID',
+            'Scored by',
+            'Calls',
+            ...array_values($points),
+            'Calls missed',
+            'Missed %',
+            'Total / 100',
+        ];
 
         return Excel::download(new ArrayExport($headings, $lines), 'agent-quality.xlsx');
     }

@@ -79,7 +79,18 @@ class PartnerMoneyController extends Controller
                 ],
             )
             ->all();
-        $headings = ['Partner ID', 'Partner', 'Amount', 'Transaction ID', 'Mode', 'Paid on', 'Remark', 'Status', 'Our remark', 'Answered on'];
+        $headings = [
+            'Partner ID',
+            'Partner',
+            'Amount',
+            'Transaction ID',
+            'Mode',
+            'Paid on',
+            'Remark',
+            'Status',
+            'Our remark',
+            'Answered on',
+        ];
 
         return Excel::download(new ArrayExport($headings, $rows), 'bank-remittances.xlsx');
     }
