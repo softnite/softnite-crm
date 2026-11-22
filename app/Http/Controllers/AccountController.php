@@ -35,7 +35,11 @@ class AccountController extends Controller
             'current_password' => ['required', 'current_password'],
             'password' => ['required', 'confirmed', Password::min(8)],
         ]);
-        $request->user()->update(['password' => $data['password']]);
+        $user = $request->user();
+        $user->update(['password' => $data['password']]);
+        if ($user->must_change_password) {
+            $user->forceFill(['must_change_password' => false])->save();
+        }
 
         return back()->with('success', __('Password changed.'));
     }

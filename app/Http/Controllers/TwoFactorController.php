@@ -59,6 +59,8 @@ class TwoFactorController extends Controller
     /** Step 1 of switching on: a new secret (kept in the session until confirmed) and its QR. */
     public function start(Request $request): RedirectResponse
     {
+        // Already on: switching off first asks for the password, so a found open screen cannot move it to another phone.
+        abort_if(TwoFactor::enabled($request->user()), 403, __('Switch 2-step verification off first.'));
         $secret = TwoFactor::newSecret();
         $request->session()->put('two_factor_setup', $secret);
 

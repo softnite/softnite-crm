@@ -43,3 +43,8 @@ yarn-error.log
 /boost.json
 /opencode.json
 /opencode.jsonc
+
+/deploy/*.zip
+/deploy/*.tgz
+/deploy/.last-pushed
+/deploy/server.json

@@ -9,3 +9,12 @@
 CHANGELOG.md export-ignore
 README.md export-ignore
 .github/workflows/browser-tests.yml export-ignore
+
+/tests export-ignore
+/docs export-ignore
+/scripts export-ignore
+/.github export-ignore
+/phpunit.xml export-ignore
+/phpstan.neon export-ignore
+/deploy/*.ps1 export-ignore
+/.env.example export-ignore
