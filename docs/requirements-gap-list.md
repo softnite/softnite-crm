@@ -2,8 +2,8 @@
 
 Sources: `requirements.pdf`, `runo app.docx`, `squad soft.xlsx` (15 screenshots), `Lead import software name.docx`
 (folder `Customer Care Software`), and the plan page (Call Center + CRM flow v4).
-How it was checked: against routes, database columns and controllers. Screens were NOT used by hand yet, so
-"built" means the code exists, not that it is free of bugs.
+How it was checked: against routes, database columns and controllers. Unless it says so, a screen was NOT used by hand,
+so "built" means the code exists, not that it is free of bugs.
 
 Later decisions by the owner win over the PDF (video recordings on R2 for 15 days, Softnite-payroll leave in Master,
 wallet billing).
@@ -12,7 +12,7 @@ wallet billing).
 
 | Asked | State |
 |---|---|
-| Virtual numbers: Excel upload, edit | partly: no delete, no export, no "assigned to partner / agent" and no lock when assigned |
+| Virtual numbers: Excel upload, edit | built 22 Nov: Master uploads, adds, edits, switches off, releases, deletes (free only), exports; given to one Admin; agents get only those |
 | Service requests from partners: status + remark each time | partly: a plain ticket with replies |
 | Agent services (name, grade, price; locked when assigned; export; search) | missing |
 | Partner services (from agent services, own price) | missing |
@@ -71,11 +71,30 @@ The call routing part (IVR, next agent, queue) needs an operator API; VI's docum
 
 ## Known faults found by reading the code
 
-1. An agent on billing hold can still get in from a trusted computer, and an agent already logged in is not stopped.
-2. "Absent" = did not open the app. An agent who only takes calls on the phone is treated as absent and the Admin gets
+Fixed on 22 Nov (with tests): billing hold could be passed with a trusted computer; operator webhooks accepted any sender;
+wallet repeat check was outside the lock; tests ran on the working database.
+
+Still open:
+1. "Absent" = did not open the app. An agent who only takes calls on the phone is treated as absent and the Admin gets
    that day's money back.
-3. The operator webhooks accept any sender while `VI_ALLOWED_IPS` is empty.
-4. Wallet charges check for a repeat before locking, so two at the same moment end in an error instead of being skipped.
-5. Only 3 test files (9 tests): phone numbers, VI webhook parsing, translations. Nothing tests wallet, GST bills, agent
-   fees, login, masking, roles or any screen.
-6. Feature checks were run against the local working database instead of a test database.
+2. 2-step verification can be set up again without the password.
+3. No tests yet for: agent fees, GST bill PDF numbers, masked numbers, payroll, leads, campaigns, partner portal.
+4. 248 new sentences (numbers, departments, call flow, billing) are in English only; the 11 other languages are missing.
+5. The IVR answers the operator at /hooks/ivr/{token}, but no operator has connected to it yet: no real call was tried.
+6. Razorpay links, Zoho and email were tested with fake answers only; no real key has been used.
+7. Operator voicemail and call transfer need the operator's API.
+
+## The owner's bug file of 22 Nov (10 points)
+
+| Point | State |
+|---|---|
+| 1 Master billing like the ERP | built, tested, used by hand (payment link only with a fake Razorpay) |
+| 2 PIN code → state | built, tested, used by hand |
+| 3 Password reset by Master | built, tested, opened by hand |
+| 4 Trust question after the 2-step code | built, tested, used by hand |
+| 5 What is Business → Partners | a question: it is the Admin's own client companies (requirements.pdf) |
+| 6 Incoming module | built, tested, tried on screen; no real call yet |
+| 7 Master mobile numbers + dashboard | built, tested, used by hand (Excel upload by test only) |
+| 8 Admin form: several incoming / outgoing numbers, exclusive | built, tested, used by hand |
+| 9 Add-on price per extra number at renewal | built, tested, used by hand |
+| 10 Users only get the Admin's numbers | built and tested |
