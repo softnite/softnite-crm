@@ -4,12 +4,11 @@ namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Controller;
 use App\Models\Central\MasterAuditLog;
-use App\Models\Central\Package;
 use App\Models\Central\Tenant;
 use App\Models\Central\WalletInvoice;
 use App\Services\Billing\AgentBilling;
+use App\Services\Billing\BillingMode;
 use App\Services\Billing\Wallet;
-use App\Services\Billing\WalletRecharge;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -41,8 +40,6 @@ class WalletController extends Controller
                 'valid_till' => $tenant->expiry_date?->toDateString(),
                 'billing_mode' => $tenant->billing_mode,
             ],
-            'packages' => Package::orderBy('name')->get(['id', 'name', 'price_per_agent', 'price_per_ai_agent', 'max_agents']),
-            'agentCounts' => WalletRecharge::agentCounts($tenant),
             'transactions' => $tenant->walletTransactions()->latest('id')->paginate(30)->through(fn ($t) => $t->toListArray()),
             'bills' => WalletInvoice::where('tenant_id', $tenant->id)->latest('id')->limit(20)->get()->map(fn ($i) => $i->toListArray()),
             'methods' => WalletInvoice::METHODS,
@@ -82,11 +79,10 @@ class WalletController extends Controller
     }
 
     /** wallet = everything from the prepaid wallet (no "valid till"); invoice = renewal GST bill for the plan. */
-    public function billingMode(Request $request, Tenant $tenant): RedirectResponse
+    public function billingMode(Request $request, Tenant $tenant, BillingMode $mode): RedirectResponse
     {
         $data = $request->validate(['billing_mode' => ['required', 'in:wallet,invoice']]);
-        $tenant->update($data);
-        MasterAuditLog::record('billing_mode', $tenant->id, $data['billing_mode']);
+        $mode->set($tenant, $data['billing_mode']);
 
         return back()->with('success', __('Saved.'));
     }

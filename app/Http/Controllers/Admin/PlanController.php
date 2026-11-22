@@ -25,7 +25,7 @@ class PlanController extends Controller
 {
     public const MONTHS = [1, 3, 6, 12];
 
-    public function index(): Response
+    public function index(WalletRecharge $billing): Response
     {
         $tenant = Tenant::with('package')->findOrFail(tenant('id'));
         $package = $tenant->package;
@@ -51,7 +51,7 @@ class PlanController extends Controller
                 'minute_human' => $tenant->minuteRate('human'),
                 'minute_ai' => $tenant->minuteRate('ai'),
             ],
-            'quotes' => $package ? collect(self::MONTHS)->map(fn ($m) => WalletRecharge::renewalQuote($tenant, $package, $m, $counts['human'] ? max(1, $counts['human']) : 1, $counts['ai'])
+            'quotes' => $package ? collect(self::MONTHS)->map(fn ($m) => $billing->renewalQuote($tenant, $package, $m, $counts['human'] ? max(1, $counts['human']) : 1, $counts['ai'])
                 + ['period' => collect(WalletRecharge::nextPeriod($tenant, $m))->map->toDateString()->all()])->all() : [],
             'gst' => WalletRecharge::settings()['gst_rate'],
             'online' => SoftniteRazorpay::configured(),

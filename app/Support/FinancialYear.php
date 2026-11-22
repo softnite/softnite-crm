@@ -15,6 +15,11 @@ class FinancialYear
         return Carbon::create($year, 4, 1)->startOfDay();
     }
 
+    public static function end(?Carbon $date = null): Carbon
+    {
+        return static::start($date)->addYear()->subDay();
+    }
+
     /** e.g. "26-27" */
     public static function label(?Carbon $date = null): string
     {

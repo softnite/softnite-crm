@@ -27,9 +27,7 @@ class Wallet
     /** Money added by an online payment: once per payment reference (e.g. the Razorpay order id). */
     public function creditOnce(Tenant $tenant, float $amount, string $reason, string $ref, string $note): WalletTransaction
     {
-        $already = WalletTransaction::where(['tenant_id' => $tenant->id, 'reason' => $reason, 'ref' => $ref])->first();
-
-        return $already ?? $this->change($tenant, 'credit', $amount, $reason, $ref, $note, null);
+        return $this->change($tenant, 'credit', $amount, $reason, $ref, $note, null);
     }
 
     /**
@@ -39,9 +37,7 @@ class Wallet
      */
     public function debit(Tenant $tenant, float $amount, string $reason, string $ref, string $note): WalletTransaction
     {
-        $already = WalletTransaction::where(['tenant_id' => $tenant->id, 'reason' => $reason, 'ref' => $ref])->first();
-
-        return $already ?? $this->change($tenant, 'debit', $amount, $reason, $ref, $note, null);
+        return $this->change($tenant, 'debit', $amount, $reason, $ref, $note, null);
     }
 
     /** Master Admin corrects a mistake: positive adds, negative takes away. */
@@ -63,6 +59,11 @@ class Wallet
 
         return DB::connection((new Tenant)->getConnectionName())->transaction(function () use ($tenant, $type, $amount, $reason, $ref, $note, $by) {
             $row = Tenant::whereKey($tenant->id)->lockForUpdate()->firstOrFail();
+            // Looked up while the wallet is locked, so two calls at the same moment cannot both pass.
+            $already = $ref === null ? null : WalletTransaction::where(['tenant_id' => $tenant->id, 'reason' => $reason, 'ref' => $ref])->first();
+            if ($already) {
+                return $already;
+            }
             $balance = round((float) $row->wallet_balance + ($type === 'credit' ? $amount : -$amount), 2);
             Tenant::whereKey($tenant->id)->update(['wallet_balance' => $balance]);
             $tenant->setAttribute('wallet_balance', $balance);

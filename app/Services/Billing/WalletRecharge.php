@@ -2,6 +2,7 @@
 
 namespace App\Services\Billing;
 
+use App\Mail\SoftniteBill;
 use App\Models\Central\Package;
 use App\Models\Central\PlatformSetting;
 use App\Models\Central\Tenant;
@@ -12,6 +13,7 @@ use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use RuntimeException;
 
 /**
@@ -31,7 +33,7 @@ use RuntimeException;
  */
 class WalletRecharge
 {
-    public function __construct(private SoftniteRazorpay $razorpay, private Wallet $wallet) {}
+    public function __construct(private SoftniteRazorpay $razorpay, private Wallet $wallet, private NumberFees $numberFees, private BillingMode $billingMode) {}
 
     public static function settings(): array
     {
@@ -47,6 +49,7 @@ class WalletRecharge
             'gst_rate' => (float) PlatformSetting::get('gst_rate', 18),
             'min' => (float) PlatformSetting::get('recharge_min', 100),
             'max' => (float) PlatformSetting::get('recharge_max', 200000),
+            'due_days' => (int) PlatformSetting::get('due_days', 7),
         ];
     }
 
@@ -79,6 +82,7 @@ class WalletRecharge
                 'tenant_id' => $tenant->id,
                 'invoice_no' => $prefix.str_pad((string) $seq, 4, '0', STR_PAD_LEFT),
                 'invoice_date' => today(),
+                'due_date' => today()->addDays($s['due_days']),
                 'status' => WalletInvoice::UNPAID,
                 'company_name' => $tenant->billing_name ?: $tenant->company_name,
                 'gstin' => $tenant->billing_gstin,
@@ -104,9 +108,12 @@ class WalletRecharge
 
     /**
      * Renewal price per month = human agents × price per human agent + AI agents × price per AI agent,
-     * times the months. Agents = the Admin's active agents (at least 1 human), unless given.
+     * times the months; plus the numbers above the plan (NumberFees).
+     * Agents = the Admin's active agents (at least 1 human), unless given. $planAmount replaces the agents' price.
+     *
+     * @return array{seats: int, ai_seats: int, months: int, lines: list<array{label: string, detail: string, amount: float}>, amount: float}
      */
-    public static function renewalQuote(Tenant $tenant, Package $package, int $months, ?int $seats = null, ?int $aiSeats = null): array
+    public function renewalQuote(Tenant $tenant, Package $package, int $months, ?int $seats = null, ?int $aiSeats = null, ?float $planAmount = null): array
     {
         if ($seats === null || $aiSeats === null) {
             $counts = self::agentCounts($tenant);
@@ -115,7 +122,16 @@ class WalletRecharge
         }
         $perMonth = $seats * (float) $package->price_per_agent + $aiSeats * (float) $package->price_per_ai_agent;
 
-        return ['seats' => $seats, 'ai_seats' => $aiSeats, 'months' => $months, 'amount' => round($perMonth * $months, 2)];
+        $lines = [
+            [
+                'label' => "Softnite CRM — {$package->name} plan",
+                'detail' => "$seats human".($aiSeats ? " + $aiSeats AI" : '')." agents × $months month(s)",
+                'amount' => round($planAmount ?? $perMonth * $months, 2),
+            ],
+            ...$this->numberFees->lines($tenant, $package, $months),
+        ];
+
+        return ['seats' => $seats, 'ai_seats' => $aiSeats, 'months' => $months, 'lines' => $lines, 'amount' => round(array_sum(array_column($lines, 'amount')), 2)];
     }
 
     /** The months a renewal covers: from the day after "valid till" (or from today when already expired). */
@@ -126,14 +142,15 @@ class WalletRecharge
         return [$from, $from->copy()->addMonthsNoOverflow($months)->subDay()];
     }
 
+    /** $amount = the plan's price typed by the Master Admin (numbers above the plan are added to it). */
     public function createRenewal(Tenant $tenant, Package $package, int $months, ?int $seats = null, ?float $amount = null, ?string $askedBy = null, ?int $aiSeats = null): WalletInvoice
     {
-        $quote = self::renewalQuote($tenant, $package, $months, $seats, $aiSeats);
+        $quote = $this->renewalQuote($tenant, $package, $months, $seats, $aiSeats, $amount);
         [$from, $to] = self::nextPeriod($tenant, $months);
-        $invoice = $this->create($tenant, $amount ?? $quote['amount'], $askedBy);
+        $invoice = $this->create($tenant, $quote['amount'], $askedBy);
         $invoice->update([
             'kind' => WalletInvoice::KIND_RENEWAL, 'package_id' => $package->id, 'package_name' => $package->name,
-            'months' => $months, 'seats' => $quote['seats'], 'ai_seats' => $quote['ai_seats'], 'period_from' => $from, 'period_to' => $to,
+            'months' => $months, 'seats' => $quote['seats'], 'ai_seats' => $quote['ai_seats'], 'period_from' => $from, 'period_to' => $to, 'lines' => $quote['lines'],
             'notes' => "Softnite CRM {$package->name} plan — {$quote['seats']} human + {$quote['ai_seats']} AI agents × $months month(s)",
         ]);
 
@@ -206,6 +223,7 @@ class WalletRecharge
                 [$from, $to] = self::nextPeriod($tenant, (int) $invoice->months);
                 $tenant->update(['expiry_date' => $to] + ($invoice->package_id ? ['package_id' => $invoice->package_id] : []));
                 $invoice->update(['period_from' => $from, 'period_to' => $to]);
+                $this->billingMode->set($tenant, BillingMode::INVOICE);
             } else {
                 $this->wallet->creditOnce($invoice->tenant, (float) $invoice->taxable, 'recharge', $invoice->invoice_no,
                     'Bill '.$invoice->invoice_no.' paid by '.(WalletInvoice::METHODS[$method] ?? $method).($reference ? " ($reference)" : ''));
@@ -230,6 +248,19 @@ class WalletRecharge
             rescue(fn () => $this->razorpay->cancelLink($invoice->razorpay_link_id), report: false);
         }
         $invoice->update(['status' => WalletInvoice::CANCELLED, 'notes' => mb_substr(trim($invoice->notes."\nCancelled: ".($reason ?: '—')), 0, 500)]);
+    }
+
+    /** Emails the bill (PDF + Pay button). Returns the address it went to. */
+    public function email(WalletInvoice $invoice, ?string $to = null): string
+    {
+        $to = $to ?: $invoice->email;
+        if (! $to) {
+            throw new RuntimeException('This Admin has no email address.');
+        }
+        Mail::to($to)->send(new SoftniteBill($invoice, self::settings()['seller_name'], $this->pdf($invoice)));
+        $invoice->update(['emailed_at' => now()]);
+
+        return $to;
     }
 
     public function pdf(WalletInvoice $invoice): string

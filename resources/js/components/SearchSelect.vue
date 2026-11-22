@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Id extends number | string">
 /**
  * A dropdown you can type in to search (e.g. pick a partner from a long list).
  *   v-model = the chosen id (or null);  options = [{ id, name, hint? }]
@@ -8,9 +8,9 @@ import { ChevronDown, X } from '@lucide/vue';
 import { computed, nextTick, ref } from 'vue';
 import { useT } from '@/lib/i18n';
 
-type Option = { id: number; name: string; hint?: string | null };
+type Option = { id: Id; name: string; hint?: string | null };
 const props = defineProps<{ options: Option[]; placeholder?: string }>();
-const model = defineModel<number | null>({ default: null });
+const model = defineModel<Id | null>({ default: null });
 const { t } = useT();
 
 const open = ref(false);

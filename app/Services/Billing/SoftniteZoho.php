@@ -154,10 +154,8 @@ class SoftniteZoho
     {
         $s = WalletRecharge::settings();
         $igst = (float) $inv->igst > 0;
-        $name = $inv->isRenewal() ? "Softnite CRM — {$inv->package_name} plan" : 'Softnite CRM wallet recharge';
-        $desc = $inv->isRenewal()
-            ? "{$inv->seats} human".($inv->ai_seats ? " + {$inv->ai_seats} AI" : '')." agents × {$inv->months} month(s) · {$inv->period_from?->format('d M Y')} to {$inv->period_to?->format('d M Y')}"
-            : 'Prepaid wallet credit for agents, call minutes and video calls';
+        $taxId = (float) $inv->gst_rate > 0 ? $this->taxId((float) $inv->gst_rate, $igst) : null;
+        $period = $inv->isRenewal() ? " · {$inv->period_from?->format('d M Y')} to {$inv->period_to?->format('d M Y')}" : '';
 
         return [
             'customer_id' => $this->contact($inv),
@@ -168,14 +166,14 @@ class SoftniteZoho
             'gst_treatment' => $inv->gstin ? 'business_gst' : 'business_none',
             ...($inv->gstin ? ['gst_no' => strtoupper($inv->gstin)] : []),
             'is_inclusive_tax' => false,
-            'line_items' => [[
-                'name' => mb_substr($name, 0, 100),
-                'description' => mb_substr($desc, 0, 2000),
+            'line_items' => array_map(fn (array $line) => [
+                'name' => mb_substr($line['label'], 0, 100),
+                'description' => mb_substr($line['detail'].$period, 0, 2000),
                 'hsn_or_sac' => $s['sac_code'],
                 'quantity' => 1,
-                'rate' => (float) $inv->taxable,
-                'tax_id' => (float) $inv->gst_rate > 0 ? $this->taxId((float) $inv->gst_rate, $igst) : null,
-            ]],
+                'rate' => (float) $line['amount'],
+                'tax_id' => $taxId,
+            ], $inv->billLines()),
             'notes' => $inv->notes,
         ];
     }

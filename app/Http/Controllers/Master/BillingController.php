@@ -2,202 +2,319 @@
 
 namespace App\Http\Controllers\Master;
 
+use App\Exports\ArrayExport;
 use App\Http\Controllers\Controller;
-use App\Integrations\ZohoBooks;
 use App\Models\Central\MasterAuditLog;
 use App\Models\Central\Package;
-use App\Models\Central\PlatformSetting;
+use App\Models\Central\PhoneNumber;
 use App\Models\Central\Tenant;
 use App\Models\Central\WalletInvoice;
 use App\Services\Billing\SoftniteRazorpay;
 use App\Services\Billing\SoftniteZoho;
 use App\Services\Billing\WalletRecharge;
+use App\Support\FinancialYear;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
-use RuntimeException;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
- * Master Admin → Billing: Softnite's seller details and Razorpay keys, and every wallet recharge bill.
- * A bill paid outside Razorpay (bank / UPI / cash) is marked paid here — the money then goes into that wallet.
+ * Master Admin → Billing (same flow as the Softnite ERP):
+ *   new bill    search the Admin → its package, price and details fill in → GST bill + Razorpay link (+ email)
+ *   one bill    link, check payment, record a payment received, email, Zoho, cancel
+ *   paid        a renewal moves "valid till" forward; a recharge goes into the wallet
  */
 class BillingController extends Controller
 {
-    private const SECRETS = ['razorpay_key_secret', 'razorpay_webhook_secret', 'zoho_client_secret', 'zoho_refresh_token', 'zoho_grant_code'];
+    private const FILTERS = ['search', 'status', 'tenant', 'from', 'to'];
 
-    private const FIELDS = ['seller_name', 'seller_gstin', 'seller_address', 'seller_state', 'seller_email', 'seller_phone',
-        'invoice_prefix', 'sac_code', 'gst_rate', 'recharge_min', 'recharge_max', 'razorpay_key_id',
-        'zoho_enabled', 'zoho_data_center', 'zoho_organization_id', 'zoho_client_id'];
+    public function __construct(private WalletRecharge $billing) {}
 
     public function index(Request $request): Response
     {
-        $s = WalletRecharge::settings();
+        $year = [FinancialYear::start()->toDateString(), FinancialYear::end()->toDateString()];
 
-        return Inertia::render('master/Billing', [
-            'settings' => $s + [
-                'razorpay_key_id' => PlatformSetting::get('razorpay_key_id'),
-                'razorpay_secret_saved' => filled(PlatformSetting::get('razorpay_key_secret')),
-                'webhook_secret_saved' => filled(PlatformSetting::get('razorpay_webhook_secret')),
-                'mode' => SoftniteRazorpay::mode(),
-                'zoho' => SoftniteZoho::settings() + [
-                    'secret_saved' => filled(PlatformSetting::get('zoho_client_secret')),
-                    'connected' => filled(PlatformSetting::get('zoho_refresh_token')),
-                ],
+        return Inertia::render('master/billing/Index', [
+            'bills' => WalletInvoice::filtered($request->only(self::FILTERS))->latest('id')->paginate(25)->withQueryString()
+                ->through(fn (WalletInvoice $bill) => $this->row($bill)),
+            'summary' => [
+                'year' => FinancialYear::label(),
+                'billed' => (float) WalletInvoice::where('status', '!=', WalletInvoice::CANCELLED)->whereBetween('invoice_date', $year)->sum('total'),
+                'collected' => (float) WalletInvoice::where('status', WalletInvoice::PAID)->whereBetween('paid_at', [$year[0].' 00:00:00', $year[1].' 23:59:59'])->sum('total'),
+                'outstanding' => (float) WalletInvoice::where('status', WalletInvoice::UNPAID)->sum('total'),
+                'overdue' => WalletInvoice::filtered(['status' => 'overdue'])->count(),
             ],
-            'webhookUrl' => url('/hooks/razorpay'),
-            'states' => array_values(config('crm.gst_states')),
-            'bills' => WalletInvoice::when($request->input('status'), fn ($q, $st) => $q->where('status', $st))
-                ->latest('id')->paginate(30)->withQueryString()
-                ->through(fn (WalletInvoice $i) => $i->toListArray() + ['admin' => $i->company_name, 'tenant_id' => $i->tenant_id, 'zoho' => $i->zoho_status, 'zoho_error' => $i->zoho_error]),
-            'filters' => $request->only('status'),
-            'methods' => WalletInvoice::METHODS,
+            'admins' => Tenant::orderBy('company_name')->get(['id', 'company_name']),
+            'filters' => $request->only(self::FILTERS),
+            'razorpay' => $this->razorpay(),
         ]);
     }
 
-    public function saveSettings(Request $request): RedirectResponse
+    public function export(Request $request): BinaryFileResponse
     {
-        $data = $request->validate([
-            'seller_name' => ['required', 'string', 'max:150'],
-            'seller_gstin' => ['nullable', 'string', 'size:15'],
-            'seller_address' => ['nullable', 'string', 'max:300'],
-            'seller_state' => ['required', Rule::in(array_values(config('crm.gst_states')))],
-            'seller_email' => ['nullable', 'email', 'max:150'],
-            'seller_phone' => ['nullable', 'string', 'max:20'],
-            'invoice_prefix' => ['required', 'alpha_num:ascii', 'max:8'],
-            'sac_code' => ['required', 'string', 'max:10'],
-            'gst_rate' => ['required', 'numeric', 'min:0', 'max:28'],
-            'recharge_min' => ['required', 'numeric', 'min:1'],
-            'recharge_max' => ['required', 'numeric', 'gt:recharge_min'],
-            'razorpay_key_id' => ['nullable', 'string', 'max:60', 'regex:/^rzp_(test|live)_/'],
-            'razorpay_key_secret' => ['nullable', 'string', 'max:100'],
-            'razorpay_webhook_secret' => ['nullable', 'string', 'max:100'],
-            'zoho_enabled' => ['boolean'],
-            'zoho_data_center' => ['required', Rule::in(array_keys(ZohoBooks::DC))],
-            'zoho_organization_id' => ['nullable', 'string', 'max:30'],
-            'zoho_client_id' => ['nullable', 'string', 'max:100'],
-            'zoho_client_secret' => ['nullable', 'string', 'max:100'],
-            'zoho_refresh_token' => ['nullable', 'string', 'max:200'],
-            'zoho_grant_code' => ['nullable', 'string', 'max:200'],
+        $rows = WalletInvoice::filtered($request->only(self::FILTERS))->latest('id')->get()->map(fn (WalletInvoice $bill) => [
+            $bill->invoice_no, $bill->invoice_date->format('d-m-Y'), $bill->due_date?->format('d-m-Y'), $bill->company_name, $bill->tenant_id,
+            $bill->toListArray()['what'], $bill->gstin, (float) $bill->taxable, (float) $bill->cgst, (float) $bill->sgst, (float) $bill->igst, (float) $bill->total,
+            $bill->isOverdue() ? 'overdue' : $bill->status, $bill->paid_at?->format('d-m-Y'), $bill->payment_method, $bill->payment_reference,
+        ])->all();
+
+        return Excel::download(new ArrayExport(['Bill no.', 'Date', 'Due', 'Admin', 'Code', 'What', 'GSTIN', 'Taxable', 'CGST', 'SGST', 'IGST', 'Total',
+            'Status', 'Paid on', 'Method', 'Reference'], $rows), 'softnite-crm-bills-'.now()->format('Y-m-d').'.xlsx');
+    }
+
+    public function create(Request $request): Response
+    {
+        return Inertia::render('master/billing/Create', [
+            'admins' => Tenant::orderBy('company_name')->get(['id', 'company_name', 'email', 'mobile'])
+                ->map(fn (Tenant $t) => ['id' => $t->id, 'name' => $t->company_name, 'hint' => "{$t->id} · {$t->email}"]),
+            'packages' => Package::where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'preselect' => $request->input('admin'),
+            'razorpay' => $this->razorpay(),
+            'dueDate' => today()->addDays(WalletRecharge::settings()['due_days'])->toDateString(),
         ]);
-        $data['zoho_enabled'] = ! empty($data['zoho_enabled']) ? '1' : '0';
-        foreach (self::FIELDS as $key) {
-            PlatformSetting::put($key, $key === 'seller_gstin' && $data[$key] ? strtoupper($data[$key]) : $data[$key]);
-        }
-        foreach (self::SECRETS as $key) {
-            if (filled($data[$key])) { // empty box = keep the saved one
-                PlatformSetting::put($key, $data[$key], secret: true);
-            }
-        }
-        MasterAuditLog::record('billing_settings', null, 'Billing settings saved');
-
-        return back()->with('success', __('Saved.'));
     }
 
-    public function testRazorpay(SoftniteRazorpay $razorpay): RedirectResponse
+    /** All details of the chosen Admin for the "new bill" form. */
+    public function admin(Tenant $tenant): JsonResponse
     {
-        try {
-            [$ok, $message] = $razorpay->test();
-        } catch (RuntimeException $e) {
-            [$ok, $message] = [false, $e->getMessage()];
-        }
+        $counts = WalletRecharge::agentCounts($tenant);
 
-        return back()->with($ok ? 'success' : 'error', $message);
+        return response()->json([
+            ...$tenant->only('id', 'company_name', 'contact_person', 'email', 'mobile', 'package_id', 'status', 'billing_mode'),
+            'address' => $tenant->billing_address,
+            'pincode' => $tenant->billing_pincode,
+            'state' => $tenant->billing_state,
+            'gstin' => $tenant->billing_gstin,
+            'package' => $tenant->package?->name,
+            'valid_till' => $tenant->expiry_date?->toDateString(),
+            'balance' => (float) $tenant->wallet_balance,
+            'partner' => $tenant->softnitePartner?->name,
+            'human_agents' => $counts['human'],
+            'ai_agents' => $counts['ai'],
+            'incoming_numbers' => $tenant->phoneNumbers()->where('direction', PhoneNumber::IN)->count(),
+            'outgoing_numbers' => $tenant->phoneNumbers()->where('direction', PhoneNumber::OUT)->count(),
+            'unpaid' => WalletInvoice::where('tenant_id', $tenant->id)->where('status', WalletInvoice::UNPAID)->latest('id')->get()
+                ->map(fn (WalletInvoice $bill) => ['id' => $bill->id, 'no' => $bill->invoice_no, 'total' => (float) $bill->total]),
+        ]);
     }
 
-    public function testZoho(SoftniteZoho $zoho): RedirectResponse
+    /** The bill's lines, GST, total and period, worked out on the server while the form is filled. */
+    public function quote(Request $request, Tenant $tenant): JsonResponse
     {
-        try {
-            [$ok, $message] = $zoho->test();
-        } catch (\Throwable $e) {
-            [$ok, $message] = [false, $e->getMessage()];
-        }
+        $data = $request->validate($this->billRules());
+        if ($data['kind'] === WalletInvoice::KIND_WALLET) {
+            $amount = (float) ($data['amount'] ?? 0);
 
-        return back()->with($ok ? 'success' : 'error', $message);
+            return response()->json(['lines' => [['label' => 'Softnite CRM — wallet recharge', 'detail' => '', 'amount' => $amount]]]
+                + WalletRecharge::calculate($amount, $tenant->billing_state));
+        }
+        $quote = $this->billing->renewalQuote($tenant, Package::findOrFail($data['package_id']), (int) $data['months'],
+            $data['seats'] ?? null, $data['ai_seats'] ?? null, isset($data['amount']) ? (float) $data['amount'] : null);
+        [$from, $to] = WalletRecharge::nextPeriod($tenant, (int) $data['months']);
+
+        return response()->json($quote + ['from' => $from->toDateString(), 'to' => $to->toDateString()]
+            + WalletRecharge::calculate($quote['amount'], $tenant->billing_state));
     }
 
-    /** Send every bill that is not in Zoho Books yet, now (it also runs by itself every 10 minutes). */
-    public function syncZoho(SoftniteZoho $zoho): RedirectResponse
+    public function store(Request $request): RedirectResponse
     {
-        try {
-            [$c, $errors] = $zoho->syncPending();
-        } catch (\Throwable $e) {
-            return back()->with('error', $e->getMessage());
-        }
-
-        return back()->with($errors ? 'error' : 'success', "Zoho: {$c['ok']} sent, {$c['failed']} failed.".($errors ? ' '.$errors[0] : ''));
-    }
-
-    /** Master makes a recharge bill for an Admin (e.g. they will pay by bank transfer). */
-    public function createBill(Request $request, Tenant $tenant, WalletRecharge $billing): RedirectResponse
-    {
-        $data = $request->validate(['amount' => ['required', 'numeric', 'min:1', 'max:10000000'], 'with_link' => ['boolean']]);
-        $invoice = $billing->create($tenant, round((float) $data['amount'], 2), $request->user()->name.' (Master)');
-        if (! empty($data['with_link']) && SoftniteRazorpay::configured()) {
-            rescue(fn () => $billing->paymentLink($invoice));
-        }
-        MasterAuditLog::record('wallet_bill', $tenant->id, "Bill {$invoice->invoice_no} ₹{$invoice->total}");
-
-        return back()->with('success', __('Bill :no made.', ['no' => $invoice->invoice_no]));
-    }
-
-    /** Master makes a package renewal bill (price from the package unless an amount is typed). Paid → "valid till" moves on. */
-    public function createRenewalBill(Request $request, Tenant $tenant, WalletRecharge $billing): RedirectResponse
-    {
-        $data = $request->validate([
-            'package_id' => ['required', 'exists:packages,id'],
-            'months' => ['required', 'integer', 'min:1', 'max:36'],
-            'seats' => ['nullable', 'integer', 'min:0', 'max:10000'],
-            'ai_seats' => ['nullable', 'integer', 'min:0', 'max:10000'],
-            'amount' => ['nullable', 'numeric', 'min:1', 'max:10000000'],
+        $data = $request->validate($this->billRules() + [
+            'tenant_id' => ['required', 'exists:tenants,id'],
+            'due_date' => ['required', 'date', 'after_or_equal:today'],
+            'notes' => ['nullable', 'string', 'max:300'],
             'with_link' => ['boolean'],
+            'send_email' => ['boolean'],
         ]);
-        $invoice = $billing->createRenewal($tenant, Package::findOrFail($data['package_id']), (int) $data['months'],
-            $data['seats'] ?? null, isset($data['amount']) ? (float) $data['amount'] : null, $request->user()->name.' (Master)', $data['ai_seats'] ?? null);
-        if (! empty($data['with_link']) && SoftniteRazorpay::configured()) {
-            rescue(fn () => $billing->paymentLink($invoice));
-        }
-        MasterAuditLog::record('renewal_bill', $tenant->id, "Bill {$invoice->invoice_no} ₹{$invoice->total} · {$invoice->months} month(s)");
+        $tenant = Tenant::findOrFail($data['tenant_id']);
+        $by = $request->user()->name.' (Master)';
 
-        return back()->with('success', __('Bill :no made.', ['no' => $invoice->invoice_no]));
+        if ($data['kind'] === WalletInvoice::KIND_WALLET) {
+            $request->validate(['amount' => ['required']]);
+            $bill = $this->billing->create($tenant, round((float) $data['amount'], 2), $by);
+        } else {
+            $bill = $this->billing->createRenewal($tenant, Package::findOrFail($data['package_id']), (int) $data['months'],
+                $data['seats'] ?? null, isset($data['amount']) ? (float) $data['amount'] : null, $by, $data['ai_seats'] ?? null);
+        }
+        $bill->update(['due_date' => $data['due_date'], 'notes' => trim($bill->notes."\n".($data['notes'] ?? ''))]);
+        $this->log('bill_made', $bill, "₹{$bill->total}");
+
+        $problems = [];
+        if ($request->boolean('with_link') && SoftniteRazorpay::configured()) {
+            $problems[] = $this->problem(fn () => $this->billing->paymentLink($bill), __('payment link not made'));
+        }
+        if ($request->boolean('send_email')) {
+            $problems[] = $this->problem(fn () => $this->billing->email($bill->fresh()), __('email not sent'));
+        }
+        $problems = array_filter($problems);
+
+        return redirect("/master/billing/{$bill->id}")->with($problems ? 'error' : 'success',
+            __('Bill :no made.', ['no' => $bill->invoice_no]).($problems ? ' '.implode('; ', $problems) : ''));
     }
 
-    /** Paid outside Razorpay → bill paid and the money into the wallet. */
-    public function markPaid(Request $request, WalletInvoice $invoice, WalletRecharge $billing): RedirectResponse
+    public function show(WalletInvoice $invoice): Response
+    {
+        $tenant = Tenant::with('package')->find($invoice->tenant_id);
+
+        return Inertia::render('master/billing/Show', [
+            'bill' => [
+                ...$this->row($invoice),
+                ...$invoice->only('gstin', 'address', 'state', 'email', 'mobile', 'notes', 'payment_reference', 'razorpay_payment_id', 'razorpay_link_url', 'zoho_status', 'zoho_error', 'asked_by'),
+                'lines' => $invoice->billLines(),
+                'period_from' => $invoice->period_from?->toDateString(),
+                'taxable' => (float) $invoice->taxable, 'gst_rate' => (float) $invoice->gst_rate,
+                'cgst' => (float) $invoice->cgst, 'sgst' => (float) $invoice->sgst, 'igst' => (float) $invoice->igst,
+                'paid_at' => $invoice->paid_at?->toIso8601String(),
+                'emailed_at' => $invoice->emailed_at?->toIso8601String(),
+            ],
+            'admin' => $tenant ? [
+                'package' => $tenant->package?->name, 'valid_till' => $tenant->expiry_date?->toDateString(),
+                'balance' => (float) $tenant->wallet_balance, 'status' => $tenant->status,
+            ] : null,
+            'methods' => collect(WalletInvoice::METHODS)->except('razorpay'),
+            'razorpay' => $this->razorpay(),
+            'zohoOn' => SoftniteZoho::configured(),
+            'history' => MasterAuditLog::where('tenant_id', $invoice->tenant_id)->where('details', 'like', "%{$invoice->invoice_no}%")
+                ->latest('id')->limit(20)->get()->map(fn ($log) => ['at' => $log->created_at?->toIso8601String(), 'text' => str_replace('_', ' ', $log->action).' · '.$log->details]),
+            'today' => today()->toDateString(),
+        ]);
+    }
+
+    public function link(WalletInvoice $invoice): RedirectResponse
+    {
+        return $this->attempt(function () use ($invoice) {
+            $this->billing->paymentLink($invoice);
+
+            return __('Payment link is ready — copy it or email the bill.');
+        });
+    }
+
+    public function check(WalletInvoice $invoice): RedirectResponse
+    {
+        return $this->attempt(fn () => $this->billing->checkLink($invoice) ? __('Paid at Razorpay.') : __('Not paid at Razorpay yet.'));
+    }
+
+    /** Paid outside Razorpay: a renewal moves "valid till", a recharge goes into the wallet. */
+    public function markPaid(Request $request, WalletInvoice $invoice): RedirectResponse
     {
         $data = $request->validate([
             'method' => ['required', Rule::in(array_keys(WalletInvoice::METHODS))],
             'reference' => ['required', 'string', 'max:100'],
+            'paid_on' => ['required', 'date', 'before_or_equal:today'],
         ]);
-        try {
-            $billing->markPaid($invoice, $data['method'], $data['reference']);
-        } catch (RuntimeException $e) {
-            return back()->with('error', $e->getMessage());
-        }
-        MasterAuditLog::record('wallet_bill_paid', $invoice->tenant_id, "{$invoice->invoice_no} paid · {$data['method']} {$data['reference']}");
 
-        return back()->with('success', $invoice->fresh()->isRenewal() ? __('Bill marked paid — the plan is renewed.') : __('Bill marked paid — the wallet is recharged.'));
+        return $this->attempt(function () use ($invoice, $data) {
+            $bill = $this->billing->markPaid($invoice, $data['method'], $data['reference'], Carbon::parse($data['paid_on'])->setTimeFrom(now()));
+            $this->log('bill_paid', $bill, "{$data['method']} {$data['reference']}");
+
+            return $bill->isRenewal()
+                ? __('Bill marked paid. :admin is valid till :date.', ['admin' => $bill->company_name, 'date' => $bill->period_to->format('d M Y')])
+                : __('Bill marked paid — the wallet is recharged.');
+        });
     }
 
-    public function cancel(Request $request, WalletInvoice $invoice, WalletRecharge $billing): RedirectResponse
+    public function email(Request $request, WalletInvoice $invoice): RedirectResponse
     {
-        try {
-            $billing->cancel($invoice, $request->input('reason'));
-        } catch (RuntimeException $e) {
-            return back()->with('error', $e->getMessage());
-        }
-        MasterAuditLog::record('wallet_bill_cancelled', $invoice->tenant_id, $invoice->invoice_no);
+        $data = $request->validate(['to' => ['nullable', 'email', 'max:150']]);
 
-        return back()->with('success', __('Bill cancelled.'));
+        return $this->attempt(function () use ($invoice, $data) {
+            $to = $this->billing->email($invoice, $data['to'] ?? null);
+            $this->log('bill_emailed', $invoice, $to);
+
+            return __('Bill emailed to :to.', ['to' => $to]);
+        });
     }
 
-    public function pdf(WalletInvoice $invoice, WalletRecharge $billing): HttpResponse
+    public function zoho(WalletInvoice $invoice, SoftniteZoho $zoho): RedirectResponse
     {
-        return response($billing->pdf($invoice), 200, [
+        [$ok, $message] = $zoho->sync($invoice);
+
+        return back()->with($ok ? 'success' : 'error', $message);
+    }
+
+    public function cancel(Request $request, WalletInvoice $invoice): RedirectResponse
+    {
+        $data = $request->validate(['reason' => ['nullable', 'string', 'max:200']]);
+
+        return $this->attempt(function () use ($invoice, $data) {
+            $this->billing->cancel($invoice, $data['reason'] ?? null);
+            $this->log('bill_cancelled', $invoice, $data['reason'] ?? '');
+
+            return __('Bill cancelled.');
+        });
+    }
+
+    public function pdf(WalletInvoice $invoice): HttpResponse
+    {
+        return response($this->billing->pdf($invoice), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="'.str_replace('/', '-', $invoice->invoice_no).'.pdf"',
         ]);
+    }
+
+    private function billRules(): array
+    {
+        return [
+            'kind' => ['required', Rule::in([WalletInvoice::KIND_RENEWAL, WalletInvoice::KIND_WALLET])],
+            'package_id' => ['nullable', 'required_if:kind,renewal', 'exists:packages,id'],
+            'months' => ['nullable', 'required_if:kind,renewal', 'integer', 'min:1', 'max:36'],
+            'seats' => ['nullable', 'integer', 'min:0', 'max:10000'],
+            'ai_seats' => ['nullable', 'integer', 'min:0', 'max:10000'],
+            'amount' => ['nullable', 'numeric', 'min:1', 'max:10000000'],
+        ];
+    }
+
+    private function row(WalletInvoice $bill): array
+    {
+        return $bill->toListArray() + [
+            'admin' => $bill->company_name,
+            'tenant_id' => $bill->tenant_id,
+            'due_date' => $bill->due_date?->toDateString(),
+            'shown_status' => $bill->isOverdue() ? 'overdue' : $bill->status,
+            'has_link' => (bool) $bill->razorpay_link_url,
+            'zoho' => $bill->zoho_status,
+        ];
+    }
+
+    private function razorpay(): array
+    {
+        return ['configured' => SoftniteRazorpay::configured(), 'mode' => SoftniteRazorpay::mode()];
+    }
+
+    private function log(string $action, WalletInvoice $bill, string $text): void
+    {
+        MasterAuditLog::record($action, $bill->tenant_id, trim("{$bill->invoice_no} · $text", ' ·'));
+    }
+
+    /** Runs an action; its message is shown, or the reason it failed. @param callable(): string $action */
+    private function attempt(callable $action): RedirectResponse
+    {
+        try {
+            return back()->with('success', $action());
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->with('error', Str::limit($e->getMessage(), 220));
+        }
+    }
+
+    /** Why an extra step failed, or null. */
+    private function problem(callable $action, string $what): ?string
+    {
+        try {
+            $action();
+
+            return null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return $what.' ('.Str::limit($e->getMessage(), 120).')';
+        }
     }
 }

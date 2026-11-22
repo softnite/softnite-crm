@@ -42,7 +42,8 @@
     <td class="r">
         <div class="title">{{ $seller['seller_gstin'] ? 'TAX INVOICE' : 'INVOICE' }}</div>
         <div><b>{{ $inv->invoice_no }}</b></div>
-        <div class="muted">Date {{ $inv->invoice_date->format('d M Y') }}</div>
+        <div class="muted">Date {{ $inv->invoice_date->format('d M Y') }}@if ($inv->due_date) · due {{ $inv->due_date->format('d M Y') }}@endif</div>
+        @if ($inv->isRenewal())<div class="muted">Period {{ $inv->period_from?->format('d M Y') }} to {{ $inv->period_to?->format('d M Y') }}</div>@endif
         <div style="margin-top:6px"><span class="stamp {{ $inv->status }}">{{ strtoupper($inv->status) }}</span></div>
     </td>
 </tr></table>
@@ -68,20 +69,14 @@
 <table class="lines">
     <thead><tr><th>Description</th><th>SAC</th><th class="r">Qty</th><th class="r">Amount</th></tr></thead>
     <tbody>
-    <tr>
-        <td>
-            @if ($inv->kind === 'renewal')
-                <b>Softnite CRM — {{ $inv->package_name }} plan</b><br>
-                <span class="muted">{{ $inv->seats }} human{{ $inv->ai_seats ? ' + '.$inv->ai_seats.' AI' : '' }} agents × {{ $inv->months }} month(s) · {{ $inv->period_from?->format('d M Y') }} to {{ $inv->period_to?->format('d M Y') }}</span>
-            @else
-                <b>Softnite CRM — wallet recharge</b><br>
-                <span class="muted">Prepaid credit for paid services (video calls); ₹{{ number_format((float) $inv->taxable, 2) }} is added to the wallet when paid</span>
-            @endif
-        </td>
-        <td>{{ $seller['sac_code'] }}</td>
-        <td class="r">{{ $inv->kind === 'renewal' ? $inv->months : 1 }}</td>
-        <td class="r">₹{{ number_format((float) $inv->taxable, 2) }}</td>
-    </tr>
+    @foreach ($inv->billLines() as $line)
+        <tr>
+            <td><b>{{ $line['label'] }}</b><br><span class="muted">{{ $line['detail'] }}</span></td>
+            <td>{{ $seller['sac_code'] }}</td>
+            <td class="r">1</td>
+            <td class="r">₹{{ number_format((float) $line['amount'], 2) }}</td>
+        </tr>
+    @endforeach
     </tbody>
 </table>
 

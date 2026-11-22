@@ -67,6 +67,21 @@ onBeforeUnmount(() => clearInterval(poll));
         </div>
     </div>
 
+    <!-- Renewal waiting to be paid -->
+    <div v-if="pending" class="card mb-5 grid gap-5 p-5 md:grid-cols-[auto_1fr]">
+        <div class="mx-auto rounded-2xl border bg-white p-2" v-html="pending.qr" />
+        <div class="space-y-3">
+            <p class="flex items-center gap-2 font-medium text-ink"><QrCode class="size-4 text-brand" /> {{ t('Bill :no is waiting for payment', { no: pending.no }) }}</p>
+            <p class="text-sm text-body">{{ t('Pay ₹:total (₹:amount + GST). Scan the QR with any UPI app, or press Pay now for card / net banking.', { total: number(pending.total), amount: number(pending.amount) }) }}</p>
+            <div class="flex flex-wrap gap-2">
+                <a :href="pending.url" target="_blank" rel="noopener" class="btn-primary">{{ t('Pay now') }}</a>
+                <button class="btn-light" @click="router.post(`/admin/wallet/bills/${pending.id}/check`, {}, { preserveScroll: true })"><CheckCircle2 class="size-4" /> {{ t('I have paid') }}</button>
+                <a :href="`/admin/wallet/bills/${pending.id}/pdf`" target="_blank" class="btn-ghost"><FileText class="size-4" /> {{ t('Bill PDF') }}</a>
+            </div>
+            <p class="text-xs text-muted">{{ t('The plan is renewed by itself as soon as Razorpay confirms the payment.') }}</p>
+        </div>
+    </div>
+
     <!-- Wallet billing: each agent's month from the wallet -->
     <template v-if="walletMode">
         <div class="card mb-5 p-5 text-sm text-body">
@@ -95,21 +110,6 @@ onBeforeUnmount(() => clearInterval(poll));
         </div>
     </template>
     <template v-if="!walletMode">
-    <!-- Renewal waiting to be paid -->
-    <div v-if="pending" class="card mb-5 grid gap-5 p-5 md:grid-cols-[auto_1fr]">
-        <div class="mx-auto rounded-2xl border bg-white p-2" v-html="pending.qr" />
-        <div class="space-y-3">
-            <p class="flex items-center gap-2 font-medium text-ink"><QrCode class="size-4 text-brand" /> {{ t('Bill :no is waiting for payment', { no: pending.no }) }}</p>
-            <p class="text-sm text-body">{{ t('Pay ₹:total (₹:amount + GST). Scan the QR with any UPI app, or press Pay now for card / net banking.', { total: number(pending.total), amount: number(pending.amount) }) }}</p>
-            <div class="flex flex-wrap gap-2">
-                <a :href="pending.url" target="_blank" rel="noopener" class="btn-primary">{{ t('Pay now') }}</a>
-                <button class="btn-light" @click="router.post(`/admin/wallet/bills/${pending.id}/check`, {}, { preserveScroll: true })"><CheckCircle2 class="size-4" /> {{ t('I have paid') }}</button>
-                <a :href="`/admin/wallet/bills/${pending.id}/pdf`" target="_blank" class="btn-ghost"><FileText class="size-4" /> {{ t('Bill PDF') }}</a>
-            </div>
-            <p class="text-xs text-muted">{{ t('The plan is renewed by itself as soon as Razorpay confirms the payment.') }}</p>
-        </div>
-    </div>
-
     <!-- Renew -->
     <form v-if="quotes.length" class="card mb-5 space-y-4 p-5" @submit.prevent="form.post('/admin/plan/renew', { preserveScroll: true })">
         <p class="flex items-center gap-2 font-medium text-ink"><CalendarClock class="size-4 text-brand" /> {{ t('Renew') }}</p>
