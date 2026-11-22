@@ -33,4 +33,13 @@ interface Operator
      * Returns the operator's call id. Throws when the operator does not support it yet.
      */
     public function dialOut(string $agentNumber, string $customerNumber, string $virtualNumber): string;
+
+    /** Can we hold / transfer a live call through this operator? */
+    public function canControlCalls(): bool;
+
+    /**
+     * hold, resume or transfer a live call; the operator plays $audioUrl to the waiting customer.
+     * Throws when the operator refuses.
+     */
+    public function controlCall(string $action, string $callId, ?string $agentNumber = null, ?string $audioUrl = null): void;
 }

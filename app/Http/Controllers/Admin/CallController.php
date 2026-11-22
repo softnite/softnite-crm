@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\CallLeg;
 use App\Models\CallLog;
+use App\Models\Group;
 use App\Models\User;
 use App\Services\Reports\CallReport;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -27,6 +30,7 @@ class CallController extends Controller
         $calls = $report->query($from, $to, $direction, $agentId)
             ->when($request->input('missed') === '1', fn ($q) => $q->where('is_missed', true))
             ->with(['lead:id,name', 'agent:id,name', 'quality', 'aiReview'])
+            ->withCount(['legs as transfers_count' => fn ($q) => $q->where('how', CallLeg::TRANSFER)])
             ->latest('started_at')
             ->paginate(50)->withQueryString()
             ->through(fn (CallLog $c) => [...$c->toListArray(), 'marks' => $c->quality?->marks, 'remarks' => $c->quality?->remarks]);
@@ -37,6 +41,18 @@ class CallController extends Controller
             'filters' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'direction' => $direction, 'agent_id' => $agentId, 'missed' => $request->input('missed')],
             'agents' => User::where('role', User::AGENT)->orderBy('name')->get(['id', 'name']),
             'qualityPoints' => config('crm.quality_points'),
+        ]);
+    }
+
+    /** Everything that happened in one call: which agent, when, how long, hold, and who transferred it to whom. */
+    public function steps(CallLog $call): JsonResponse
+    {
+        return response()->json([
+            ...$call->load('lead:id,name', 'agent:id,name')->toListArray(),
+            'department' => Group::find($call->group_id)?->name,
+            'language' => $call->language,
+            'ended_at' => $call->ended_at?->toIso8601String(),
+            'steps' => $call->legs()->with('agent:id,name', 'transferredBy:id,name')->get()->map(fn (CallLeg $leg) => $leg->toStep()),
         ]);
     }
 

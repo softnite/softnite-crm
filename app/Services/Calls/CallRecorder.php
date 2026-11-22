@@ -21,11 +21,12 @@ use Illuminate\Support\Str;
  *   3. link the agent (by the phone number the operator rang) and the lead (by the customer number);
  *      an unknown caller becomes a new "incoming" lead
  *   4. a missed call becomes a call-back task: lead status "missed_call", due now, with an agent
- *   5. a connected call that is over is charged to the wallet when the package has a per-call price
+ *   5. which agent had the call from when to when is kept per agent (CallLegs), also after a transfer
+ *   6. a connected call that is over is charged to the wallet when the package has a per-call price
  */
 class CallRecorder
 {
-    public function __construct(private LeadAssigner $assigner, private CallBilling $billing, private CallFlowRunner $flows) {}
+    public function __construct(private LeadAssigner $assigner, private CallBilling $billing, private CallFlowRunner $flows, private CallLegs $legs) {}
 
     public function record(CallEvent $event, array $payload, ?string $ip = null): CallLog
     {
@@ -52,7 +53,8 @@ class CallRecorder
 
             $log->last_event = $event->event;
             $log->started_at ??= now();
-            $log->agent_id ??= $this->findAgent($event->agentNumber)?->id;
+            $agent = $this->findAgent($event->agentNumber);
+            $log->agent_id ??= $agent?->id;
             $choice = $this->callerChoice($log);
             $log->group_id ??= $choice['group_id'];
             $log->language ??= $choice['language'];
@@ -65,6 +67,7 @@ class CallRecorder
                 default => (bool) $log->is_missed,
             };
             $log->save();
+            $this->legs->fromOperator($log, $event, $agent);
 
             RawCallEvent::create([
                 'call_log_id' => $log->id, 'event' => $event->event, 'payload' => $payload, 'ip' => $ip, 'received_at' => now(),
@@ -79,7 +82,7 @@ class CallRecorder
             return $log;
         });
 
-        // 5. call over and connected → its price is taken from the wallet (once; see CallBilling)
+        // 6. call over and connected → its price is taken from the wallet (once; see CallBilling)
         if ($event->event === CallEvent::POST) {
             $this->billing->charge($log);
         }

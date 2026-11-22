@@ -124,6 +124,7 @@ Route::middleware(['auth', 'role:manager'])->prefix('admin')->name('admin.')->gr
 
     Route::get('call-flows', [Admin\CallFlowController::class, 'index'])->name('call-flows');
     Route::post('call-flows', [Admin\CallFlowController::class, 'store']);
+    Route::put('call-flows/hold-music', [Admin\CallFlowController::class, 'holdMusic']);
     Route::post('call-flows/audio', [Admin\CallFlowController::class, 'audio'])->middleware('throttle:60,1');
     Route::get('call-flows/{flow}', [Admin\CallFlowController::class, 'show']);
     Route::put('call-flows/{flow}', [Admin\CallFlowController::class, 'update']);
@@ -147,6 +148,7 @@ Route::middleware(['auth', 'role:manager'])->prefix('admin')->name('admin.')->gr
 
     Route::get('calls', [Admin\CallController::class, 'index'])->name('calls');
     Route::get('calls/{call}/recording', [Admin\CallController::class, 'recording']);
+    Route::get('calls/{call}/steps', [Admin\CallController::class, 'steps']);
     Route::post('calls/{call}/score', [Admin\CallController::class, 'score']);
 
     Route::get('reports/calls', [Admin\ReportController::class, 'calls'])->name('reports.calls');
@@ -251,6 +253,10 @@ Route::post('/site/{code}/join', [PublicSiteController::class, 'join'])->middlew
 Route::middleware(['auth', 'role:agent', 'agent.presence'])->prefix('agent')->name('agent.')->group(function () {
     Route::get('/', [Agent\HomeController::class, 'index'])->name('home');
     Route::get('live', [Agent\HomeController::class, 'live'])->name('live');
+    Route::get('live/agents', [Agent\LiveCallController::class, 'agents']);
+    Route::post('live/{call}/hold', [Agent\LiveCallController::class, 'hold'])->middleware('throttle:60,1');
+    Route::post('live/{call}/resume', [Agent\LiveCallController::class, 'resume'])->middleware('throttle:60,1');
+    Route::post('live/{call}/transfer', [Agent\LiveCallController::class, 'transfer'])->middleware('throttle:30,1');
     Route::post('status', [Agent\HomeController::class, 'status']);
     Route::post('language', [Agent\HomeController::class, 'language']);
     Route::get('calls', [Agent\HomeController::class, 'calls'])->name('calls');

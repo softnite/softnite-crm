@@ -54,8 +54,8 @@ class CallFlowRequest extends FormRequest
     {
         $data = $this->safe()->except('number_ids');
         $data['menu'] = $this->menu($this->input('menu'));
-        $data['welcome_audio'] = $this->audio($data['welcome_audio'] ?? null);
-        $data['closed_audio'] = $this->audio($data['closed_audio'] ?? null);
+        $data['welcome_audio'] = self::ownAudio($data['welcome_audio'] ?? null);
+        $data['closed_audio'] = self::ownAudio($data['closed_audio'] ?? null);
 
         return $data;
     }
@@ -77,7 +77,7 @@ class CallFlowRequest extends FormRequest
             $options[$clean['key']] = $clean;
         }
 
-        return ['say' => $this->text($menu['say'] ?? null), 'audio' => $this->audio($menu['audio'] ?? null), 'options' => array_values($options)];
+        return ['say' => $this->text($menu['say'] ?? null), 'audio' => self::ownAudio($menu['audio'] ?? null), 'options' => array_values($options)];
     }
 
     /** One key: it opens another menu, or sends the call to a department. */
@@ -103,7 +103,7 @@ class CallFlowRequest extends FormRequest
             'label' => $label,
             'language' => in_array($language, Languages::codes(), true) ? $language : null,
             'say' => $this->text($option['say'] ?? null),
-            'audio' => $this->audio($option['audio'] ?? null),
+            'audio' => self::ownAudio($option['audio'] ?? null),
             'action' => $inner ? 'menu' : 'department',
             'group_id' => $groupId,
             'campaign_id' => Campaign::whereKey((int) ($option['campaign_id'] ?? 0))->value('id'),
@@ -117,7 +117,7 @@ class CallFlowRequest extends FormRequest
     }
 
     /** Only a file this Admin uploaded. */
-    private function audio(mixed $path): ?string
+    public static function ownAudio(mixed $path): ?string
     {
         return is_string($path) && preg_match('#^'.preg_quote(self::audioFolder(), '#').'/[A-Za-z0-9]+\.[a-z0-9]{2,4}$#', $path) ? $path : null;
     }

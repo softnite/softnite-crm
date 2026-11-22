@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Support\Phone;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
@@ -45,6 +46,12 @@ class CallLog extends Model
         return $this->belongsTo(User::class, 'agent_id');
     }
 
+    /** One part per agent who had the call, in order. */
+    public function legs(): HasMany
+    {
+        return $this->hasMany(CallLeg::class)->orderBy('id');
+    }
+
     public function quality(): HasOne
     {
         return $this->hasOne(QualityScore::class);
@@ -81,6 +88,7 @@ class CallLog extends Model
             'total_seconds' => $this->total_seconds,
             'has_recording' => (bool) $this->recording_url,
             'quality' => $this->quality?->total,
+            'transfers' => (int) ($this->transfers_count ?? 0),
             'charged' => (float) $this->charged_amount,
             'ai_total' => $this->relationLoaded('aiReview') ? $this->aiReview?->total : null,
             'ai_summary' => $this->relationLoaded('aiReview') ? $this->aiReview?->summary : null,
