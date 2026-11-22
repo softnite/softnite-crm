@@ -82,33 +82,25 @@ export interface CallRow {
     remarks?: string | null;
 }
 
-/** A ticket (service request) in a list. */
-export interface TicketRow {
+/** A partner's service request (App\Models\Ticket). */
+export type ServiceRequestType = {
+    group: string;
+    name: string;
+    needs: 'services' | 'agent' | 'number' | null;
+    answers: Record<string, string>;
+};
+export type ServiceRequest = {
     id: number;
+    no: string;
+    type: string;
     subject: string;
-    category: string;
-    priority: string;
     status: string;
-    updated_at: string;
-    replies_count: number;
-    partner: { name: string } | null;
-    campaign: { name: string } | null;
-    author: { name: string } | null;
-}
-
-/** A ticket with its whole conversation. */
-export interface TicketDetail {
-    id: number;
-    subject: string;
-    category: string;
-    priority: string;
-    status: string;
-    partner: { name: string } | null;
-    campaign: { name: string } | null;
-    replies: {
-        id: number;
-        body: string;
-        created_at: string;
-        user: { id: number; name: string; role: string } | null;
-    }[];
-}
+    partner: string | null;
+    created_at: string;
+    details: {
+        services?: { id: number; name: string; grade: string; price: number }[];
+        agent?: { id: number; name: string; code: string };
+        number?: string;
+    };
+    history: { at: string | null; by: string | null; text: string; status: string | null }[];
+};

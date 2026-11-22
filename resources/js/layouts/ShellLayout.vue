@@ -86,7 +86,7 @@ const sections = computed<Section[]>(() => {
                 items: [
                     { label: 'Dashboard', href: '/partner', icon: Gauge },
                     { label: 'Calls', href: '/partner/calls', icon: PhoneCall },
-                    { label: 'Tickets', href: '/partner/tickets', icon: LifeBuoy },
+                    { label: 'Service requests', href: '/partner/tickets', icon: LifeBuoy },
                     { label: 'Bills & documents', href: '/partner/billing', icon: Receipt },
                     { label: 'Bank remittance', href: '/partner/remittances', icon: Landmark },
                     { label: 'TDS certificates', href: '/partner/tds', icon: FileBadge },

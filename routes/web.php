@@ -244,8 +244,8 @@ Route::middleware(['auth', 'role:manager', 'menu'])
         Route::post('website/pages', [Admin\SiteController::class, 'savePage']);
 
         Route::get('tickets', [TicketController::class, 'index'])->name('tickets');
-        Route::get('tickets/{ticket}', [TicketController::class, 'show']);
-        Route::post('tickets/{ticket}/reply', [TicketController::class, 'reply']);
+        Route::get('tickets/export', [TicketController::class, 'export'])->middleware('throttle:10,1');
+        Route::put('tickets/{ticket}', [TicketController::class, 'update']);
         Route::get('chat', [ChatController::class, 'index'])->name('chat');
         Route::get('chat/contacts', [ChatController::class, 'contactsJson']);
         Route::get('chat/{user}', [ChatController::class, 'thread']);
@@ -270,8 +270,7 @@ Route::middleware(['auth', 'role:partner'])
         Route::get('calls/{call}/recording', [Partner\PortalController::class, 'recording']);
         Route::get('tickets', [TicketController::class, 'index'])->name('tickets');
         Route::post('tickets', [TicketController::class, 'store']);
-        Route::get('tickets/{ticket}', [TicketController::class, 'show']);
-        Route::post('tickets/{ticket}/reply', [TicketController::class, 'reply']);
+        Route::get('tickets/export', [TicketController::class, 'export'])->middleware('throttle:10,1');
         Route::get('remittances', [Partner\MoneyController::class, 'remittances'])->name('remittances');
         Route::post('remittances', [Partner\MoneyController::class, 'storeRemittance']);
         Route::get('remittances/{remittance}/slip', [Partner\MoneyController::class, 'remittanceSlip']);

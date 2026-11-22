@@ -39,7 +39,7 @@ class PortalController extends Controller
                 ])
                 ->latest()
                 ->get(),
-            'openTickets' => Ticket::where('partner_id', $partnerId)->where('status', '!=', 'closed')->count(),
+            'openTickets' => Ticket::where('partner_id', $partnerId)->where('status', 'open')->count(),
             'unpaid' => (float) Invoice::where('partner_id', $partnerId)->where('status', 'unpaid')->sum('total'),
         ]);
     }

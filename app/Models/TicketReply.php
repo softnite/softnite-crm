@@ -10,7 +10,7 @@ class TicketReply extends Model
 {
     public const UPDATED_AT = null;
 
-    protected $fillable = ['ticket_id', 'user_id', 'body'];
+    protected $fillable = ['ticket_id', 'user_id', 'body', 'status'];
 
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
