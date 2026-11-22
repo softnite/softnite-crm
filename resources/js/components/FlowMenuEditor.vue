@@ -5,7 +5,7 @@
  */
 import { CornerDownRight, Plus, Trash2 } from '@lucide/vue';
 import FlowAudio from '@/components/FlowAudio.vue';
-import { allKeys, emptyMenu, newOption } from '@/lib/callFlow';
+import { allKeys, emptyMenu, newOption, suggestWords } from '@/lib/callFlow';
 import type { FlowMenu, FlowOption } from '@/lib/callFlow';
 import { useT } from '@/lib/i18n';
 import type { Language } from '@/types';
@@ -14,6 +14,7 @@ const props = defineProps<{
     menu: FlowMenu;
     depth: number;
     maxDepth: number;
+    language: string; // the language the caller chose before this menu
     departments: { id: number; name: string; users_count: number }[];
     campaigns: { id: number; name: string }[];
     languages: Language[];
@@ -53,9 +54,9 @@ const unusedLanguages = () => props.languages.filter((l) => !props.menu.options.
 
         <div v-for="(option, i) in menu.options" :key="i" class="rounded-2xl border p-3" :class="depth > 1 ? 'bg-white' : 'bg-gray-50/60'">
             <div class="flex items-start gap-2">
-                <label class="text-center text-[11px] text-muted">{{ t('Key') }}<select v-model="option.key" class="input w-14 px-2 py-2 text-center text-lg text-ink"><option v-for="key in allKeys" :key="key" :value="key">{{ key }}</option></select></label>
+                <label class="shrink-0 text-[11px] text-muted">{{ t('Key') }}<select v-model="option.key" class="input block w-16 px-2 py-2 text-center text-lg text-ink"><option v-for="key in allKeys" :key="key" :value="key">{{ key }}</option></select></label>
                 <div class="grid flex-1 gap-2 sm:grid-cols-2">
-                    <label class="text-[11px] text-muted">{{ t('Name') }}<input v-model="option.label" class="input py-2 text-sm text-ink" maxlength="40" required :placeholder="t('e.g. Hindi, Sales')" /></label>
+                    <label class="text-[11px] text-muted">{{ t('Name') }}<input v-model="option.label" class="input py-2 text-sm text-ink" maxlength="40" required @change="suggestWords(option, language)" :placeholder="t('e.g. Hindi, Sales')" /></label>
                     <label class="text-[11px] text-muted">{{ t('Language after this key') }}<select v-model="option.language" class="input py-2 text-sm text-ink"><option :value="null">{{ t('No change') }}</option><option v-for="l in languages" :key="l.code" :value="l.code">{{ l.name }} · {{ l.english }}</option></select></label>
                     <div class="sm:col-span-2">
                         <label class="text-[11px] text-muted">{{ t('What the caller hears for this key') }}<input v-model="option.say" class="input py-2 text-sm text-ink" maxlength="1000" /></label>
@@ -79,7 +80,7 @@ const unusedLanguages = () => props.languages.filter((l) => !props.menu.options.
 
             <div v-if="option.action === 'menu' && option.menu" class="mt-3 border-l-2 border-brand/30 pl-3">
                 <p class="mb-2 flex items-center gap-1 text-xs font-medium text-brand"><CornerDownRight class="size-4" /> {{ t('Menu after key :key', { key: option.key }) }} {{ option.label }}</p>
-                <FlowMenuEditor :menu="option.menu" :depth="depth + 1" :max-depth="maxDepth" :departments="departments" :campaigns="campaigns" :languages="languages" />
+                <FlowMenuEditor :menu="option.menu" :depth="depth + 1" :max-depth="maxDepth" :language="option.language ?? language" :departments="departments" :campaigns="campaigns" :languages="languages" />
             </div>
         </div>
 

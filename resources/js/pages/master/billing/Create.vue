@@ -123,12 +123,12 @@ const details = computed<[string, string][]>(() => {
         <Link href="/master/billing" class="btn-light"><ArrowLeft class="size-4" /> {{ t('Billing') }}</Link>
     </PageHeader>
 
-    <form class="grid gap-5 lg:grid-cols-[1fr_21rem]" @submit.prevent="form.post('/master/billing')">
+    <form class="grid gap-5 lg:grid-cols-[1fr_20rem]" @submit.prevent="form.post('/master/billing')">
         <div class="card grid h-fit gap-4 p-5 sm:grid-cols-2">
             <Field class="sm:col-span-2" :label="t('Admin')" :error="form.errors.tenant_id">
                 <SearchSelect v-model="form.tenant_id" :options="admins" :placeholder="t('Type the Admin\'s name')" />
             </Field>
-            <dl v-if="admin" class="grid gap-x-4 gap-y-1 rounded-2xl bg-wash/60 p-4 text-sm sm:col-span-2 sm:grid-cols-2">
+            <dl v-if="admin" class="grid gap-x-4 gap-y-1 rounded-2xl bg-wash/60 p-4 text-sm sm:col-span-2 xl:grid-cols-2">
                 <div v-for="[name, value] in details" :key="name" class="flex gap-2"><dt class="w-20 shrink-0 text-muted">{{ name }}</dt><dd class="min-w-0 break-words text-ink">{{ value }}</dd></div>
             </dl>
             <p v-if="admin?.unpaid.length" class="rounded-xl bg-warn-soft p-3 text-sm text-warn sm:col-span-2">

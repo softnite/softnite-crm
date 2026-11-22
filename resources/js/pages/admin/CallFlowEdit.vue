@@ -70,7 +70,7 @@ function remove() {
 
     <p v-if="!departments.length" class="mb-4 rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn">{{ t('Make a department with agents first — keys send calls to a department.') }} <Link href="/admin/groups" class="font-medium underline">{{ t('Departments') }}</Link></p>
 
-    <div class="grid gap-5 lg:grid-cols-[1fr_20rem]">
+    <div class="grid gap-5 xl:grid-cols-[1fr_20rem]">
         <form class="space-y-5" @submit.prevent="save">
             <section class="card space-y-3 p-5">
                 <p class="flex items-center gap-2 font-medium text-ink"><PhoneIncoming class="size-4 text-brand" /> 1. {{ t('Name and incoming numbers') }}</p>
@@ -99,7 +99,7 @@ function remove() {
             <section class="card space-y-3 p-5">
                 <p class="flex items-center gap-2 font-medium text-ink"><ListTree class="size-4 text-brand" /> 3. {{ t('Languages and keys') }}</p>
                 <p class="text-xs text-muted">{{ t('Example: key 1 English, key 2 Hindi. Each key rings a department (agents who speak that language first), or opens another menu like Sales / Support.') }}</p>
-                <FlowMenuEditor :menu="menu" :depth="1" :max-depth="maxDepth" :departments="departments" :campaigns="campaigns" :languages="languages" />
+                <FlowMenuEditor :menu="menu" :depth="1" :max-depth="maxDepth" :language="form.welcome_language" :departments="departments" :campaigns="campaigns" :languages="languages" />
                 <p v-if="errors.menu" class="text-sm text-brand">{{ errors.menu }}</p>
                 <Field :label="menu.options.length ? t('If the caller presses no key, ring') : t('No keys: the call rings')">
                     <select v-model="form.group_id" class="input"><option :value="null">—</option><option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }} ({{ t(':count agents', { count: d.users_count }) }})</option></select>
@@ -128,6 +128,6 @@ function remove() {
             </div>
         </form>
 
-        <div class="lg:sticky lg:top-6 lg:h-fit"><FlowTryIt :flow-id="flow.id" /></div>
+        <div class="xl:sticky xl:top-6 xl:h-fit"><FlowTryIt :flow-id="flow.id" /></div>
     </div>
 </template>

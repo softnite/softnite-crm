@@ -25,9 +25,9 @@ const form = useForm({ name: '' });
 
     <!-- The order to set it up -->
     <div class="mb-5 grid gap-3 md:grid-cols-3">
-        <Link href="/admin/numbers" class="card flex gap-3 p-4 hover:border-brand/40"><PhoneIncoming class="size-5 text-brand" /><div><p class="font-medium text-ink">1. {{ t('Incoming numbers') }}</p><p class="text-xs text-muted">{{ incomingCount ? t(':count numbers from Softnite', { count: incomingCount }) : t('None yet — ask Softnite.') }}</p></div></Link>
-        <Link href="/admin/groups" class="card flex gap-3 p-4 hover:border-brand/40"><Headphones class="size-5 text-brand" /><div><p class="font-medium text-ink">2. {{ t('Departments and their agents') }}</p><p class="text-xs text-muted">{{ departmentCount ? t(':count departments', { count: departmentCount }) : t('Make one first, e.g. Sales.') }}</p></div></Link>
-        <div class="card flex gap-3 p-4"><Workflow class="size-5 text-brand" /><div><p class="font-medium text-ink">3. {{ t('Call flow') }}</p><p class="text-xs text-muted">{{ t('Welcome message, languages, keys, working hours.') }}</p></div></div>
+        <Link href="/admin/numbers" class="card flex gap-3 p-4 hover:border-brand/40"><PhoneIncoming class="size-5 shrink-0 text-brand" /><div><p class="font-medium text-ink">1. {{ t('Incoming numbers') }}</p><p class="text-xs text-muted">{{ incomingCount ? t(':count numbers from Softnite', { count: incomingCount }) : t('None yet — ask Softnite.') }}</p></div></Link>
+        <Link href="/admin/groups" class="card flex gap-3 p-4 hover:border-brand/40"><Headphones class="size-5 shrink-0 text-brand" /><div><p class="font-medium text-ink">2. {{ t('Departments and their agents') }}</p><p class="text-xs text-muted">{{ departmentCount ? t(':count departments', { count: departmentCount }) : t('Make one first, e.g. Sales.') }}</p></div></Link>
+        <div class="card flex gap-3 p-4"><Workflow class="size-5 shrink-0 text-brand" /><div><p class="font-medium text-ink">3. {{ t('Call flow') }}</p><p class="text-xs text-muted">{{ t('Welcome message, languages, keys, working hours.') }}</p></div></div>
     </div>
 
     <p v-if="freeNumbers.length" class="mb-4 rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn">{{ t('Without a call flow: :numbers', { numbers: freeNumbers.join(', ') }) }}</p>

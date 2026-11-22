@@ -112,9 +112,9 @@ function loginAs(a: Admin) {
         <EmptyState v-if="!admins.length" :title="t('No Admins yet')" :icon="Building2" />
         <div v-else class="overflow-x-auto">
             <table class="table">
-                <thead><tr><th>{{ t('Company') }}</th><th>{{ t('Contact') }}</th><th>{{ t('Package') }}</th><th class="text-right">{{ t('Wallet') }}</th><th></th></tr></thead>
+                <thead class="max-md:hidden"><tr><th>{{ t('Company') }}</th><th>{{ t('Contact') }}</th><th>{{ t('Package') }}</th><th class="text-right">{{ t('Wallet') }}</th><th></th></tr></thead>
                 <tbody>
-                    <tr v-for="a in admins" :key="a.id">
+                    <tr class="max-md:flex max-md:flex-col max-md:items-start" v-for="a in admins" :key="a.id">
                         <td>
                             <div class="flex items-center gap-2">
                                 <img v-if="a.logo" :src="a.logo" alt="" class="size-8 rounded-lg border object-contain" />
@@ -129,13 +129,13 @@ function loginAs(a: Admin) {
                             <p>{{ a.package ?? '—' }}</p><p class="text-xs whitespace-nowrap text-muted">{{ a.expiry_date ? date(a.expiry_date) : '' }}</p>
                             <p class="text-xs whitespace-nowrap text-muted">{{ t('Numbers: :in in · :out out', { in: a.incoming_ids.length, out: a.outgoing_ids.length }) }}</p>
                         </td>
-                        <td class="text-right">
+                        <td class="md:text-right">
                             <p class="font-medium tabular-nums" :class="a.balance < 0 ? 'text-brand' : 'text-ink'">₹{{ number(a.balance) }}</p>
                             <p v-if="a.video_enabled" class="text-xs whitespace-nowrap text-muted">{{ t('Video calls') }} ₹{{ a.video_rate }}/{{ t('min') }}</p>
                         </td>
                         <td>
                             <!-- Always in view: the buttons wrap instead of sliding out on small screens -->
-                            <div class="flex max-w-64 flex-wrap justify-end gap-1">
+                            <div class="flex max-w-64 flex-wrap gap-1 md:justify-end">
                                 <button class="btn-ghost btn-sm" @click="edit(a)"><Pencil class="size-4" /> {{ t('Edit') }}</button>
                                 <button class="btn-ghost btn-sm" @click="openReset(a)"><KeyRound class="size-4" /> {{ t('Reset password') }}</button>
                                 <Link :href="`/master/admins/${a.id}/wallet`" class="btn-ghost btn-sm"><Wallet class="size-4" /> {{ t('Wallet') }}</Link>
@@ -148,7 +148,7 @@ function loginAs(a: Admin) {
         </div>
     </div>
 
-    <Modal :open="createOpen" :title="t('Add Admin')" @close="createOpen = false">
+    <Modal :open="createOpen" :title="t('Add Admin')" wide @close="createOpen = false">
         <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="create">
             <Field class="sm:col-span-2" :label="t('Company name')" :error="createForm.errors.company_name">
                 <input v-model="createForm.company_name" class="input" required @blur="suggestCode" />
@@ -180,7 +180,7 @@ function loginAs(a: Admin) {
         </form>
     </Modal>
 
-    <Modal :open="!!editing" :title="t('Edit :name', { name: editing?.company_name ?? '' })" @close="editing = null">
+    <Modal :open="!!editing" :title="t('Edit :name', { name: editing?.company_name ?? '' })" wide @close="editing = null">
         <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="save">
             <Field class="sm:col-span-2" :label="t('Company name')" :error="editForm.errors.company_name"><input v-model="editForm.company_name" class="input" required /></Field>
             <Field :label="t('Contact person')"><input v-model="editForm.contact_person" class="input" required /></Field>

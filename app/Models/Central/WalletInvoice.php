@@ -67,7 +67,7 @@ class WalletInvoice extends Model
     public function billLines(): array
     {
         return $this->lines ?: [[
-            'label' => $this->isRenewal() ? "Softnite CRM — {$this->package_name} plan" : 'Softnite CRM — wallet recharge',
+            'label' => $this->isRenewal() ? "Softnite CRM — {$this->package_name} package" : 'Softnite CRM — wallet recharge',
             'detail' => $this->isRenewal()
                 ? "{$this->seats} human".($this->ai_seats ? " + {$this->ai_seats} AI" : '')." agents × {$this->months} month(s)"
                 : 'Prepaid credit for paid services; added to the wallet when paid',

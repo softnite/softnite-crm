@@ -104,9 +104,9 @@ function remove(row: Row) {
         </EmptyState>
         <div v-else class="overflow-x-auto">
             <table class="table">
-                <thead><tr><th>{{ t('Number') }}</th><th>{{ t('Operator') }}</th><th>{{ t('Given to') }}</th><th>{{ t('Status') }}</th><th></th></tr></thead>
+                <thead class="max-md:hidden"><tr><th>{{ t('Number') }}</th><th>{{ t('Operator') }}</th><th>{{ t('Given to') }}</th><th>{{ t('Status') }}</th><th></th></tr></thead>
                 <tbody>
-                    <tr v-for="n in numbers.data" :key="n.id" :class="!n.is_active && 'opacity-60'">
+                    <tr class="max-md:flex max-md:flex-col max-md:items-start" v-for="n in numbers.data" :key="n.id" :class="!n.is_active && 'opacity-60'">
                         <td>
                             <p class="font-medium text-ink tabular-nums">{{ n.number }}</p>
                             <p class="flex items-center gap-1 text-xs text-muted"><component :is="n.direction === 'in' ? PhoneIncoming : PhoneOutgoing" class="size-3.5" /> {{ n.direction === 'in' ? t('Incoming') : t('Outgoing') }}</p>
@@ -118,7 +118,7 @@ function remove(row: Row) {
                         </td>
                         <td><span :class="n.is_active ? 'pill-green' : 'pill-grey'">{{ n.is_active ? t('Active') : t('Off') }}</span></td>
                         <td>
-                            <div class="flex max-w-60 flex-wrap justify-end gap-1">
+                            <div class="flex max-w-60 flex-wrap gap-1 md:justify-end">
                                 <button class="btn-ghost btn-sm" @click="start(n)"><Pencil class="size-4" /> {{ t('Edit') }}</button>
                                 <button class="btn-ghost btn-sm" @click="router.post(`/master/numbers/${n.id}/toggle`, {}, { preserveScroll: true })"><Power class="size-4" /> {{ n.is_active ? t('Deactivate') : t('Activate') }}</button>
                                 <button v-if="n.admin" class="btn-ghost btn-sm" @click="release(n)"><Undo2 class="size-4" /> {{ t('Release') }}</button>

@@ -38,6 +38,28 @@ export const languagePrompt: Record<string, (key: string) => string> = {
     pa: (key) => `ਪੰਜਾਬੀ ਲਈ ${key} ਦਬਾਓ।`,
 };
 
+/** "For Sales, press 1" in the language of the menu: the suggestion when a key gets its name. */
+const namePrompt: Record<string, (name: string, key: string) => string> = {
+    en: (name, key) => `For ${name}, press ${key}.`,
+    hi: (name, key) => `${name} के लिए ${key} दबाएँ।`,
+    kn: (name, key) => `${name}ಗಾಗಿ ${key} ಒತ್ತಿ.`,
+    ta: (name, key) => `${name} என்றால் ${key} அழுத்தவும்.`,
+    te: (name, key) => `${name} కోసం ${key} నొక్కండి.`,
+    ml: (name, key) => `${name} ആണെങ്കിൽ ${key} അമർത്തുക.`,
+    bn: (name, key) => `${name}-এর জন্য ${key} টিপুন।`,
+    or: (name, key) => `${name} ପାଇଁ ${key} ଦବାନ୍ତୁ।`,
+    as: (name, key) => `${name}ৰ বাবে ${key} টিপক।`,
+    gu: (name, key) => `${name} માટે ${key} દબાવો.`,
+    mr: (name, key) => `${name} साठी ${key} दाबा.`,
+    pa: (name, key) => `${name} ਲਈ ${key} ਦਬਾਓ।`,
+};
+
+export function suggestWords(option: FlowOption, menuLanguage: string): void {
+    if (option.label && !option.say && !option.audio) {
+        option.say = (namePrompt[menuLanguage] ?? namePrompt.en)(option.label, option.key);
+    }
+}
+
 export function newOption(menu: FlowMenu, language: { code: string; name: string } | null = null): FlowOption {
     const key = nextKey(menu);
 

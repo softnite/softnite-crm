@@ -124,7 +124,7 @@ class WalletRecharge
 
         $lines = [
             [
-                'label' => "Softnite CRM — {$package->name} plan",
+                'label' => "Softnite CRM — {$package->name} package",
                 'detail' => "$seats human".($aiSeats ? " + $aiSeats AI" : '')." agents × $months month(s)",
                 'amount' => round($planAmount ?? $perMonth * $months, 2),
             ],
@@ -151,7 +151,7 @@ class WalletRecharge
         $invoice->update([
             'kind' => WalletInvoice::KIND_RENEWAL, 'package_id' => $package->id, 'package_name' => $package->name,
             'months' => $months, 'seats' => $quote['seats'], 'ai_seats' => $quote['ai_seats'], 'period_from' => $from, 'period_to' => $to, 'lines' => $quote['lines'],
-            'notes' => "Softnite CRM {$package->name} plan — {$quote['seats']} human + {$quote['ai_seats']} AI agents × $months month(s)",
+            'notes' => null, // the lines say it all
         ]);
 
         return $invoice->fresh();
