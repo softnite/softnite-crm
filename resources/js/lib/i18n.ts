@@ -13,7 +13,9 @@ export function useT() {
 
     function t(text: string, replace: Record<string, string | number> = {}): string {
         let out = page.props.translations?.[text] ?? text;
-        for (const [key, value] of Object.entries(replace)) {
+        // Longer names first, so ":price" is not replaced inside ":prices"
+        const values = Object.entries(replace).sort(([a], [b]) => b.length - a.length);
+        for (const [key, value] of values) {
             out = out.replaceAll(`:${key}`, String(value));
         }
 

@@ -33,13 +33,13 @@ wallet billing).
 | Campaign, script, Q&A per language | built; the partner types each language |
 | Lead upload with agent ID, transfer | built |
 | Outgoing / incoming lead report | built |
-| "Listen in the desired language" | NOT built: needs speech translation (a paid AI service) |
+| "Listen in the desired language" | built with Sarvam AI (each Admin's own key, no key yet): tested with pretend answers only |
 | Scores: 5 points, call-missing counted by the software | built |
 | Quality, productivity, attendance reports | built |
 | Chat, video call, group chat | built; GROUP VIDEO CALL is not built (needs a media server) |
 | Training videos, revoke, 90 days | built |
 | Remittance, TDS, documents by month | built |
-| Alerts: leave, idle 20 min, missed call, missed call-back | built in the app and by email; WhatsApp is not (needs a provider) |
+| Alerts: leave, idle 20 min, missed call, missed call-back | built in the app, on the phone (push), by email and on WhatsApp (each Admin's own Meta account) |
 
 ## Agent app (p.8–9)
 
@@ -51,10 +51,10 @@ wallet billing).
 | Incoming leads | built |
 | Leave, attendance, salary | built |
 | Partner's videos | built |
-| Notifications | built in the app and by email; not on WhatsApp, and not on a phone whose app is closed (push) |
+| Notifications | built in the app, on the phone (push), by email and on WhatsApp |
 
 Tests do not use a real operator, Razorpay, Zoho, mail server or WhatsApp.
-New Admin and partner sentences (about 190) are English in the other 11 languages; the agent app is translated.
+All sentences are in the 12 languages, except about 38 technical ones of the WhatsApp and Sarvam setup.
 
 ## From the plan page and the reference files
 
@@ -103,7 +103,13 @@ Still open:
 | Agent to agent transfer of a live call | built, tested; waits for the operator's API |
 | Admin sees each agent, time, talk and hold of a call | built, tested, used by hand |
 
-## To build after the first live upload (owner, 22 Nov 2026)
+## Asked on 22 Nov, evening
 
-- Admin uploads training for its agents: PDF, audio and video. Only the chosen agents see it (several can be chosen).
-  The agent reads or listens in the language the agent wants. Noted only, not started.
+| Asked | State |
+|---|---|
+| Admin training: PDF, audio, video, chosen agents, several languages | built, tested, used by hand. One file per language is uploaded; there is no automatic translation of a file |
+| Expired Admin logs in and sees only Renew | built, tested, used by hand |
+| Renewal from the wallet | built, tested, used by hand |
+| Yearly maintenance bill | built, tested; price in Master -> Packages, the first year is in the price |
+| Group video call | not built: waits for the media server |
+| Airtel / Vodafone switch | later, with the operator APIs |
