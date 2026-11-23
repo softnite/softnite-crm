@@ -1,5 +1,6 @@
 # Sends ONLY the code that changed since the last push to the live server and applies it.
-# You type the SSH password twice (upload + apply). Nothing else is needed - no zip, no server team.
+# You type the SSH key's passphrase twice (upload + apply). Nothing else is needed - no zip, no server team.
+# Login is with the key %USERPROFILE%\.ssh\softnite_key (since 23 Nov 2026); without that file, the password as before.
 #
 #   powershell -ExecutionPolicy Bypass -File "C:\erp\softnite-crm\deploy\push-to-server.ps1"
 #
@@ -22,6 +23,8 @@ $HostIp = $server.host
 $Port = $server.port
 $User = $server.user
 $RemoteApp = $server.folder
+$Key = Join-Path $env:USERPROFILE '.ssh\softnite_key'
+$KeyArgs = @(if (Test-Path $Key) { '-i', $Key })
 
 # Laragon is at D:\laragon on the old PC and C:\laragon on the new one - whichever exists is used.
 foreach ($lg in 'C:\laragon', 'D:\laragon') {
@@ -97,7 +100,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Packing the files failed.' }
 
     Write-Host '==> Upload (type the SSH password):'
-    scp -P $Port $tmp "${User}@${HostIp}:~/softnite-crm-push.tgz"
+    scp @KeyArgs -P $Port $tmp "${User}@${HostIp}:~/softnite-crm-push.tgz"
     if ($LASTEXITCODE -ne 0) { Remove-Item $tmp; throw 'Upload failed.' }
     Remove-Item $tmp
 
@@ -106,7 +109,7 @@ try {
     if ($gone) { Write-Host "==> Removing $($gone.Count) deleted file(s) on the server."; $gone | ForEach-Object { Write-Host "    $_" } }
     $apply = "cd $RemoteApp && tar -xzf ~/softnite-crm-push.tgz && rm ~/softnite-crm-push.tgz$remove$composer && php artisan migrate --force && php artisan tenants:migrate --force && php artisan optimize && echo PUSH-OK"
     Write-Host '==> Apply on the server (type the SSH password again):'
-    ssh -p $Port "${User}@${HostIp}" $apply
+    ssh @KeyArgs -p $Port "${User}@${HostIp}" $apply
     if ($LASTEXITCODE -ne 0) { throw 'Applying on the server failed - read the message above.' }
 
     Set-Content $marker $head
