@@ -57,8 +57,11 @@ $needsComposer = [bool]($files | Where-Object { $_ -match '^composer\.(json|lock
 $send = @($files | Where-Object { $_ -notmatch '^resources/(js|css)/' -and $_ -notmatch '^(package(-lock)?\.json|vite\.config\..*|tsconfig\.json|eslint\.config\..*)$' })
 if (-not $send -and -not $needsBuild) { Write-Host 'Only notes/tests changed - nothing to send.'; Set-Content $marker $head; exit 0 }
 
-# Clean copy of the last commit.
-$work = Join-Path $env:TEMP "softnite-crm-push-$head"
+# Clean copy of the last commit, next to the project (C:\erp\_softnite-crm-push-<commit>). Not in %TEMP%: the user
+# folder is "MY PC", so %TEMP% is the short name C:\Users\MYPC~1\... and Windows PowerShell 5.1's Push-Location
+# refuses such a path ("An object at the specified path C:\Users\MYPC~1 does not exist", 11 Dec 2026; the ERP's push
+# script had the same fix on 4 Dec).
+$work = Join-Path (Split-Path $root -Parent) "_softnite-crm-push-$head"
 # A copy left by a stopped push still has links to the real node_modules / vendor: unlink them FIRST (rmdir removes
 # only the link), otherwise deleting the copy would empty the real folders (happened 12 Nov).
 function Remove-PushLinks([string]$dir) {
