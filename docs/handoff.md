@@ -52,10 +52,10 @@
 |---|---|
 | Server | `103.139.75.99`, SSH port **2283** (22 बंद है) |
 | User / folder | `crm-softnite` · `/home/crm-softnite/public_html` |
-| Live पर code | commit **3074bd6** (ZIP `softnite-crm-20261122-2134.zip`, server team ने 23 Nov को लगाया) |
+| Live पर code | commit **45f451a** (11 Dec को owner ने push script से भेजा; पहले 3074bd6, ZIP से 23 Nov) |
 | बाहर से जाँचा (23 Nov) | `/up` 200, `/login` 200, `/.env` 404, PHP 8.3, scheduler हर मिनट |
 | Security check में बाकी | `VI_ALLOWED_IPS` खाली, Master पर 2-step नहीं |
-| Push की setting | `deploy/server.json` (git में नहीं), आख़िरी push का निशान `deploy/.last-pushed` = 3074bd6 |
+| Push की setting | `deploy/server.json` (git में नहीं), आख़िरी push का निशान `deploy/.last-pushed` = 45f451a |
 
 **Live पर बदलाव कैसे जाता है**
 
@@ -102,7 +102,7 @@ powershell -ExecutionPolicy Bypass -File "C:\erp\softnite-crm\deploy\push-to-ser
 - [ ] Group video call रिकॉर्ड नहीं होती (PDF में भी नहीं माँगा था)।
 - [ ] Training file का अपने-आप अनुवाद नहीं होता; हर भाषा की file अलग डालनी होती है।
 - [ ] "हर agent को कम से कम 2 नंबर" लागू नहीं (आपने 22 Nov को ठीक कहा)।
-- [ ] Commit `a4d7955` (push script) live पर नहीं है; ज़रूरत भी नहीं, यह सिर्फ़ इसी computer पर चलता है।
+- [x] Push script अब temporary copy `C:\erp\_softnite-crm-push-<commit>` में बनाता है, `%TEMP%` में नहीं ("MY PC" वाले user folder का छोटा नाम `MYPC~1` PowerShell 5.1 में नहीं चलता), 45f451a।
 
 ---
 
