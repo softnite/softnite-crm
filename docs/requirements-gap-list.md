@@ -70,10 +70,16 @@ The call routing part (IVR, next agent, queue) needs an operator API; VI's docum
 Fixed on 22 Nov (with tests): billing hold could be passed with a trusted computer; operator webhooks accepted any sender;
 wallet repeat check was outside the lock; tests ran on the working database.
 
+Fixed on 11 Dec (with tests):
+2. Switching 2-step verification on now asks for the password too (like switching it off), so an open screen alone
+   cannot tie the login to another phone (`TwoFactorController::start`, `NewServerTest`).
+3. Tests for agent fees (`AgentFeeTest`: month in advance, absent days back, switch-off days back, next month, hold)
+   and the GST bill numbers (`BillNumbersTest`: CGST + SGST / IGST always add up, the bill page shows the saved amounts).
+
 Still open:
-2. 2-step verification can be set up again without the password.
-3. No tests yet for: agent fees, GST bill PDF numbers.
-4. Master screens (numbers, billing) and the newest sentences (hold, transfer, call details) are in English only.
+4. 189 sentences are in English only (counted 11 Dec): most are Master screens (numbers, billing, packages, paid
+   services: only Softnite uses them), about 45 are the Admin's WhatsApp setup and its messages. Waits for the
+   owner's choice: Master in English is fine?
 6. Razorpay links, Zoho and email were tested with fake answers only; no real key has been used.
 7. Hold, transfer and voicemail: the software side is ready, but they work only when the operator gives an API; tested
    with pretend answers only.

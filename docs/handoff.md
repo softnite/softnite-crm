@@ -96,9 +96,9 @@ powershell -ExecutionPolicy Bypass -File "C:\erp\softnite-crm\deploy\push-to-ser
 
 ### 4.3 पता है, अभी ठीक नहीं
 
-- [ ] 2-step verification दोबारा चालू करते समय password नहीं पूछा जाता।
-- [ ] Agent fees और GST बिल PDF के अंकों के tests नहीं हैं।
-- [ ] Master की कुछ स्क्रीन और WhatsApp/Sarvam setup के करीब 38 तकनीकी वाक्य सिर्फ़ English में हैं।
+- [x] 2-step verification चालू करते समय भी अब password पूछा जाता है (11 Dec)।
+- [x] Agent fees और GST बिल के अंकों के tests बन गए: `AgentFeeTest`, `BillNumbersTest` (11 Dec)।
+- [ ] 189 वाक्य सिर्फ़ English में हैं (11 Dec गिने): ज़्यादातर Master की स्क्रीन (सिर्फ़ Softnite देखता है), करीब 45 Admin → WhatsApp setup के। Master English में ठीक है या नहीं, आप बताएँगे।
 - [ ] Group video call रिकॉर्ड नहीं होती (PDF में भी नहीं माँगा था)।
 - [ ] Training file का अपने-आप अनुवाद नहीं होता; हर भाषा की file अलग डालनी होती है।
 - [ ] "हर agent को कम से कम 2 नंबर" लागू नहीं (आपने 22 Nov को ठीक कहा)।

@@ -35,6 +35,10 @@ use Illuminate\Support\Carbon;
  * @property ?Carbon $status_changed_at
  * @property ?Carbon $last_seen_at
  * @property bool $is_active
+ * @property ?Carbon $cycle_start first day of the agent's paid month (wallet billing)
+ * @property ?Carbon $billed_until last paid day
+ * @property string $monthly_fee decimal, what the paid month cost
+ * @property bool $billing_hold the wallet could not pay: the agent cannot log in
  */
 class User extends Authenticatable
 {

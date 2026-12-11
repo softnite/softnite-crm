@@ -52,9 +52,18 @@ class NewServerTest extends AdminTestCase
     public function test_two_step_verification_cannot_be_moved_without_the_password(): void
     {
         TwoFactor::enable($this->admin, TwoFactor::newSecret());
-        $this->signIn()->post('/account/two-factor')->assertForbidden();
+        $this->signIn()->post('/account/two-factor', ['current_password' => self::PASSWORD])->assertForbidden();
         TwoFactor::disable($this->admin);
-        $this->signIn()->post('/account/two-factor')->assertRedirect();
+
+        // switching on asks for the password too (gap list fault 2): an open screen alone gets no QR
+        foreach ([[], ['current_password' => 'not-the-password']] as $without) {
+            $this->signIn()->from('/account')->post('/account/two-factor', $without)
+                ->assertRedirect('/account')->assertSessionHasErrors('current_password')->assertSessionMissing('twoFactorSetup');
+            $this->assertNull(session('two_factor_setup'));
+        }
+        $this->signIn()->from('/account')->post('/account/two-factor', ['current_password' => self::PASSWORD])
+            ->assertRedirect('/account')->assertSessionHasNoErrors()->assertSessionHas('twoFactorSetup');
+        $this->assertNotEmpty(session('two_factor_setup'));
     }
 
     public function test_every_page_has_the_security_headers(): void

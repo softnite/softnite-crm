@@ -14,7 +14,8 @@ use Inertia\Response;
  * 2-step verification.
  *   challenge / verify   after the password: type the 6-digit code from the phone (or a recovery code)
  *   answerTrust          the question after the code: trust this computer for 30 days?
- *   start / confirm      My account → switch on: scan the QR, type one code to prove it works, keep the recovery codes
+ *   start / confirm      My account → switch on (needs the password): scan the QR, type one code to prove it works,
+ *                        keep the recovery codes
  *   disable              My account → switch off (needs the password)
  *   forgetDevices        My account → every trusted computer must log in again
  */
@@ -56,11 +57,16 @@ class TwoFactorController extends Controller
         return back();
     }
 
-    /** Step 1 of switching on: a new secret (kept in the session until confirmed) and its QR. */
+    /**
+     * Step 1 of switching on: a new secret (kept in the session until confirmed) and its QR. Asks for the password, like
+     * switching off: else someone at a computer left logged in could put the login on their own phone and lock the
+     * owner out (gap list fault 2, 11 Dec 2026).
+     */
     public function start(Request $request): RedirectResponse
     {
         // Already on: switching off first asks for the password, so a found open screen cannot move it to another phone.
         abort_if(TwoFactor::enabled($request->user()), 403, __('Switch 2-step verification off first.'));
+        $request->validate(['current_password' => ['required', 'current_password']]);
         $secret = TwoFactor::newSecret();
         $request->session()->put('two_factor_setup', $secret);
 

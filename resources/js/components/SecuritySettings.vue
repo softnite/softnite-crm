@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * My account → Security:
- *   2-step verification: switch on (scan QR → type one code → keep the 8 recovery codes) or off (needs password)
+ *   2-step verification: switch on (password → scan QR → type one code → keep the 8 recovery codes) or off (password)
  *   Trusted computers: how many computers skip login for 30 days; remove them all
  */
 import { router, useForm, usePage } from '@inertiajs/vue3';
@@ -17,6 +17,7 @@ const flash = computed(
     () =>
         page.props.flash as { twoFactorSetup?: { qr: string; secret: string } | null; recoveryCodes?: string[] | null },
 );
+const setup = useForm({ current_password: '' });
 const confirm = useForm({ code: '' });
 const disable = useForm({ current_password: '' });
 </script>
@@ -98,9 +99,24 @@ const disable = useForm({ current_password: '' });
             </form>
         </template>
 
-        <button v-else class="btn-primary" @click="router.post('/account/two-factor', {}, { preserveScroll: true })">
-            {{ t('Set up 2-step verification') }}
-        </button>
+        <!-- switching on asks for the password too: an open screen alone cannot tie the login to another phone -->
+        <form
+            v-else
+            class="flex flex-wrap items-end gap-2"
+            @submit.prevent="
+                setup.post('/account/two-factor', { preserveScroll: true, onSuccess: () => setup.reset() })
+            "
+        >
+            <Field class="flex-1" :label="t('Current password')" :error="setup.errors.current_password"
+                ><input
+                    v-model="setup.current_password"
+                    type="password"
+                    class="input"
+                    required
+                    autocomplete="current-password"
+            /></Field>
+            <button class="btn-primary" :disabled="setup.processing">{{ t('Set up 2-step verification') }}</button>
+        </form>
 
         <div class="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
             <p class="flex items-center gap-2 text-sm text-body">
