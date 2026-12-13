@@ -15,7 +15,7 @@ param([string]$Since = '')
 
 $ErrorActionPreference = 'Stop'
 # Where the CRM lives: deploy\server.json (not in git), e.g.
-#   { "host": "1.2.3.4", "port": "22", "user": "crm", "folder": "/var/www/softnite-crm" }
+#   { "host": "1.2.3.4", "port": "22", "user": "crm", "folder": "/var/www/softnite-crm", "key": "softnite_aws" }
 $settings = Join-Path $PSScriptRoot 'server.json'
 if (-not (Test-Path $settings)) { throw 'Make deploy\server.json first (host, port, user, folder of the live server).' }
 $server = Get-Content $settings -Raw | ConvertFrom-Json
@@ -23,7 +23,8 @@ $HostIp = $server.host
 $Port = $server.port
 $User = $server.user
 $RemoteApp = $server.folder
-$Key = Join-Path $env:USERPROFILE '.ssh\softnite_key'
+# The key: server.json "key" (AWS since 13 Dec 2026: softnite_aws), else softnite_key (the old NTT server)
+$Key = Join-Path $env:USERPROFILE ('.ssh\' + $(if ($server.key) { $server.key } else { 'softnite_key' }))
 $KeyArgs = @(if (Test-Path $Key) { '-i', $Key })
 
 # Laragon is at D:\laragon on the old PC and C:\laragon on the new one - whichever exists is used.
