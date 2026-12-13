@@ -26,6 +26,9 @@ $RemoteApp = $server.folder
 # The key: server.json "key" (AWS since 13 Dec 2026: softnite_aws), else softnite_key (the old NTT server)
 $Key = Join-Path $env:USERPROFILE ('.ssh\' + $(if ($server.key) { $server.key } else { 'softnite_key' }))
 $KeyArgs = @(if (Test-Path $Key) { '-i', $Key })
+# Through the WireGuard VPN (13 Dec 2026): "host" is the server's VPN address (10.77.0.1) and "alias" its public IP,
+# whose host key known_hosts already has. The tunnel "softnite-aws" must be on in the WireGuard app.
+$HostOpts = @(if ($server.alias) { '-o', "HostKeyAlias=$($server.alias)" })
 
 # Laragon is at D:\laragon on the old PC and C:\laragon on the new one - whichever exists is used.
 foreach ($lg in 'C:\laragon', 'D:\laragon') {
@@ -104,7 +107,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Packing the files failed.' }
 
     Write-Host '==> Upload (type the SSH password):'
-    scp @KeyArgs -P $Port $tmp "${User}@${HostIp}:~/softnite-crm-push.tgz"
+    scp @HostOpts @KeyArgs -P $Port $tmp "${User}@${HostIp}:~/softnite-crm-push.tgz"
     if ($LASTEXITCODE -ne 0) { Remove-Item $tmp; throw 'Upload failed.' }
     Remove-Item $tmp
 
@@ -113,7 +116,7 @@ try {
     if ($gone) { Write-Host "==> Removing $($gone.Count) deleted file(s) on the server."; $gone | ForEach-Object { Write-Host "    $_" } }
     $apply = "cd $RemoteApp && tar -xzf ~/softnite-crm-push.tgz && rm ~/softnite-crm-push.tgz$remove$composer && php artisan migrate --force && php artisan tenants:migrate --force && php artisan optimize && echo PUSH-OK"
     Write-Host '==> Apply on the server (type the SSH password again):'
-    ssh @KeyArgs -p $Port "${User}@${HostIp}" $apply
+    ssh @HostOpts @KeyArgs -p $Port "${User}@${HostIp}" $apply
     if ($LASTEXITCODE -ne 0) { throw 'Applying on the server failed - read the message above.' }
 
     Set-Content $marker $head
