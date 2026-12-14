@@ -215,6 +215,8 @@ crm.softnite.in {
 	header -Server
 	reverse_proxy 127.0.0.1:$PORT {
 		header_up X-Forwarded-Proto https
+		# The real visitor's address, also behind Cloudflare (the ERP's Caddyfile trusts Cloudflare's ranges).
+		header_up X-Forwarded-For {client_ip}
 	}
 }
 CONF
