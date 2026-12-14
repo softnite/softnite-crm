@@ -105,6 +105,9 @@ CONF
 # Softnite CRM — request limits per visitor IP (the real IP comes from Caddy)
 limit_req_zone $binary_remote_addr zone=crm_login:10m   rate=10r/m;
 limit_req_zone $binary_remote_addr zone=crm_general:20m rate=300r/m;
+# built files: kept a year by the browser; the limit stops a server that pulls them in a loop (14 Dec 2026: two
+# outside servers pulled the ERP's files ~260 times a second, 6 TB out of AWS)
+limit_req_zone $binary_remote_addr zone=crm_assets:10m  rate=60r/m;
 CONF
   cat > /etc/nginx/sites-available/softnite-crm-backend.conf <<CONF
 # Softnite CRM — Nginx BEHIND Caddy (made by aws-crm-setup.sh). Only Caddy reaches 127.0.0.1:$PORT.
@@ -138,6 +141,8 @@ server {
     }
 
     location ^~ /build/ {
+        limit_req zone=crm_assets burst=600 nodelay;
+        limit_req_status 429;
         location ~* \.(json|map)$ { return 404; }
         expires 1y;
         add_header Cache-Control "public, immutable";
