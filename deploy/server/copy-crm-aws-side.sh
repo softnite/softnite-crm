@@ -1,15 +1,24 @@
 #!/usr/bin/env bash
-# Runs ON THE AWS SERVER (as ubuntu, with sudo), copied to /tmp by copy-crm-ntt-to-aws.sh and removed at the end:
+# Runs ON THE NEW SERVER (AWS in Dec 2026, then DigitalOcean) as ubuntu, with sudo; copied to /tmp by
+# copy-crm-ntt-to-aws.sh or copy-crm-aws-to-do.sh and removed at the end:
+#   code                        tar.gz of the app (no data) on stdin → the app folder, owned by crm
 #   import <central> <prefix>   database dump on stdin (gzip) → MySQL; the "crm" database user gets those databases
 #   files                       tar.gz of storage/app on stdin → the app folder
-#   env                         the NTT .env on stdin → kept as .env.ntt (root only); the app's .env gets this
-#                               server's database login
+#   env [test|final]            the old .env on stdin → kept as .env.old (root only); the app's .env gets this
+#                               server's database login (on the day test also the test address, mail only into the
+#                               log and the database queue, so the copy never mails or calls a real customer)
 #   counts <central> <prefix>   row count per table, like copy-crm-ntt-side.sh counts
 # The same as the ERP's copy-aws-side.sh (softnite-erp repo), for the CRM's folder and database user.
 set -euo pipefail
 APP=/home/crm/public_html
+TEST_URL="https://crm-new.softnite.in"
 
 case "${1:-}" in
+  code)
+    sudo install -d -o crm -g crm -m 750 "$APP"
+    sudo -u crm tar -xzf - -C "$APP"
+    echo "    code unpacked ($(sudo du -sh "$APP" | cut -f1))"
+    ;;
   import)
     CENTRAL_ESC=${2//_/\\_}
     LIKE=${3//_/\\_}
@@ -23,14 +32,23 @@ case "${1:-}" in
     echo "    files unpacked ($(sudo du -sh "$APP/storage/app" | cut -f1))"
     ;;
   env)
-    sudo tee "$APP/.env.ntt" >/dev/null
-    sudo chmod 600 "$APP/.env.ntt"
+    MODE="${2:-final}"
+    [[ "$MODE" =~ ^(test|final)$ ]] || { echo "Not a mode: $MODE" >&2; exit 1; }
+    sudo tee "$APP/.env.old" >/dev/null
+    sudo chmod 600 "$APP/.env.old"
+    DROP='^(DB_HOST|DB_PORT|DB_USERNAME|DB_PASSWORD)='
+    [[ "$MODE" == test ]] && DROP='^(DB_HOST|DB_PORT|DB_USERNAME|DB_PASSWORD|APP_URL|MAIL_MAILER|QUEUE_CONNECTION)='
     {
-      sudo grep -Ev '^(DB_HOST|DB_PORT|DB_USERNAME|DB_PASSWORD)=' "$APP/.env.ntt"
+      sudo grep -Ev "$DROP" "$APP/.env.old"
       echo "DB_HOST=127.0.0.1"
       echo "DB_PORT=3306"
       echo "DB_USERNAME=crm"
       echo "DB_PASSWORD=$(sudo cat /root/crm-db.txt)"
+      if [[ "$MODE" == test ]]; then
+        echo "APP_URL=$TEST_URL"
+        echo "MAIL_MAILER=log"
+        echo "QUEUE_CONNECTION=database"
+      fi
     } | sudo tee "$APP/.env.new" >/dev/null
     sudo chown crm:crm "$APP/.env.new"
     sudo chmod 600 "$APP/.env.new"

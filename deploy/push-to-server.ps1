@@ -39,6 +39,10 @@ Set-Location $root
 $marker = Join-Path $PSScriptRoot '.last-pushed'
 
 if (git status --porcelain) { Write-Host '==> Note: this folder has changes that are not committed yet - they are NOT sent (only the last commit is).' -ForegroundColor Yellow }
+# The private GitHub copy first, every time (also when the server already has the latest code). A failure there is
+# only shown: the server push goes on.
+& (Join-Path $PSScriptRoot 'github-copy.ps1')
+Set-Location $root
 if (-not $Since) {
     if (-not (Test-Path $marker)) { throw 'First push: run again with -Since <commit> (the commit that is already on the server).' }
     $Since = (Get-Content $marker -Raw).Trim()

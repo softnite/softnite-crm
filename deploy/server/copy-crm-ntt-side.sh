@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Runs ON THE OLD NTT SERVER as crm-softnite, sent through stdin by copy-crm-ntt-to-aws.sh (nothing is left there).
+# Runs ON THE OLD SERVER (NTT in Dec 2026, then AWS), sent through stdin by copy-crm-ntt-to-aws.sh or
+# copy-crm-aws-to-do.sh (nothing is left there).
 # The same as the ERP's copy-ntt-side.sh (softnite-erp repo); only the default business prefix differs.
-#   bash -s -- probe | dump | files [@epoch] | env | counts | down
+#   bash -s -- probe | code | dump | files [@epoch] | env | counts | down
 # The database login is read from the live .env into a private temp file that is removed at the end; no password is
-# ever printed. CRM_DIR is only for trying it on a laptop.
+# ever printed. CRM_DIR: the app folder when it does not run as the app's own user (root on AWS, or a laptop try).
 set -euo pipefail
 cd "${CRM_DIR:-$HOME/public_html}"
 umask 077
@@ -28,12 +29,20 @@ IN=${IN%,}
 
 case "${1:-}" in
   probe)
-    echo "NTT database server: $(sql 'SELECT VERSION()')"
+    echo "Database server: $(sql 'SELECT VERSION()')"
     echo "Central database: $CENTRAL   Business prefix: $PREFIX   Databases: $(wc -w <<<"$DBS")"
     echo "Database size: $(sql "SELECT ROUND(SUM(data_length + index_length) / 1048576) FROM information_schema.tables WHERE table_schema IN ($IN)") MB"
     echo "Files (storage/app): $(du -sh storage/app | cut -f1)"
     echo "Free disk: $(df -h . | awk 'NR==2 {print $4}')"
     echo "NAMES $CENTRAL $PREFIX"
+    ;;
+  code)
+    # the app itself, as it runs here (vendor and the built screens included), without its data: the .env, the
+    # uploads (the "files" step), logs and caches stay behind, and so does the maintenance mode of the move night
+    tar -czf - --exclude='./.env*' --exclude=./storage/app --exclude='./storage/logs/*' \
+      --exclude=./storage/framework/down --exclude=./storage/framework/maintenance.php \
+      --exclude='./storage/framework/cache/data/*' --exclude='./storage/framework/sessions/*' \
+      --exclude='./storage/framework/views/*' --exclude='./bootstrap/cache/*.php' --exclude=./node_modules .
     ;;
   dump)
     GTID=""

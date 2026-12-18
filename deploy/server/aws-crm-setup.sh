@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # =============================================================================================================
-#  Softnite CRM on the AWS ERP server (13.232.13.196), next to the ERP (13 Dec 2026). Run as ubuntu:
+#  Softnite CRM on the ERP server, next to the ERP: AWS since 13 Dec 2026, DigitalOcean from 19 Dec. Run as ubuntu:
 #
-#    sudo bash aws-crm-setup.sh base <release.zip>   # user, code, database login, PHP pool, Nginx backend (no cron,
-#                                                    # no certificate yet - crm.softnite.in still points to NTT)
+#    sudo bash aws-crm-setup.sh base [release.zip]   # user, database login, PHP pool, Nginx backend (no cron, no
+#                                                    # certificate yet); the code from the zip, or with no zip from
+#                                                    # the copy (copy-crm-aws-to-do.sh brings it)
+#    sudo bash aws-crm-setup.sh site <name>          # Caddy site only, e.g. crm-new.softnite.in for the day test
 #    sudo bash aws-crm-setup.sh switch               # after crm.softnite.in points here: Caddy site + cron ON
 #
 #  Layout, the same as the ERP's (softnite-erp deploy/server/erp-web-setup.sh):
 #    Internet :443 -> Caddy (certificate) -> Nginx 127.0.0.1:8082 -> PHP-FPM pool "crm" -> /home/crm/public_html
-#  The data comes from NTT with copy-crm-ntt-to-aws.sh. Database password: /root/crm-db.txt (root only).
+#  The data comes with copy-crm-ntt-to-aws.sh (13 Dec) or copy-crm-aws-to-do.sh (19 Dec). Database password:
+#  /root/crm-db.txt (root only).
 # =============================================================================================================
 set -euo pipefail
 APP_USER=crm
@@ -21,7 +24,7 @@ PORT=8082
 
 base() {
   local zip="$1"
-  [[ -f "$zip" ]] || { echo "Release zip not found: $zip"; exit 1; }
+  [[ -z "$zip" || -f "$zip" ]] || { echo "Release zip not found: $zip"; exit 1; }
 
   echo "==> 1/6  User $APP_USER (home 750, the web server reads it through the group)"
   id -u "$APP_USER" >/dev/null 2>&1 || useradd --create-home --home-dir "$HOME_DIR" --shell /bin/bash "$APP_USER"
@@ -38,18 +41,21 @@ base() {
   fi
 
   echo "==> 2/6  Code (release zip: last commit + built screens) and Composer packages"
-  if [[ ! -f "$APP/artisan" ]]; then
+  install -d -o "$APP_USER" -g "$APP_USER" -m 750 "$APP"
+  if [[ -z "$zip" ]]; then
+    echo "    no release zip: the code comes with the copy (copy-crm-aws-to-do.sh, vendor included)"
+  elif [[ ! -f "$APP/artisan" ]]; then
     local tmp
     tmp=$(mktemp -d)
     unzip -q "$zip" -d "$tmp"
-    install -d -o "$APP_USER" -g "$APP_USER" "$APP"
     cp -a "$tmp/softnite-crm/." "$APP/"
     rm -rf "$tmp"
   fi
+  install -d "$APP/storage/app/public" "$APP/storage/framework/cache" "$APP/storage/framework/sessions" \
+    "$APP/storage/framework/views" "$APP/storage/logs" "$APP/bootstrap/cache"
+  # after the folders above: "install -d" makes the folders in between as root
   chown -R "$APP_USER:$APP_USER" "$APP"
-  sudo -u "$APP_USER" -H bash -c "cd $APP && composer install --no-dev --optimize-autoloader --no-interaction --quiet"
-  install -d -o "$APP_USER" -g "$APP_USER" "$APP/storage/app/public" "$APP/storage/framework/cache" \
-    "$APP/storage/framework/sessions" "$APP/storage/framework/views" "$APP/storage/logs" "$APP/bootstrap/cache"
+  [[ -z "$zip" ]] || sudo -u "$APP_USER" -H bash -c "cd $APP && composer install --no-dev --optimize-autoloader --no-interaction --quiet"
 
   echo "==> 3/6  Database login (password only in /root/crm-db.txt; the copy gives it the CRM's databases)"
   if [[ ! -s /root/crm-db.txt ]]; then
@@ -203,14 +209,17 @@ $APP/storage/logs/*.log {
     create 0640 $APP_USER $APP_USER
 }
 CONF
-  echo "CRM base ready. Next: the data copy (copy-crm-ntt-to-aws.sh), then: sudo bash aws-crm-setup.sh switch"
+  echo "CRM base ready. Next: the data copy (copy-crm-aws-to-do.sh), then: sudo bash aws-crm-setup.sh site|switch"
 }
 
-switch() {
-  echo "==> Caddy: crm.softnite.in -> 127.0.0.1:$PORT (certificate now, the DNS points here)"
+# The Caddy site for this name (its DNS must point here: Caddy fetches the certificate now).
+site() {
+  local name="$1"
+  [[ "$name" =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ ]] || { echo "Not a host name: $name"; exit 1; }
+  echo "==> Caddy: $name -> 127.0.0.1:$PORT"
   cat > /etc/caddy/crm.caddy <<CONF
-# Softnite CRM (made by aws-crm-setup.sh switch)
-crm.softnite.in {
+# Softnite CRM (made by aws-crm-setup.sh)
+$name {
 	encode zstd gzip
 	header -Server
 	reverse_proxy 127.0.0.1:$PORT {
@@ -223,7 +232,10 @@ CONF
   grep -q '^import /etc/caddy/crm.caddy' /etc/caddy/Caddyfile || printf '\nimport /etc/caddy/crm.caddy\n' >> /etc/caddy/Caddyfile
   caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
   systemctl reload caddy
+}
 
+switch() {
+  site crm.softnite.in
   echo "==> Cron: the CRM's scheduler every minute"
   cat > /etc/cron.d/softnite-crm <<CONF
 # Softnite CRM — billing at night, lead import, call scoring, notifications (made by aws-crm-setup.sh switch)
@@ -235,6 +247,7 @@ CONF
 
 case "${1:-}" in
   base) base "${2:-}" ;;
+  site) site "${2:-}" ;;
   switch) switch ;;
-  *) echo "Usage: sudo bash aws-crm-setup.sh base <release.zip> | switch"; exit 1 ;;
+  *) echo "Usage: sudo bash aws-crm-setup.sh base [release.zip] | site <name> | switch"; exit 1 ;;
 esac
